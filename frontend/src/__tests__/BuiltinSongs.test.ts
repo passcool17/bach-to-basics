@@ -35,43 +35,102 @@ const readFileSync = (p: string, _enc?: string): ArrayBuffer | string => {
 };
 const resolve = (_a: string, p: string) => p;
 
+const NEW_TITLES = [
+  "Mary Had a Little Lamb",
+  "Alouette, gentille alouette",
+  "À la claire fontaine",
+  "London Bridge Is Falling Down",
+  "Row, Row, Row Your Boat",
+  "When the Saints Go Marching In",
+  "Scarborough Fair",
+  "We Wish You a Merry Christmas",
+  "O Come, All Ye Faithful (Adeste Fideles)",
+  "New World Symphony — Largo",
+  "Swan Lake — Theme",
+  "Morning Mood",
+  "Ave Maria",
+  "Gnossienne No. 1",
+  "Prelude in E Minor, Op. 28 No. 4",
+  "Air on the G String",
+  "Spring — Four Seasons",
+];
+const UNTOUCHED: Record<string, string> = {
+  "eternia.mid": "03b291051f0d1a28",
+  "eternia.musicxml": "9adf79d2d011c28b",
+  "auld-lang-syne.mid": "6f7e5b5539f6e41c",
+  "auld-lang-syne.musicxml": "48f625d6a02c2457",
+};
+/** Tags balance and the document is a partwise score */
+function wellFormed(xml: string): boolean {
+  const stack: string[] = [];
+  let ok = xml.includes("<score-partwise");
+  for (const [, close, name, selfClose] of xml.matchAll(/<(\/?)([A-Za-z][\w-]*)[^<>]*?(\/?)>/g)) {
+    if (selfClose) continue;
+    if (!close) stack.push(name);
+    else if (stack.pop() !== name) ok = false;
+  }
+  return ok && stack.length === 0;
+}
+
 describe("Piano Hero 37 built-in songs", () => {
-  it("has 20 songs in Pascal's difficulty order", () => {
-    expect(BUILTIN_SONGS.map((s) => s.id)).toEqual([
-      "eternia",
-      "auld-lang-syne",
-      "au-clair-de-la-lune",
-      "frere-jacques",
-      "twinkle-twinkle-little-star",
-      "happy-birthday",
-      "ode-to-joy",
-      "jingle-bells",
-      "brahms-lullaby",
-      "silent-night",
-      "amazing-grace",
-      "greensleeves",
-      "gymnopedie-no-1",
-      "fur-elise",
-      "canon-in-d",
-      "van-gogh",
-      "minuet-in-g-major",
-      "je-te-laisserai-des-mots",
-      "clair-de-lune",
-      "moonlight-sonata",
-    ]);
-    expect(BUILTIN_SONGS.map((s) => s.order)).toEqual([
-      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20,
-    ]);
-    expect(new Set(BUILTIN_SONGS.map((s) => s.title)).size).toBe(20);
+  it("has 37 songs, Eternia and Auld Lang Syne first, numbered in order", () => {
+    expect(BUILTIN_SONGS).toHaveLength(37);
+    expect(BUILTIN_SONGS.slice(0, 2).map((s) => s.id)).toEqual(["eternia", "auld-lang-syne"]);
+    expect(BUILTIN_SONGS.map((s) => s.order)).toEqual(Array.from({ length: 37 }, (_, i) => i + 1));
+    expect(new Set(BUILTIN_SONGS.map((s) => s.title)).size).toBe(37);
+    expect(new Set(BUILTIN_SONGS.map((s) => s.id)).size).toBe(37);
+    for (const title of NEW_TITLES) expect(BUILTIN_SONGS.map((s) => s.title)).toContain(title);
   });
 
-  it("groups the songs by difficulty: very easy 1-7, easy 8-14, intermediate 15-20", () => {
-    const levels = BUILTIN_SONGS.map((s) => s.difficulty);
-    expect(levels).toEqual([
-      ...Array(7).fill("very-easy"),
-      ...Array(7).fill("easy"),
-      ...Array(6).fill("intermediate"),
+  it("groups the songs by difficulty: very easy 1-13, easy 14-26, intermediate 27-37", () => {
+    expect(BUILTIN_SONGS.map((s) => s.difficulty)).toEqual([
+      ...Array(13).fill("very-easy"),
+      ...Array(13).fill("easy"),
+      ...Array(11).fill("intermediate"),
     ]);
+  });
+
+  it("ships a .mid and a two-staff .musicxml for every song, with a sheet entry", () => {
+    for (const s of BUILTIN_SONGS) {
+      expect(existsSync(s.file), s.file).toBe(true);
+      expect(BUILTIN_SHEETS).toContainEqual([s.title, s.sheet]);
+      const xml = readFileSync("songs/" + s.id + ".musicxml", "utf8") as string;
+      expect(wellFormed(xml), s.id).toBe(true);
+    }
+  });
+
+  it("every written note of the 17 new MusicXML files is on C2-C5", () => {
+    const step: Record<string, number> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+    for (const s of BUILTIN_SONGS.filter((x) => NEW_TITLES.includes(x.title))) {
+      const xml = readFileSync("songs/" + s.id + ".musicxml", "utf8") as string;
+      const midis = [...xml.matchAll(/<pitch>([\s\S]*?)<\/pitch>/g)].map(([, p]) => {
+        const get = (tag: string) => p.match(new RegExp("<" + tag + ">([^<]+)<"))?.[1];
+        return 12 * (Number(get("octave")) + 1) + step[get("step")!] + Number(get("alter") ?? 0);
+      });
+      expect(midis.length, s.id).toBeGreaterThan(10);
+      expect(Math.min(...midis), s.id).toBeGreaterThanOrEqual(36);
+      expect(Math.max(...midis), s.id).toBeLessThanOrEqual(72);
+    }
+  });
+
+  it("new arrangements last about 35-55 seconds and have both hands", () => {
+    for (const s of BUILTIN_SONGS.filter((x) => NEW_TITLES.includes(x.title))) {
+      const midi = new Midi(readFileSync(s.file) as ArrayBuffer);
+      expect(midi.duration, s.id).toBeGreaterThanOrEqual(33);
+      expect(midi.duration, s.id).toBeLessThanOrEqual(56);
+      expect(midi.tracks.filter((t) => t.notes.length).length, s.id).toBe(2);
+    }
+  });
+
+  it("leaves Eternia and Auld Lang Syne byte for byte as they were", async () => {
+    const fs = await import(/* @vite-ignore */ "node:fs" + "");
+    const crypto = await import(/* @vite-ignore */ "node:crypto" + "");
+    const { fileURLToPath } = await import(/* @vite-ignore */ "node:url" + "");
+    for (const [file, hash] of Object.entries(UNTOUCHED)) {
+      const path = fileURLToPath(new URL("../../public/songs/" + file, import.meta.url));
+      const sha = crypto.createHash("sha256").update(fs.readFileSync(path)).digest("hex");
+      expect(sha.slice(0, 16), file).toBe(hash);
+    }
   });
 
   it("no longer ships the files of the replaced songs", () => {

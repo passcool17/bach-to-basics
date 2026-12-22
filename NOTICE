@@ -20,6 +20,18 @@ frontend/public/demo.musicxml
     after the Bach-Gesellschaft edition), which its typesetter placed in the
     public domain: https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=75
 
+frontend/public/songs/ (17 beginner songs added Dec 2026)
+    Simplified arrangements of public-domain compositions and traditional tunes.
+    Five were adapted (excerpted, transposed, simplified) from Mutopia Project
+    editions:
+      - air-on-the-g-string    Bach, BWV 1068, public domain
+      - ave-maria              Schubert, D 839, public domain
+      - chopin-prelude-e-minor Chopin, Op. 28 No. 4, public domain
+      - gnossienne-no-1        Satie, Mutopia typeset by Knute Snortum, CC BY-SA 4.0
+      - spring-four-seasons    Vivaldi, RV 269, Mutopia typeset, CC BY-SA 3.0
+    The gnossienne-no-1 and spring-four-seasons files are shared under the same
+    CC BY-SA licence as their source (https://creativecommons.org/licenses/by-sa/).
+
 ────────────────────────────────────────────────────────────────────────────
 Frontend dependencies (selected - full list in frontend/package.json)
 ────────────────────────────────────────────────────────────────────────────

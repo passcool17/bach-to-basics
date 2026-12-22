@@ -7,7 +7,9 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { heroScore, type HeroState, type Judgement } from "../../engine/HeroScore";
 import { useAppStore } from "../../store/useAppStore";
 import { currentLang } from "../../i18n";
-import { BUILTIN_SONGS, currentBuiltinSong, openBuiltinSong } from "../../songs/builtinSongs";
+import { BUILTIN_SONGS, openBuiltinSong } from "../../songs/builtinSongs";
+import { Crown } from "../Motivation/Motivation";
+import { motivationText } from "../Motivation/text";
 
 function useHero(): HeroState {
   return useSyncExternalStore(
@@ -24,14 +26,17 @@ const T = {
     good: "Bien !",
     ok: "OK",
     miss: "Raté",
-    results: "Résultats",
-    bestStreak: "Meilleure série",
+    results: "Bravo !",
+    keepGoing: "Continue !",
+    bestStreak: "Meilleur combo",
     accuracy: "Précision",
     best: "Meilleur score",
     newBest: "Nouveau record !",
     replay: "Rejouer",
     next: "Chanson suivante",
-    close: "Fermer",
+    home: "Accueil",
+    combo: (n: number) => "Combo " + n + " !",
+    tier: (level: string) => "Niveau « " + level + " » réussi !",
     play: "Jouer",
     listen: "Démo",
     playTitle: "Mode Jouer : tes notes ne sonnent que si tu les joues (comme Guitar Hero)",
@@ -44,14 +49,17 @@ const T = {
     good: "Good!",
     ok: "OK",
     miss: "Miss",
-    results: "Results",
-    bestStreak: "Best streak",
+    results: "Well done!",
+    keepGoing: "Keep going!",
+    bestStreak: "Max combo",
     accuracy: "Accuracy",
     best: "Best score",
     newBest: "New best!",
     replay: "Replay",
     next: "Next song",
-    close: "Close",
+    home: "Home",
+    combo: (n: number) => n + "x combo!",
+    tier: (level: string) => level + " level complete!",
     play: "Play",
     listen: "Demo",
     playTitle: "Play mode: your notes only sound when you play them (like Guitar Hero)",
@@ -206,6 +214,34 @@ export function HeroFeedback() {
   );
 }
 
+const COMBOS = [5, 10, 20, 30];
+
+/** A short burst at 5, 10, 20 and 30 notes in a row, above the falling notes. */
+export function HeroCombo() {
+  const h = useHero();
+  const [burst, setBurst] = useState<{ n: number; id: number } | null>(null);
+  const last = useRef(h.streak);
+  const id = useRef(0);
+  useEffect(() => {
+    const before = last.current;
+    last.current = h.streak;
+    if (h.streak > before && COMBOS.includes(h.streak)) {
+      setBurst({ n: h.streak, id: ++id.current });
+    }
+  }, [h.streak]);
+  useEffect(() => {
+    if (!burst) return;
+    const timer = window.setTimeout(() => setBurst(null), 1100);
+    return () => window.clearTimeout(timer);
+  }, [burst]);
+  if (!burst || h.listen) return null;
+  return (
+    <div key={burst.id} className="hero-combo" data-testid="hero-combo" data-combo={burst.n}>
+      {txt().combo(burst.n)}
+    </div>
+  );
+}
+
 /** Jouer / Écoute toggle, in the transport bar. */
 export function HeroModeToggle() {
   const h = useHero();
@@ -253,105 +289,100 @@ export function HeroModeToggle() {
   );
 }
 
-/** End-of-song results card. */
+/** Victory screen: stars and crown, accuracy, max combo, score, then what's next. */
 export function HeroResults() {
   const h = useHero();
   const play = useAppStore((s) => s.play);
   const r = h.result;
+  const replayRef = useRef<HTMLButtonElement>(null);
+  const open = !!r;
+  useEffect(() => {
+    if (!open) return;
+    replayRef.current?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") heroScore.dismissResult();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open]);
   if (!r) return null;
   const t = txt();
-  const cur = currentBuiltinSong();
+  const cur = BUILTIN_SONGS.find((s) => s.id === r.songId);
   const next = cur ? BUILTIN_SONGS.find((s) => s.order === cur.order + 1) : undefined;
-  const btn = (primary: boolean): React.CSSProperties => ({
-    minHeight: 42,
-    padding: "8px 18px",
-    borderRadius: 999,
-    border: primary ? "none" : "1px solid var(--color-border)",
-    background: primary ? "#f2d21b" : "var(--color-surface-2)",
-    color: primary ? "#111" : "var(--color-text)",
-    fontWeight: 800,
-    fontSize: 15,
-    fontFamily: "inherit",
-    cursor: "pointer",
-  });
-  const stat = (label: string, value: React.ReactNode) => (
-    <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 2 }}>
-      <span style={{ fontSize: 11, opacity: 0.7, textTransform: "uppercase", letterSpacing: 0.5 }}>
-        {label}
-      </span>
-      <span style={{ fontSize: 20, fontWeight: 800 }}>{value}</span>
+  const num = (n: number) => n.toLocaleString(currentLang() === "fr" ? "fr-CA" : "en-CA");
+  const home = () => {
+    heroScore.dismissResult();
+    useAppStore.getState().stop();
+    try {
+      localStorage.removeItem("piano-hero-song");
+    } catch {
+      /* ignore */
+    }
+    useAppStore.setState({ document: null });
+  };
+  const stat = (label: string, value: string, testId: string) => (
+    <div className="victory-stat">
+      <span>{label}</span>
+      <b data-testid={testId}>{value}</b>
     </div>
   );
   return (
     <div
+      className="victory-backdrop"
       data-testid="hero-results"
-      role="dialog"
-      aria-label={t.results}
-      style={{
-        position: "fixed",
-        inset: 0,
-        zIndex: 9000,
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        background: "rgba(0,0,0,0.55)",
-        padding: 12,
-      }}
-      onClick={() => heroScore.dismissResult()}
+      onClick={(e) => e.target === e.currentTarget && heroScore.dismissResult()}
     >
       <div
-        onClick={(e) => e.stopPropagation()}
-        style={{
-          width: "min(440px, 100%)",
-          maxHeight: "100%",
-          overflow: "auto",
-          borderRadius: 18,
-          padding: "16px 20px",
-          background: "var(--color-surface)",
-          color: "var(--color-text)",
-          border: "1px solid var(--color-border)",
-          boxShadow: "0 20px 60px rgba(0,0,0,0.5)",
-          textAlign: "center",
-        }}
+        className="victory"
+        role="dialog"
+        aria-modal="true"
+        aria-label={r.stars ? t.results : t.keepGoing}
       >
-        <div style={{ fontSize: 13, opacity: 0.7, textTransform: "uppercase", letterSpacing: 1 }}>
-          {t.results}
-        </div>
+        {r.newTier && (
+          <div className="victory-tier" data-testid="tier-banner" role="status">
+            🏆 {t.tier(motivationText()[r.newTier as "easy"])}
+          </div>
+        )}
+        <div className="victory-title">{r.stars ? t.results : t.keepGoing}</div>
+        {cur && <div className="victory-song">{cur.order + ". " + cur.title}</div>}
         <div
-          aria-label={r.stars + " / 5"}
-          style={{ fontSize: 30, lineHeight: 1.2, letterSpacing: 3 }}
+          className="victory-stars"
+          role="img"
+          aria-label={r.stars + " / 3 ★"}
+          data-stars={r.stars}
         >
-          {[1, 2, 3, 4, 5].map((i) => (
-            <span key={i} style={{ color: i <= r.stars ? "#f2d21b" : "rgba(150,150,160,0.35)" }}>
+          {[1, 2, 3].map((i) => (
+            <span
+              key={i}
+              aria-hidden="true"
+              className={i <= r.stars ? "star on" : "star"}
+              style={{ animationDelay: 0.15 + i * 0.22 + "s" }}
+            >
               ★
             </span>
           ))}
-        </div>
-        <div
-          data-testid="hero-results-score"
-          style={{ fontSize: 38, fontWeight: 900, lineHeight: 1.1 }}
-        >
-          {r.score.toLocaleString(currentLang() === "fr" ? "fr-CA" : "en-CA")}
-        </div>
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(3, 1fr)",
-            gap: 8,
-            margin: "12px 0",
-          }}
-        >
-          {stat(t.bestStreak, r.bestStreak)}
-          {stat(t.accuracy, r.accuracy + " %")}
-          {stat(t.best, r.best.toLocaleString(currentLang() === "fr" ? "fr-CA" : "en-CA"))}
+          {r.crown && (
+            <span className="victory-crown" data-testid="victory-crown">
+              <Crown size={34} />
+            </span>
+          )}
         </div>
         {r.newBest && (
-          <div style={{ color: "#f2d21b", fontWeight: 800, marginBottom: 8 }}>{t.newBest}</div>
+          <div className="victory-best" data-testid="new-best">
+            {t.newBest}
+          </div>
         )}
-        <div style={{ display: "flex", gap: 8, justifyContent: "center", flexWrap: "wrap" }}>
+        <div className="victory-stats">
+          {stat(t.accuracy, r.accuracy + " %", "victory-accuracy")}
+          {stat(t.bestStreak, String(r.bestStreak), "victory-combo")}
+          {stat(t.score, num(r.score), "hero-results-score")}
+          {stat(t.best, num(r.best), "victory-best-score")}
+        </div>
+        <div className="victory-actions">
           <button
+            ref={replayRef}
+            type="button"
             data-testid="hero-replay"
-            style={btn(true)}
             onClick={() => {
               heroScore.dismissResult();
               useAppStore.getState().stop();
@@ -362,17 +393,20 @@ export function HeroResults() {
           </button>
           {next && (
             <button
-              style={btn(false)}
+              type="button"
+              className="primary"
+              data-testid="hero-next"
               onClick={() => {
                 heroScore.dismissResult();
+                useAppStore.getState().stop();
                 void openBuiltinSong(next);
               }}
             >
               {t.next}
             </button>
           )}
-          <button style={btn(false)} onClick={() => heroScore.dismissResult()}>
-            {t.close}
+          <button type="button" data-testid="hero-home" onClick={home}>
+            {t.home}
           </button>
         </div>
       </div>

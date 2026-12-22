@@ -16,6 +16,8 @@ import bus from "./EventBus";
 import { syncEngine } from "./SyncEngine";
 import { useAppStore } from "../store/useAppStore";
 import { songFingerprint } from "../utils/bestScores";
+import { BUILTIN_SONGS, builtinSongByTitle } from "../songs/builtinSongs";
+import { accuracyFor, recordCompletion, starsFor } from "../utils/motivation";
 import type { NoteEvent } from "@bach-to-basics/shared";
 
 export type Judgement = "perfect" | "good" | "ok" | "miss";
@@ -34,9 +36,12 @@ export interface HeroResult {
   hits: number;
   total: number;
   accuracy: number; // 0-100
-  stars: number; // 1-5
+  stars: number; // 0-3
+  crown: boolean; // every note hit
   best: number;
   newBest: boolean;
+  songId: string | null; // built-in song, else null
+  newTier: string | null; // difficulty tier completed by this run
 }
 
 export interface HeroState {
@@ -320,33 +325,51 @@ class HeroScore {
       }
     }
     const total = this.targets.length;
-    const accuracy = total === 0 ? 0 : Math.round((this.state.hits / total) * 100);
-    const stars =
-      accuracy >= 95 ? 5 : accuracy >= 85 ? 4 : accuracy >= 70 ? 3 : accuracy >= 50 ? 2 : 1;
-    let best = 0;
+    // Count the notes themselves, so replaying a passage can't count a note twice
+    const hits = this.targets.filter((t) => t.hit).length;
+    const accuracy = accuracyFor(hits, total);
+    let previous = 0;
     try {
-      best = Number(localStorage.getItem(BEST_PREFIX + this.songKey) ?? 0) || 0;
+      previous = Number(localStorage.getItem(BEST_PREFIX + this.songKey) ?? 0) || 0;
     } catch {
       /* ignore */
     }
-    const newBest = this.state.score > best;
-    if (newBest) {
-      best = this.state.score;
-      try {
-        localStorage.setItem(BEST_PREFIX + this.songKey, String(best));
-      } catch {
-        /* ignore */
-      }
+    const doc = useAppStore.getState().document;
+    const song = builtinSongByTitle(doc?.title);
+    let stars = starsFor(accuracy);
+    let crown = accuracy === 100;
+    let best = Math.max(previous, this.state.score);
+    let newBest = previous > 0 && this.state.score > previous;
+    let newTier: string | null = null;
+    // A run with no note hit is not a completed song (no streak, no daily goal)
+    if (song && hits > 0) {
+      const done = recordCompletion(
+        { songId: song.id, accuracy, score: this.state.score, previousScore: previous },
+        BUILTIN_SONGS
+      );
+      ({ stars, crown, newBest, newTier } = done);
+      best = done.record.score;
+    }
+    try {
+      localStorage.setItem(
+        BEST_PREFIX + this.songKey,
+        String(Math.max(previous, this.state.score))
+      );
+    } catch {
+      /* ignore */
     }
     this.state.result = {
       score: this.state.score,
       bestStreak: this.state.bestStreak,
-      hits: this.state.hits,
+      hits,
       total,
       accuracy,
       stars,
+      crown,
       best,
       newBest,
+      songId: song?.id ?? null,
+      newTier,
     };
     this.emit();
   }

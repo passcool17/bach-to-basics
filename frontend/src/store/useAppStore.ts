@@ -1747,7 +1747,8 @@ async function fetchMusicXml(buffer: ArrayBuffer, doc: MusicDocument, _id: strin
   // (MusicXML made ahead of time with the same music21 conversion).
   const name = (doc.title ?? "") + " " + ((doc as { fileName?: string }).fileName ?? "");
   // GitHub Pages has no backend: every built-in song ships with its own sheet.
-  const builtin = BUILTIN_SHEETS.find(([t]) => name.includes(t));
+  const builtin =
+    BUILTIN_SHEETS.find(([t]) => doc.title === t) ?? BUILTIN_SHEETS.find(([t]) => name.includes(t));
   if (builtin) {
     try {
       const local = await fetch((import.meta.env.BASE_URL || "/") + builtin[1]);

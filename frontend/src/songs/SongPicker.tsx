@@ -9,6 +9,19 @@ import {
   type BuiltinSong,
   type Difficulty,
 } from "./builtinSongs";
+import { Crown, HomeBar, Stars, type LevelFilter } from "../components/Motivation/Motivation";
+import { readRecords } from "../utils/motivation";
+import { currentLang } from "../i18n";
+
+const FILTER_KEY = "piano-hero-level";
+function readFilter(): LevelFilter {
+  try {
+    const v = localStorage.getItem(FILTER_KEY);
+    return v === "very-easy" || v === "easy" || v === "intermediate" ? v : "all";
+  } catch {
+    return "all";
+  }
+}
 
 /** High-contrast difficulty pill: dark text on a light tinted background (same colours in dark and light themes). */
 const LEVEL_STYLE: Record<Difficulty, { bg: string; fg: string; border: string }> = {
@@ -52,12 +65,24 @@ function open(song: BuiltinSong, setBusy: (id: string | null) => void) {
     .finally(() => setBusy(null));
 }
 
-/** The 12 built-in songs on the empty practice screen: a compact, scrollable grid. */
+/** The built-in songs on the empty practice screen: level filter and a scrollable grid. */
 export function BuiltinSongButtons() {
   const [busy, setBusy] = useState<string | null>(null);
   // More songs below: the home screen (the scroll container around this grid) shows a
   // soft fade and a small "More songs" hint until the player reaches the bottom.
   const gridRef = useRef<HTMLDivElement>(null);
+  const [filter, setFilter] = useState<LevelFilter>(readFilter);
+  const records = readRecords();
+  const pickFilter = (f: LevelFilter) => {
+    setFilter(f);
+    try {
+      localStorage.setItem(FILTER_KEY, f);
+    } catch {
+      /* ignore */
+    }
+    const sc = gridRef.current?.closest<HTMLElement>("[data-home-scroll]");
+    if (sc) sc.scrollTop = 0;
+  };
   useEffect(() => {
     const grid = gridRef.current;
     const sc = grid?.closest<HTMLElement>("[data-home-scroll]");
@@ -81,75 +106,88 @@ export function BuiltinSongButtons() {
     };
   }, []);
   return (
-    <div
-      ref={gridRef}
-      data-testid="builtin-songs"
-      className="builtin-songs"
-      style={{
-        display: "grid",
-        gridTemplateColumns: "repeat(auto-fill, minmax(124px, 1fr))",
-        gap: 8,
-        width: "100%",
-        maxWidth: 980,
-        pointerEvents: "all",
-      }}
-    >
-      {BUILTIN_SONGS.map((song) => (
-        <button
-          key={song.id}
-          data-song-id={song.id}
-          disabled={busy !== null}
-          onClick={() => open(song, setBusy)}
-          style={{
-            display: "flex",
-            flexDirection: "column",
-            alignItems: "flex-start",
-            gap: 1,
-            minWidth: 0,
-            padding: "6px 10px",
-            borderRadius: 10,
-            border: "2px solid " + (song.order <= 2 ? song.rightHand : "var(--color-border)"),
-            background: "var(--color-surface)",
-            color: "var(--color-text)",
-            cursor: "pointer",
-            fontFamily: "inherit",
-            textAlign: "left",
-          }}
-        >
-          <span
+    <>
+      <HomeBar filter={filter} onFilter={pickFilter} />
+      <div
+        ref={gridRef}
+        data-testid="builtin-songs"
+        className="builtin-songs"
+        style={{
+          display: "grid",
+          gridTemplateColumns: "repeat(auto-fill, minmax(124px, 1fr))",
+          gap: 8,
+          width: "100%",
+          maxWidth: 980,
+          pointerEvents: "all",
+        }}
+      >
+        {BUILTIN_SONGS.filter((s) => filter === "all" || s.difficulty === filter).map((song) => (
+          <button
+            key={song.id}
+            data-song-id={song.id}
+            disabled={busy !== null}
+            onClick={() => open(song, setBusy)}
             style={{
-              fontSize: 10,
-              fontWeight: 700,
-              letterSpacing: 0.8,
-              color: "var(--color-text-muted)",
-              whiteSpace: "nowrap",
-              maxWidth: "100%",
-              overflow: "hidden",
-              textOverflow: "ellipsis",
+              display: "flex",
+              flexDirection: "column",
+              alignItems: "flex-start",
+              gap: 1,
+              minWidth: 0,
+              padding: "6px 10px",
+              borderRadius: 10,
+              border: "2px solid " + (song.order <= 2 ? song.rightHand : "var(--color-border)"),
+              background: "var(--color-surface)",
+              color: "var(--color-text)",
+              cursor: "pointer",
+              fontFamily: "inherit",
+              textAlign: "left",
             }}
-            title={song.composer ?? "Easy"}
           >
-            {song.order + " · " + (song.composer ?? "Easy")}
-          </span>
-          <span
-            style={{
-              fontSize: 14,
-              fontWeight: 800,
-              lineHeight: 1.15,
-              maxWidth: "100%",
-              overflowWrap: "anywhere",
-              hyphens: "manual",
-            }}
-            title={song.title}
-          >
-            {song.title}
-          </span>
-          <span style={{ marginTop: 3, maxWidth: "100%" }}>
-            <DifficultyPill level={song.difficulty} />
-          </span>
-        </button>
-      ))}
-    </div>
+            <span
+              style={{
+                fontSize: 10,
+                fontWeight: 700,
+                letterSpacing: 0.8,
+                color: "var(--color-text-muted)",
+                whiteSpace: "nowrap",
+                maxWidth: "100%",
+                overflow: "hidden",
+                textOverflow: "ellipsis",
+              }}
+              title={song.composer ?? "Easy"}
+            >
+              {song.order + " · " + (song.composer ?? "Easy")}
+            </span>
+            <span
+              style={{
+                fontSize: 14,
+                fontWeight: 800,
+                lineHeight: 1.15,
+                maxWidth: "100%",
+                overflowWrap: "anywhere",
+                hyphens: "manual",
+              }}
+              title={song.title}
+            >
+              {song.title}
+            </span>
+            <span className="song-card-meta">
+              <DifficultyPill level={song.difficulty} />
+              <span className="song-card-stars">
+                <Stars count={records[song.id]?.stars ?? 0} size={13} />
+                {records[song.id]?.crown && <Crown />}
+              </span>
+            </span>
+            {records[song.id] && (
+              <span className="song-card-best">
+                {(currentLang() === "fr" ? "Record " : "Best ") +
+                  records[song.id].score.toLocaleString(currentLang() === "fr" ? "fr-CA" : "en-CA")}
+              </span>
+            )}
+          </button>
+        ))}
+      </div>
+    </>
   );
 }
 
@@ -236,6 +274,7 @@ export function SongSwitcher() {
           } catch {
             /* ignore */
           }
+          useAppStore.getState().stop();
           useAppStore.setState({ document: null });
         }}
         style={btn}

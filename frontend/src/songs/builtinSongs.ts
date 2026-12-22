@@ -10,7 +10,7 @@ import { useAppStore } from "../store/useAppStore";
 export type Difficulty = "very-easy" | "easy" | "intermediate";
 
 export const DIFFICULTY_LABEL: Record<Difficulty, string> = {
-  "very-easy": "Very easy",
+  "very-easy": "Very Easy",
   easy: "Easy",
   intermediate: "Intermediate",
 };
@@ -31,8 +31,8 @@ export interface BuiltinSong {
 }
 
 export const BUILTIN_SONGS: BuiltinSong[] = [
-  // Ordered by difficulty (Pascal's GO, Dec 22, 2026): Eternia and Auld Lang Syne stay #1 and #2,
-  // then very easy (3-7), easy (8-14), intermediate (15-20).
+  // Ordered by difficulty: Eternia and Auld Lang Syne stay #1 and #2, then
+  // very easy (3-13), easy (14-26), intermediate (27-37).
   {
     id: "eternia",
     order: 1,
@@ -57,8 +57,20 @@ export const BUILTIN_SONGS: BuiltinSong[] = [
     sheet: "songs/auld-lang-syne.musicxml",
   },
   {
-    id: "au-clair-de-la-lune",
+    id: "mary-had-a-little-lamb",
     order: 3,
+    difficulty: "very-easy",
+    title: "Mary Had a Little Lamb",
+    composer: "Traditional",
+    subtitle: "Traditional · easy · left hand blue, right hand yellow",
+    file: "songs/mary-had-a-little-lamb.mid",
+    sheet: "songs/mary-had-a-little-lamb.musicxml",
+    leftHand: "#4fc3dc",
+    rightHand: "#f2d21b",
+  },
+  {
+    id: "au-clair-de-la-lune",
+    order: 4,
     difficulty: "very-easy",
     title: "Au clair de la lune",
     composer: "Traditional",
@@ -70,7 +82,7 @@ export const BUILTIN_SONGS: BuiltinSong[] = [
   },
   {
     id: "frere-jacques",
-    order: 4,
+    order: 5,
     difficulty: "very-easy",
     title: "Frère Jacques",
     composer: "Traditional",
@@ -82,7 +94,7 @@ export const BUILTIN_SONGS: BuiltinSong[] = [
   },
   {
     id: "twinkle-twinkle-little-star",
-    order: 5,
+    order: 6,
     difficulty: "very-easy",
     title: "Twinkle, Twinkle, Little Star",
     composer: "W. A. Mozart",
@@ -93,20 +105,32 @@ export const BUILTIN_SONGS: BuiltinSong[] = [
     rightHand: "#f2d21b",
   },
   {
-    id: "happy-birthday",
-    order: 6,
+    id: "row-row-row-your-boat",
+    order: 7,
     difficulty: "very-easy",
-    title: "Happy Birthday",
+    title: "Row, Row, Row Your Boat",
     composer: "Traditional",
     subtitle: "Traditional · easy · left hand blue, right hand yellow",
-    file: "songs/happy-birthday.mid",
-    sheet: "songs/happy-birthday.musicxml",
+    file: "songs/row-row-row-your-boat.mid",
+    sheet: "songs/row-row-row-your-boat.musicxml",
+    leftHand: "#4fc3dc",
+    rightHand: "#f2d21b",
+  },
+  {
+    id: "london-bridge",
+    order: 8,
+    difficulty: "very-easy",
+    title: "London Bridge Is Falling Down",
+    composer: "Traditional",
+    subtitle: "Traditional · easy · left hand blue, right hand yellow",
+    file: "songs/london-bridge.mid",
+    sheet: "songs/london-bridge.musicxml",
     leftHand: "#4fc3dc",
     rightHand: "#f2d21b",
   },
   {
     id: "ode-to-joy",
-    order: 7,
+    order: 9,
     difficulty: "very-easy",
     title: "Ode to Joy",
     composer: "Ludwig van Beethoven",
@@ -117,8 +141,56 @@ export const BUILTIN_SONGS: BuiltinSong[] = [
     rightHand: "#f2d21b",
   },
   {
+    id: "happy-birthday",
+    order: 10,
+    difficulty: "very-easy",
+    title: "Happy Birthday",
+    composer: "Traditional",
+    subtitle: "Traditional · easy · left hand blue, right hand yellow",
+    file: "songs/happy-birthday.mid",
+    sheet: "songs/happy-birthday.musicxml",
+    leftHand: "#4fc3dc",
+    rightHand: "#f2d21b",
+  },
+  {
+    id: "alouette",
+    order: 11,
+    difficulty: "very-easy",
+    title: "Alouette, gentille alouette",
+    composer: "Traditional",
+    subtitle: "Traditional · easy · left hand blue, right hand yellow",
+    file: "songs/alouette.mid",
+    sheet: "songs/alouette.musicxml",
+    leftHand: "#4fc3dc",
+    rightHand: "#f2d21b",
+  },
+  {
+    id: "when-the-saints-go-marching-in",
+    order: 12,
+    difficulty: "very-easy",
+    title: "When the Saints Go Marching In",
+    composer: "Traditional",
+    subtitle: "Traditional · easy · left hand blue, right hand yellow",
+    file: "songs/when-the-saints-go-marching-in.mid",
+    sheet: "songs/when-the-saints-go-marching-in.musicxml",
+    leftHand: "#4fc3dc",
+    rightHand: "#f2d21b",
+  },
+  {
+    id: "a-la-claire-fontaine",
+    order: 13,
+    difficulty: "very-easy",
+    title: "À la claire fontaine",
+    composer: "Traditional",
+    subtitle: "Traditional · easy · left hand blue, right hand yellow",
+    file: "songs/a-la-claire-fontaine.mid",
+    sheet: "songs/a-la-claire-fontaine.musicxml",
+    leftHand: "#4fc3dc",
+    rightHand: "#f2d21b",
+  },
+  {
     id: "jingle-bells",
-    order: 8,
+    order: 14,
     difficulty: "easy",
     title: "Jingle Bells",
     composer: "James Lord Pierpont",
@@ -130,7 +202,7 @@ export const BUILTIN_SONGS: BuiltinSong[] = [
   },
   {
     id: "brahms-lullaby",
-    order: 9,
+    order: 15,
     difficulty: "easy",
     title: "Brahms' Lullaby",
     composer: "Johannes Brahms",
@@ -142,7 +214,7 @@ export const BUILTIN_SONGS: BuiltinSong[] = [
   },
   {
     id: "silent-night",
-    order: 10,
+    order: 16,
     difficulty: "easy",
     title: "Silent Night",
     composer: "Franz Gruber",
@@ -153,8 +225,32 @@ export const BUILTIN_SONGS: BuiltinSong[] = [
     rightHand: "#f2d21b",
   },
   {
+    id: "we-wish-you-a-merry-christmas",
+    order: 17,
+    difficulty: "easy",
+    title: "We Wish You a Merry Christmas",
+    composer: "Traditional",
+    subtitle: "Traditional · easy · left hand blue, right hand yellow",
+    file: "songs/we-wish-you-a-merry-christmas.mid",
+    sheet: "songs/we-wish-you-a-merry-christmas.musicxml",
+    leftHand: "#4fc3dc",
+    rightHand: "#f2d21b",
+  },
+  {
+    id: "o-come-all-ye-faithful",
+    order: 18,
+    difficulty: "easy",
+    title: "O Come, All Ye Faithful (Adeste Fideles)",
+    composer: "J. F. Wade",
+    subtitle: "J. F. Wade · easy · left hand blue, right hand yellow",
+    file: "songs/o-come-all-ye-faithful.mid",
+    sheet: "songs/o-come-all-ye-faithful.musicxml",
+    leftHand: "#4fc3dc",
+    rightHand: "#f2d21b",
+  },
+  {
     id: "amazing-grace",
-    order: 11,
+    order: 19,
     difficulty: "easy",
     title: "Amazing Grace",
     composer: "Traditional",
@@ -165,8 +261,32 @@ export const BUILTIN_SONGS: BuiltinSong[] = [
     rightHand: "#f2d21b",
   },
   {
+    id: "new-world-largo",
+    order: 20,
+    difficulty: "easy",
+    title: "New World Symphony — Largo",
+    composer: "Antonín Dvořák",
+    subtitle: "Antonín Dvořák · easy · left hand blue, right hand yellow",
+    file: "songs/new-world-largo.mid",
+    sheet: "songs/new-world-largo.musicxml",
+    leftHand: "#4fc3dc",
+    rightHand: "#f2d21b",
+  },
+  {
+    id: "scarborough-fair",
+    order: 21,
+    difficulty: "easy",
+    title: "Scarborough Fair",
+    composer: "Traditional",
+    subtitle: "Traditional · easy · left hand blue, right hand yellow",
+    file: "songs/scarborough-fair.mid",
+    sheet: "songs/scarborough-fair.musicxml",
+    leftHand: "#4fc3dc",
+    rightHand: "#f2d21b",
+  },
+  {
     id: "greensleeves",
-    order: 12,
+    order: 22,
     difficulty: "easy",
     title: "Greensleeves",
     composer: "Traditional",
@@ -177,8 +297,32 @@ export const BUILTIN_SONGS: BuiltinSong[] = [
     rightHand: "#f2d21b",
   },
   {
+    id: "swan-lake-theme",
+    order: 23,
+    difficulty: "easy",
+    title: "Swan Lake — Theme",
+    composer: "Tchaikovsky",
+    subtitle: "Tchaikovsky · easy · left hand blue, right hand yellow",
+    file: "songs/swan-lake-theme.mid",
+    sheet: "songs/swan-lake-theme.musicxml",
+    leftHand: "#4fc3dc",
+    rightHand: "#f2d21b",
+  },
+  {
+    id: "morning-mood",
+    order: 24,
+    difficulty: "easy",
+    title: "Morning Mood",
+    composer: "Edvard Grieg",
+    subtitle: "Edvard Grieg · easy · left hand blue, right hand yellow",
+    file: "songs/morning-mood.mid",
+    sheet: "songs/morning-mood.musicxml",
+    leftHand: "#4fc3dc",
+    rightHand: "#f2d21b",
+  },
+  {
     id: "gymnopedie-no-1",
-    order: 13,
+    order: 25,
     difficulty: "easy",
     title: "Gymnopédie No. 1",
     composer: "Erik Satie",
@@ -190,7 +334,7 @@ export const BUILTIN_SONGS: BuiltinSong[] = [
   },
   {
     id: "fur-elise",
-    order: 14,
+    order: 26,
     difficulty: "easy",
     title: "Für Elise",
     composer: "Ludwig van Beethoven",
@@ -202,7 +346,7 @@ export const BUILTIN_SONGS: BuiltinSong[] = [
   },
   {
     id: "canon-in-d",
-    order: 15,
+    order: 27,
     difficulty: "intermediate",
     title: "Canon in D",
     composer: "Johann Pachelbel",
@@ -213,8 +357,20 @@ export const BUILTIN_SONGS: BuiltinSong[] = [
     rightHand: "#f2d21b",
   },
   {
+    id: "ave-maria",
+    order: 28,
+    difficulty: "intermediate",
+    title: "Ave Maria",
+    composer: "Franz Schubert",
+    subtitle: "Franz Schubert · easy · left hand blue, right hand yellow",
+    file: "songs/ave-maria.mid",
+    sheet: "songs/ave-maria.musicxml",
+    leftHand: "#4fc3dc",
+    rightHand: "#f2d21b",
+  },
+  {
     id: "van-gogh",
-    order: 16,
+    order: 29,
     difficulty: "intermediate",
     title: "Van Gogh",
     composer: "Virginio Aiello",
@@ -226,7 +382,7 @@ export const BUILTIN_SONGS: BuiltinSong[] = [
   },
   {
     id: "minuet-in-g-major",
-    order: 17,
+    order: 30,
     difficulty: "intermediate",
     title: "Minuet in G Major",
     composer: "J. S. Bach",
@@ -237,8 +393,32 @@ export const BUILTIN_SONGS: BuiltinSong[] = [
     rightHand: "#f2d21b",
   },
   {
+    id: "air-on-the-g-string",
+    order: 31,
+    difficulty: "intermediate",
+    title: "Air on the G String",
+    composer: "J. S. Bach",
+    subtitle: "J. S. Bach · easy · left hand blue, right hand yellow",
+    file: "songs/air-on-the-g-string.mid",
+    sheet: "songs/air-on-the-g-string.musicxml",
+    leftHand: "#4fc3dc",
+    rightHand: "#f2d21b",
+  },
+  {
+    id: "gnossienne-no-1",
+    order: 32,
+    difficulty: "intermediate",
+    title: "Gnossienne No. 1",
+    composer: "Erik Satie",
+    subtitle: "Erik Satie · easy · left hand blue, right hand yellow",
+    file: "songs/gnossienne-no-1.mid",
+    sheet: "songs/gnossienne-no-1.musicxml",
+    leftHand: "#4fc3dc",
+    rightHand: "#f2d21b",
+  },
+  {
     id: "je-te-laisserai-des-mots",
-    order: 18,
+    order: 33,
     difficulty: "intermediate",
     title: "Je te laisserai des mots",
     composer: "Patrick Watson",
@@ -249,8 +429,32 @@ export const BUILTIN_SONGS: BuiltinSong[] = [
     rightHand: "#f2d21b",
   },
   {
+    id: "chopin-prelude-e-minor",
+    order: 34,
+    difficulty: "intermediate",
+    title: "Prelude in E Minor, Op. 28 No. 4",
+    composer: "Frédéric Chopin",
+    subtitle: "Frédéric Chopin · easy · left hand blue, right hand yellow",
+    file: "songs/chopin-prelude-e-minor.mid",
+    sheet: "songs/chopin-prelude-e-minor.musicxml",
+    leftHand: "#4fc3dc",
+    rightHand: "#f2d21b",
+  },
+  {
+    id: "spring-four-seasons",
+    order: 35,
+    difficulty: "intermediate",
+    title: "Spring — Four Seasons",
+    composer: "Antonio Vivaldi",
+    subtitle: "Antonio Vivaldi · easy · left hand blue, right hand yellow",
+    file: "songs/spring-four-seasons.mid",
+    sheet: "songs/spring-four-seasons.musicxml",
+    leftHand: "#4fc3dc",
+    rightHand: "#f2d21b",
+  },
+  {
     id: "clair-de-lune",
-    order: 19,
+    order: 36,
     difficulty: "intermediate",
     title: "Clair de Lune",
     composer: "Claude Debussy",
@@ -262,7 +466,7 @@ export const BUILTIN_SONGS: BuiltinSong[] = [
   },
   {
     id: "moonlight-sonata",
-    order: 20,
+    order: 37,
     difficulty: "intermediate",
     title: "Moonlight Sonata",
     composer: "Ludwig van Beethoven",
@@ -297,7 +501,7 @@ export function syncBuiltinFromDocument(): void {
   const doc = useAppStore.getState().document as { title?: string; fileName?: string } | null;
   if (!doc) return;
   const name = (doc.title ?? "") + " " + (doc.fileName ?? "");
-  const song = BUILTIN_SONGS.find((s) => name.includes(s.title));
+  const song = builtinSongByTitle(doc.title) ?? BUILTIN_SONGS.find((s) => name.includes(s.title));
   if (!song) return;
   try {
     localStorage.setItem(KEY, song.id);
@@ -338,4 +542,9 @@ export async function openBuiltinSong(song: BuiltinSong): Promise<void> {
     /* ignore */
   }
   window.dispatchEvent(new Event("piano-hero-song"));
+}
+
+/** The built-in song an open document is, by its exact title (null for the player's own files) */
+export function builtinSongByTitle(title: string | undefined): BuiltinSong | null {
+  return BUILTIN_SONGS.find((s) => s.title === title) ?? null;
 }

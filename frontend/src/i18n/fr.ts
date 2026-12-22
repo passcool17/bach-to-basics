@@ -5,7 +5,9 @@
  */
 export const FR: Record<string, string> = {
   // Difficulty pills and home scroll hint (Dec 22, 2026)
-  "Very easy": "Très facile",
+  "Very Easy": "Très facile",
+  Traditional: "Traditionnel",
+  Tchaikovsky: "Tchaïkovski",
   Easy: "Facile",
   Intermediate: "Intermédiaire",
   "More songs": "Plus de chansons",
@@ -531,6 +533,10 @@ export const FR: Record<string, string> = {
 };
 
 export const FR_PATTERNS: Array<[RegExp, (m: RegExpMatchArray) => string]> = [
+  // Home song cards: "number · composer"
+  [/^(\d+) · Traditional$/, (m) => `${m[1]} · Traditionnel`],
+  [/^(\d+) · Tchaikovsky$/, (m) => `${m[1]} · Tchaïkovski`],
+  [/^(\d+) · Easy$/, (m) => `${m[1]} · Facile`],
   [/^Last (\\d+) days ago$/, (m) => `Dernière fois il y a ${m[1]} jours`],
   [/^(\\d+) days ago$/, (m) => `il y a ${m[1]} jours`],
   [/^Last last week$/, () => "Dernière fois la semaine dernière"],
