@@ -36,17 +36,17 @@ const readFileSync = (p: string, _enc?: string): ArrayBuffer | string => {
 const resolve = (_a: string, p: string) => p;
 
 describe("Piano Hero 37 built-in songs", () => {
-  it("has 17 songs in Pascal's order", () => {
+  it("has 20 songs in Pascal's order", () => {
     expect(BUILTIN_SONGS.map((s) => s.id)).toEqual([
       "eternia",
       "auld-lang-syne",
-      "comptine-dun-autre-ete",
+      "au-clair-de-la-lune",
       "ode-to-joy",
-      "pain",
+      "frere-jacques",
       "gymnopedie-no-1",
-      "hijo-de-la-luna",
-      "bach-prelude-c-bwv846",
-      "una-mattina",
+      "twinkle-twinkle-little-star",
+      "greensleeves",
+      "silent-night",
       "fur-elise",
       "je-te-laisserai-des-mots",
       "van-gogh",
@@ -55,11 +55,14 @@ describe("Piano Hero 37 built-in songs", () => {
       "clair-de-lune",
       "moonlight-sonata",
       "amazing-grace",
+      "happy-birthday",
+      "jingle-bells",
+      "brahms-lullaby",
     ]);
     expect(BUILTIN_SONGS.map((s) => s.order)).toEqual([
-      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17,
+      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20,
     ]);
-    expect(new Set(BUILTIN_SONGS.map((s) => s.title)).size).toBe(17);
+    expect(new Set(BUILTIN_SONGS.map((s) => s.title)).size).toBe(20);
   });
 
   for (const song of BUILTIN_SONGS) {
