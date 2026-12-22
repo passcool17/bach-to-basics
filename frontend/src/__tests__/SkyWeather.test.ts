@@ -78,16 +78,27 @@ describe("live sky theme", () => {
     expect(localHour(noon, 2 * 3600)).toBeCloseTo(19);
   });
 
-  it("keeps every sky dark enough for the notes", () => {
-    const bands = ["dawn", "day", "dusk", "night"] as const;
+  it("keeps night dark and makes the day sky bright (v2); dawn/dusk in between", () => {
     const moods = ["clear", "clouds", "fog", "drizzle", "rain", "snow", "storm"] as const;
     const temps = ["icy", "cool", "warm"] as const;
-    for (const b of bands)
-      for (const m of moods)
-        for (const t of temps) {
-          const look = skyLook(b, m, t);
-          for (const c of look.colors) expect(luminance(c)).toBeLessThan(0.08);
+    for (const m of moods)
+      for (const t of temps) {
+        for (const c of skyLook("night", m, t).colors) expect(luminance(c)).toBeLessThan(0.08);
+        if (m === "clear") {
+          const day = skyLook("day", m, t).colors;
+          expect(luminance(day[0])).toBeGreaterThan(0.12);
         }
+      }
+  });
+
+  it("gives dawn and dusk a warm horizon and icy weather a frost accent (v2)", () => {
+    expect(skyLook("dusk", "clear", "cool").horizon).toContain("255,170,90");
+    expect(skyLook("dawn", "clear", "cool").horizon).toContain("255,170,90");
+    expect(luminance(skyLook("dusk", "clear", "cool").colors[2])).toBeGreaterThan(
+      luminance(skyLook("dusk", "clear", "cool").colors[0])
+    );
+    expect(skyLook("day", "clear", "icy").accent).toBe("#bfe8ff");
+    expect(skyLook("day", "clear", "warm").accent).toBe("#ffc46a");
   });
 
   it("shows weather effects per mood", () => {

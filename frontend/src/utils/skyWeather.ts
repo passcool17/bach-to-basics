@@ -139,12 +139,16 @@ export function luminance(h: string): number {
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }
 
-/** Base gradients [top, middle, horizon], kept dark so notes stay crisp. */
+/**
+ * Base gradients [top, middle, horizon]. v2: the time of day is unmistakable —
+ * bright azure day, amber/rose dawn and dusk horizons, deep starry night.
+ * Notes keep a dark outline so they stay crisp on the brighter day sky.
+ */
 const BASE: Record<TimeBand, [string, string, string]> = {
-  night: ["#02030a", "#060a1a", "#0b1230"],
-  dawn: ["#070a22", "#1c1a3c", "#3a2740"],
-  day: ["#0a1a36", "#10284c", "#17365c"],
-  dusk: ["#0a0820", "#221538", "#3c2238"],
+  night: ["#010208", "#05091c", "#0c1436"],
+  dawn: ["#0d1440", "#4a2f66", "#d9744a"],
+  day: ["#1f6fd0", "#3f92e0", "#7cc0ee"],
+  dusk: ["#14103c", "#5a2a5e", "#e0703e"],
 };
 
 export interface SkyLook {
@@ -155,6 +159,10 @@ export interface SkyLook {
   stars: number; // 0-1
   sun: boolean;
   moon: boolean;
+  /** Horizon glow colour (rgba) and strength */
+  horizon: string;
+  /** Accent for the keyboard hit-line glow */
+  accent: string;
   clouds: number; // 0-1 opacity of drifting clouds
   fog: boolean;
   rain: number; // 0-1
@@ -169,19 +177,23 @@ export function skyLook(
   cloudCover: number | null = null
 ): SkyLook {
   let [top, mid, hor] = BASE[band].map(hex) as [RGB, RGB, RGB];
-  // Temperature: icy = crisp blue, warm = golden
+  // Temperature: icy = crisp frosty cyan-blue, cool = fresh blue, warm = golden sunlight
   if (temp === "icy") {
-    const blue: RGB = [40, 90, 170];
-    top = mix(top, blue, 0.1);
-    mid = mix(mid, blue, 0.14);
-    hor = mix(hor, blue, 0.16);
+    const ice: RGB = band === "day" ? [120, 200, 240] : [90, 160, 230];
+    top = mix(top, [30, 80, 170], 0.12);
+    mid = mix(mid, ice, 0.16);
+    hor = mix(hor, [190, 230, 250], band === "night" ? 0.12 : 0.3);
+  } else if (temp === "cool") {
+    if (band === "day") {
+      top = mix(top, [20, 90, 200], 0.1);
+    }
   } else if (temp === "warm") {
-    const gold: RGB = band === "night" ? [120, 80, 50] : [200, 130, 60];
-    mid = mix(mid, gold, 0.08);
-    hor = mix(hor, gold, band === "night" ? 0.1 : 0.18);
+    const gold: RGB = band === "night" ? [150, 100, 60] : [255, 190, 90];
+    mid = mix(mid, gold, band === "day" ? 0.16 : 0.12);
+    hor = mix(hor, gold, band === "night" ? 0.14 : 0.34);
   }
   // Weather: grey the sky for clouds / fog / precipitation
-  const grey: RGB = band === "day" ? [60, 70, 84] : [40, 44, 54];
+  const grey: RGB = band === "day" ? [120, 135, 155] : [40, 44, 54];
   const greyAmt =
     mood === "clear"
       ? 0
@@ -218,6 +230,26 @@ export function skyLook(
       !obscured &&
       !(mood === "clouds" && cover >= 80),
     moon: band === "night" && !obscured && !(mood === "clouds" && cover >= 80),
+    horizon:
+      band === "dawn" || band === "dusk"
+        ? "rgba(255,170,90,0.55)"
+        : temp === "icy"
+          ? "rgba(200,235,255,0.40)"
+          : temp === "warm"
+            ? "rgba(255,205,120,0.38)"
+            : band === "day"
+              ? "rgba(220,240,255,0.30)"
+              : "rgba(90,120,200,0.18)",
+    accent:
+      temp === "icy"
+        ? "#bfe8ff"
+        : temp === "warm"
+          ? "#ffc46a"
+          : band === "dawn" || band === "dusk"
+            ? "#ffb070"
+            : band === "night"
+              ? "#ffd9a0"
+              : "#ffe6b0",
     clouds:
       mood === "clear"
         ? cover > 20

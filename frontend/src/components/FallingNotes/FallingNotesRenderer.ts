@@ -345,6 +345,13 @@ class NoteBar {
       // Neon glass: translucent gradient core (lighter, glassy top, deeper foot),
       // crisp bright rim, and a thin inner sheen near the top.
       const rad = Math.min(r, barWidth * 0.25);
+      if (liveSkyOn()) {
+        // Dark outline + soft drop shadow: keeps blue/yellow bars crisp on a bright day sky
+        this.bg.roundRect(-3, -1.5, barWidth + 6, barHeight + 6, rad + 3);
+        this.bg.fill({ color: 0x000000, alpha: 0.22 });
+        this.bg.roundRect(-1.8, -1.8, barWidth + 3.6, barHeight + 3.6, rad + 1.8);
+        this.bg.fill({ color: 0x05080f, alpha: 0.85 });
+      }
       this.bg.roundRect(0, 0, barWidth, barHeight, rad);
       this.bg.fill(gradient);
       this.bg.alpha = 1;
@@ -662,6 +669,7 @@ export class FallingNotesRenderer {
     this.skyLayer = new PIXI.Graphics();
     if (CLAVIER_LOOK) {
       window.addEventListener("piano-hero-live-sky", this.onLiveSky);
+      window.addEventListener("piano-hero-sky-look", this.onSkyLook);
       this.onLiveSky();
       this.glowTex = {
         spark: makeGlowTexture("spark"),
@@ -732,14 +740,25 @@ export class FallingNotesRenderer {
     // Luminous energy seam just above the keys: wide soft halo, warm glow, white-hot core.
     const y = this.opts.height - 3;
     const w = this.opts.width;
-    for (const [h, a, c] of [
-      [44, 0.035, 0xff9a3c],
-      [30, 0.06, 0xffa848],
-      [18, 0.11, 0xffb860],
-      [10, 0.2, 0xffc878],
-      [5, 0.42, 0xffdc9a],
-      [2.6, 0.8, 0xfff0d0],
-    ] as Array<[number, number, number]>) {
+    // Live sky: tint the seam with the sky accent (icy blue below 0 °C, gold when warm...)
+    let tint: number | null = null;
+    if (liveSkyOn() && typeof document !== "undefined") {
+      const hex = getComputedStyle(document.documentElement)
+        .getPropertyValue("--sky-accent")
+        .trim();
+      if (/^#[0-9a-f]{6}$/i.test(hex)) tint = parseInt(hex.slice(1), 16);
+    }
+    const tc = (c: number) => (tint === null ? c : mixColor(c, tint, 0.7));
+    for (const [h, a, c] of (
+      [
+        [44, 0.035, 0xff9a3c],
+        [30, 0.06, 0xffa848],
+        [18, 0.11, 0xffb860],
+        [10, 0.2, 0xffc878],
+        [5, 0.42, 0xffdc9a],
+        [2.6, 0.8, 0xfff0d0],
+      ] as Array<[number, number, number]>
+    ).map(([h, a, c]) => [h, a, tc(c)] as [number, number, number])) {
       this.hitLine.rect(0, y - h / 2, w, h);
       this.hitLine.fill({ color: c, alpha: a });
     }
@@ -864,6 +883,12 @@ export class FallingNotesRenderer {
   private moonSprite: PIXI.Sprite | null = null;
 
   /** Live sky on: transparent canvas and no black starry sky / moon of its own. */
+  private onSkyLook = () => {
+    if (!this.hitLine) return;
+    this.drawHitLine();
+    this.wake();
+  };
+
   private onLiveSky = () => {
     if (!this.skyLayer) return;
     const on = liveSkyOn();
@@ -1579,6 +1604,7 @@ export class FallingNotesRenderer {
 
   destroy() {
     window.removeEventListener("piano-hero-live-sky", this.onLiveSky);
+    window.removeEventListener("piano-hero-sky-look", this.onSkyLook);
     if (!this._initialized) return;
     for (const g of this.gradientCache.values()) g.destroy();
     this.gradientCache.clear();

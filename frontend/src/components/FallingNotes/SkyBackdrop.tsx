@@ -22,6 +22,11 @@ export function SkyBackdrop() {
   const lookRef = useRef<SkyLook>(look);
   useEffect(() => {
     lookRef.current = look;
+    const root = document.documentElement;
+    root.dataset.skyBand = look.band;
+    root.dataset.skyTemp = look.temp;
+    root.style.setProperty("--sky-accent", look.accent);
+    window.dispatchEvent(new Event("piano-hero-sky-look"));
   }, [look]);
 
   useEffect(() => {
@@ -98,6 +103,32 @@ export function SkyBackdrop() {
       ctx.fillStyle = g;
       ctx.fillRect(0, 0, w, h);
 
+      // Horizon glow (dawn/dusk amber, icy frost, warm gold)
+      {
+        const hg = ctx.createLinearGradient(0, h * 0.55, 0, h);
+        hg.addColorStop(0, L.horizon.replace(/,[\d.]+\)$/, ",0)"));
+        hg.addColorStop(1, L.horizon);
+        ctx.fillStyle = hg;
+        ctx.fillRect(0, h * 0.55, w, h * 0.45);
+      }
+
+      // Frost sheen: faint crystalline sparkle near the horizon when below 0 °C
+      if (L.temp === "icy") {
+        ctx.fillStyle = "#e6f6ff";
+        for (let i = 0; i < 26; i++) {
+          const fx = ((i * 7919) % 1000) / 1000;
+          const fy = 0.62 + (((i * 104729) % 1000) / 1000) * 0.36;
+          const tw = reduce ? 0.5 : 0.35 + 0.3 * Math.sin(t * 1.3 + i);
+          ctx.globalAlpha = 0.35 * tw + 0.1;
+          const x = fx * w;
+          const y = fy * h;
+          const d = 1.2 + (i % 3) * 0.6;
+          ctx.fillRect(x - d, y - 0.4, d * 2, 0.8);
+          ctx.fillRect(x - 0.4, y - d, 0.8, d * 2);
+        }
+        ctx.globalAlpha = 1;
+      }
+
       // Stars
       if (L.stars > 0) {
         for (const s of stars) {
@@ -115,17 +146,53 @@ export function SkyBackdrop() {
       const cx = w - R * 1.8;
       const cy = R * 1.7 + 64;
       if (L.sun) {
-        const warm = L.band === "day" ? "255,236,180" : "255,170,110";
-        const halo = ctx.createRadialGradient(cx, cy, R * 0.4, cx, cy, R * 3);
-        halo.addColorStop(0, "rgba(" + warm + ",0.28)");
-        halo.addColorStop(1, "rgba(" + warm + ",0)");
+        const low = L.band !== "day";
+        const core = low ? "255,196,110" : L.temp === "warm" ? "255,214,90" : "255,226,120";
+        const icy = L.temp === "icy" && !low;
+        // wide golden halo
+        const halo = ctx.createRadialGradient(cx, cy, R * 0.5, cx, cy, R * 4.2);
+        halo.addColorStop(0, "rgba(" + core + ",0.70)");
+        halo.addColorStop(0.35, "rgba(" + core + ",0.28)");
+        halo.addColorStop(1, "rgba(" + core + ",0)");
         ctx.globalAlpha = 1;
         ctx.fillStyle = halo;
-        ctx.fillRect(cx - R * 3, cy - R * 3, R * 6, R * 6);
-        ctx.globalAlpha = 0.55;
-        ctx.fillStyle = "rgb(" + warm + ")";
+        ctx.fillRect(cx - R * 4.2, cy - R * 4.2, R * 8.4, R * 8.4);
+        // soft radial rays
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(reduce ? 0 : t * 0.02);
+        const rays = 12;
+        for (let i = 0; i < rays; i++) {
+          ctx.rotate((Math.PI * 2) / rays);
+          const rg = ctx.createLinearGradient(0, 0, R * 3.2, 0);
+          rg.addColorStop(0, "rgba(" + core + ",0.42)");
+          rg.addColorStop(1, "rgba(" + core + ",0)");
+          ctx.fillStyle = rg;
+          ctx.beginPath();
+          ctx.moveTo(R * 0.7, -R * 0.16);
+          ctx.lineTo(R * 3.2, -R * 0.05);
+          ctx.lineTo(R * 3.2, R * 0.05);
+          ctx.lineTo(R * 0.7, R * 0.16);
+          ctx.closePath();
+          ctx.fill();
+        }
+        ctx.restore();
+        // bright warm core with a golden rim
+        const disc = ctx.createRadialGradient(
+          cx - R * 0.2,
+          cy - R * 0.2,
+          R * 0.1,
+          cx,
+          cy,
+          R * 0.85
+        );
+        disc.addColorStop(0, "#fffbe6");
+        disc.addColorStop(0.55, "rgb(" + core + ")");
+        disc.addColorStop(1, icy ? "#ffd35c" : "#ffb833");
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = disc;
         ctx.beginPath();
-        ctx.arc(cx, cy, R * 0.8, 0, Math.PI * 2);
+        ctx.arc(cx, cy, R * 0.85, 0, Math.PI * 2);
         ctx.fill();
       } else if (L.moon) {
         const halo = ctx.createRadialGradient(cx, cy, R * 0.6, cx, cy, R * 2.4);
@@ -138,8 +205,8 @@ export function SkyBackdrop() {
         ctx.beginPath();
         ctx.arc(cx, cy, R, 0, Math.PI * 2);
         ctx.clip();
-        ctx.globalAlpha = 0.5;
-        ctx.fillStyle = "#d8c49a";
+        ctx.globalAlpha = 0.9;
+        ctx.fillStyle = "#efe3c4";
         ctx.fillRect(cx - R, cy - R, R * 2, R * 2);
         ctx.globalCompositeOperation = "destination-out";
         ctx.globalAlpha = 1;
@@ -155,8 +222,16 @@ export function SkyBackdrop() {
           if (!reduce) c.x += c.v * dt;
           if (c.x - c.s > w) c.x = -c.s;
           const cg = ctx.createRadialGradient(c.x, c.y, 0, c.x, c.y, c.s);
-          const tint = L.band === "day" ? "170,180,195" : "120,128,150";
-          cg.addColorStop(0, "rgba(" + tint + "," + (L.clouds * 0.55 * c.p).toFixed(3) + ")");
+          const tint =
+            L.band === "day" ? "255,255,255" : L.band === "night" ? "120,128,150" : "230,190,180";
+          cg.addColorStop(
+            0,
+            "rgba(" +
+              tint +
+              "," +
+              (L.clouds * (L.band === "day" ? 0.8 : 0.7) * c.p).toFixed(3) +
+              ")"
+          );
           cg.addColorStop(1, "rgba(" + tint + ",0)");
           ctx.globalAlpha = 1;
           ctx.fillStyle = cg;
@@ -186,7 +261,10 @@ export function SkyBackdrop() {
 
       // Rain streaks
       if (L.rain > 0) {
-        ctx.strokeStyle = "rgba(170,200,235," + (0.22 * L.rain + 0.06).toFixed(3) + ")";
+        ctx.strokeStyle =
+          (L.band === "day" ? "rgba(235,245,255," : "rgba(180,210,240,") +
+          (0.3 * L.rain + 0.1).toFixed(3) +
+          ")";
         ctx.lineWidth = 1;
         ctx.beginPath();
         for (const d of drops) {
@@ -207,7 +285,7 @@ export function SkyBackdrop() {
 
       // Snow flakes
       if (L.snow > 0) {
-        ctx.fillStyle = "rgba(235,242,255,0.55)";
+        ctx.fillStyle = "rgba(245,250,255,0.8)";
         for (const f of flakes) {
           if (!reduce) {
             f.y += f.v * dt;
