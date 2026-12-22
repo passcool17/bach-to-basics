@@ -1,4 +1,5 @@
 import { useAppStore } from "../../store/useAppStore";
+import { SkySettings } from "./SkySettings";
 import type {
   NoteFilter,
   ColorTheme,
@@ -870,6 +871,13 @@ export function SettingsPanel({ open, onClose }: { open: boolean; onClose: () =>
               />
             </Row>
           </Section>
+
+          {/* ── Live sky (time of day + weather), only with advanced controls ── */}
+          {settings.advancedControls && (
+            <Section title={settingsLang() === "fr" ? "Ciel et météo" : "Sky & weather"}>
+              <SkySettings />
+            </Section>
+          )}
 
           {/* ── Appearance ─────────────────────────────────────────────────── */}
           <Section title="Appearance">

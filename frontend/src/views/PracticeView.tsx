@@ -8,6 +8,7 @@ import { DevicePanel } from "../components/DevicePanel/DevicePanel";
 import { TestDialogs } from "../components/Test/TestDialogs";
 import { ScanCropDialog } from "../components/ScanCrop/ScanCropDialog";
 import { ScorePill } from "../components/ScorePill/ScorePill";
+import { WeatherChip } from "../components/Hero/WeatherChip";
 import { useAppStore } from "../store/useAppStore";
 import type { LayoutMode } from "../store/useAppStore";
 import bus from "../engine/EventBus";
@@ -494,6 +495,7 @@ export function PracticeView() {
             aria-hidden="true"
             style={{ width: 30, height: 30, flexShrink: 0 }}
           />
+          <WeatherChip />
           <ScorePill />
           <DevicePanel />
           {settings.advancedControls && (

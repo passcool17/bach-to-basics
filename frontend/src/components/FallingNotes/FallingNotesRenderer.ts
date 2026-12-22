@@ -23,6 +23,9 @@ const POOL_SIZE = 1200;
 // Clavier look (reference video dg1lmBe0S-M): black starry background, glowing rounded
 // blocks, glow and sparks at impact, luminous line above the keys, crescent moon.
 const CLAVIER_LOOK = true;
+// Live sky (time of day + weather) drawn on a canvas behind: hide the black sky.
+const liveSkyOn = () =>
+  typeof document !== "undefined" && document.documentElement.dataset.liveSky === "1";
 
 function isWhite(midi: number) {
   return !isBlackKey(midi);
@@ -607,7 +610,7 @@ export class FallingNotesRenderer {
       // colour at alpha 0 gets ADDED to the page behind (a 0x050509 here made
       // the falling-notes area visibly lighter than the sheet, more so on iPad).
       backgroundColor: 0x000000,
-      backgroundAlpha: CLAVIER_LOOK ? 1 : 0,
+      backgroundAlpha: CLAVIER_LOOK && !liveSkyOn() ? 1 : 0,
       antialias: true,
       resolution: window.devicePixelRatio || 1,
       autoDensity: true,
@@ -658,6 +661,8 @@ export class FallingNotesRenderer {
 
     this.skyLayer = new PIXI.Graphics();
     if (CLAVIER_LOOK) {
+      window.addEventListener("piano-hero-live-sky", this.onLiveSky);
+      this.onLiveSky();
       this.glowTex = {
         spark: makeGlowTexture("spark"),
         ember: makeGlowTexture("ember"),
@@ -706,6 +711,7 @@ export class FallingNotesRenderer {
       this.ghostBar
     );
     this._initialized = true;
+    this.onLiveSky();
     // Redraw only while something changes (see renderOnDemand)
     this.wake = renderOnDemand(this.app);
     this.wake();
@@ -856,6 +862,16 @@ export class FallingNotesRenderer {
   }
 
   private moonSprite: PIXI.Sprite | null = null;
+
+  /** Live sky on: transparent canvas and no black starry sky / moon of its own. */
+  private onLiveSky = () => {
+    if (!this.skyLayer) return;
+    const on = liveSkyOn();
+    this.app.renderer.background.alpha = CLAVIER_LOOK && !on ? 1 : 0;
+    if (this.skyLayer) this.skyLayer.visible = !on;
+    if (this.starLayer) this.starLayer.visible = !on;
+    this.wake();
+  };
 
   private buildGrid(): PIXI.Graphics {
     const g = new PIXI.Graphics();
@@ -1562,6 +1578,7 @@ export class FallingNotesRenderer {
   }
 
   destroy() {
+    window.removeEventListener("piano-hero-live-sky", this.onLiveSky);
     if (!this._initialized) return;
     for (const g of this.gradientCache.values()) g.destroy();
     this.gradientCache.clear();

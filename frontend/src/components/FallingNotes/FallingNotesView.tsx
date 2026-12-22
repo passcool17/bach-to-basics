@@ -5,6 +5,12 @@ import { useAppStore } from "../../store/useAppStore";
 import { computeMeasureSeconds, computeBeatSeconds } from "@bach-to-basics/shared";
 import type { NoteEvent } from "@bach-to-basics/shared";
 import { pitchPaletteFor } from "../../utils/pitchColors";
+import { SkyBackdrop } from "./SkyBackdrop";
+import { applyLiveSkyToDocument } from "../../hooks/useSkyWeather";
+
+// Set before the Pixi renderer initializes, so it starts transparent.
+if (typeof document !== "undefined" && useAppStore.getState().settings.liveSky !== false)
+  applyLiveSkyToDocument(true);
 
 // Playing, or held by Wait mode until the right keys are pressed
 const running = (status: string) => status === "playing" || status === "waiting";
@@ -218,13 +224,19 @@ export function FallingNotesView() {
         // In "all" the parent column carries one continuous glow (so sheet +
         // falling read as one surface, no seam). Other modes paint their own.
         background:
-          settings.layoutMode === "all"
+          settings.liveSky !== false
             ? "transparent"
-            : "radial-gradient(ellipse at 50% 100%, var(--color-accent-wash) 0%, transparent 65%), var(--color-notes-bg)",
+            : settings.layoutMode === "all"
+              ? "transparent"
+              : "radial-gradient(ellipse at 50% 100%, var(--color-accent-wash) 0%, transparent 65%), var(--color-notes-bg)",
         borderTop: settings.layoutMode === "all" ? "none" : "1px solid var(--color-notes-border)",
       }}
     >
-      <canvas ref={canvasRef} style={{ display: "block", width: "100%", height: "100%" }} />
+      <SkyBackdrop />
+      <canvas
+        ref={canvasRef}
+        style={{ display: "block", width: "100%", height: "100%", position: "relative", zIndex: 1 }}
+      />
     </div>
   );
 }

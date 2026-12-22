@@ -121,6 +121,11 @@ export interface AppSettings {
   /** Show the advanced controls (Library, Stats, import/export, loop, metronome,
    *  speed, hand mutes, wait mode, test, Piano/All views, theme). Off by default. */
   advancedControls: boolean;
+  /** Live sky behind the falling notes: time of day + weather of the chosen place */
+  liveSky: boolean;
+  skyPlaceName: string;
+  skyPlaceLat: number;
+  skyPlaceLon: number;
   activeHands: Set<"left" | "right">;
   volume: number; // 0-1
   /** Level of the song's own playback (backing track), 0-1; played notes stay at full level */
@@ -383,6 +388,10 @@ export const DEFAULT_SETTINGS: AppSettings = {
   showMeasureNums: true,
   transposeSemitones: 0,
   advancedControls: false,
+  liveSky: true,
+  skyPlaceName: "Québec",
+  skyPlaceLat: 46.8139,
+  skyPlaceLon: -71.208,
   speedTrainer: { enabled: false, startPct: 60, endPct: 100, stepPct: 5, currentPct: 60 },
   countInBars: 0,
   impactStyle: "bloom" as ImpactStyle,
