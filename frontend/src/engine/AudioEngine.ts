@@ -69,7 +69,12 @@ export async function createPlayer(
   const common = { storage: withSampleFallback(HttpStorage), ...options };
   switch (id) {
     case "grand":
-      return SplendidGrandPiano(ctx, common) as unknown as Player;
+      return SplendidGrandPiano(ctx, {
+        ...common,
+        // Samples served by the game itself (public-domain Splendid Grand Piano),
+        // so the sound no longer depends on the third-party smpldsnds host.
+        baseUrl: (import.meta.env.BASE_URL || "/") + "piano-samples",
+      } as typeof common) as unknown as Player;
     case "bright":
       return Soundfont(ctx, {
         instrument: "bright_acoustic_piano",

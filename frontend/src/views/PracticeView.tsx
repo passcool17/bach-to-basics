@@ -633,8 +633,14 @@ function EmptyState({ onImport }: { onImport: (file: File) => void }) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   // Centred in the space above the keyboard, so nothing lands on the keys
   const [keyboardHeight, setKeyboardHeight] = useState(() => keyboardHeightFor(window.innerWidth));
+  // Short screens (phone held in landscape): compact the welcome content so the
+  // two song buttons are fully visible, and let it scroll if it still doesn't fit.
+  const [shortScreen, setShortScreen] = useState(() => window.innerHeight < 520);
   useEffect(() => {
-    const onResize = () => setKeyboardHeight(keyboardHeightFor(window.innerWidth));
+    const onResize = () => {
+      setKeyboardHeight(keyboardHeightFor(window.innerWidth));
+      setShortScreen(window.innerHeight < 520);
+    };
     window.addEventListener("resize", onResize);
     return () => window.removeEventListener("resize", onResize);
   }, []);
@@ -650,25 +656,28 @@ function EmptyState({ onImport }: { onImport: (file: File) => void }) {
         display: "flex",
         flexDirection: "column",
         alignItems: "center",
-        justifyContent: "center",
-        gap: 20,
+        // "safe center" keeps the top reachable when the content is taller than the area
+        justifyContent: "safe center",
+        gap: shortScreen ? 8 : 20,
         textAlign: "center",
-        padding: 40,
-        pointerEvents: "none",
+        padding: shortScreen ? "8px 12px" : 40,
+        overflowY: "auto",
+        pointerEvents: "auto",
       }}
+      data-short-screen={shortScreen ? "1" : undefined}
     >
       <BuiltinSongButtons />
 
-      {/* Illustration */}
+      {/* Illustration (hidden on short screens so the song buttons fit) */}
       <div
         style={{
+          display: shortScreen ? "none" : "flex",
           width: 72,
           height: 72,
           borderRadius: 18,
           background:
             "linear-gradient(135deg, color-mix(in srgb, var(--color-accent) 25%, transparent) 0%, color-mix(in srgb, var(--color-accent) 10%, transparent) 100%), var(--color-notes-bg)",
           border: "1px solid color-mix(in srgb, var(--color-accent) 25%, transparent)",
-          display: "flex",
           alignItems: "center",
           justifyContent: "center",
           color: "var(--color-accent-text)",

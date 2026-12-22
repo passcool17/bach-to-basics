@@ -1723,6 +1723,30 @@ async function fetchMusicXml(buffer: ArrayBuffer, doc: MusicDocument, _id: strin
   const form = new FormData();
   form.append("file", blob, "track.mid");
 
+  // GitHub Pages has no backend: the two built-in songs ship with a sheet
+  // (MusicXML made ahead of time with the same music21 conversion).
+  const name = (doc.title ?? "") + " " + ((doc as { fileName?: string }).fileName ?? "");
+  const builtin = [
+    ["Eternia", "songs/eternia.musicxml"],
+    ["Auld Lang Syne", "songs/auld-lang-syne.musicxml"],
+  ].find(([t]) => name.includes(t));
+  if (builtin) {
+    try {
+      const local = await fetch((import.meta.env.BASE_URL || "/") + builtin[1]);
+      if (local.ok) {
+        const xml = await local.text();
+        if (xml.includes("<score-partwise")) {
+          doc.musicXml = xml;
+          const { document: cur } = useAppStore.getState();
+          if (cur?.id === doc.id) useAppStore.setState({ document: { ...doc } });
+          return;
+        }
+      }
+    } catch {
+      /* fall through to the backend */
+    }
+  }
+
   const titleParam = encodeURIComponent(doc.title ?? "");
   const res = await fetch(`/api/transcribe/midi2musicxml?title=${titleParam}`, {
     method: "POST",

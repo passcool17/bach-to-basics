@@ -59,7 +59,7 @@ export function BuiltinSongButtons() {
               color: "var(--color-text-muted)",
             }}
           >
-            SONG {song.order}
+            {`SONG ${song.order}`}
           </span>
           <span style={{ fontSize: 20, fontWeight: 800 }}>{song.title}</span>
           <span style={{ fontSize: 12, color: "var(--color-text-muted)" }}>{song.subtitle}</span>
@@ -123,7 +123,7 @@ export function SongSwitcher() {
           onClick={() => void openBuiltinSong(next)}
           style={{ ...btn, background: next.rightHand, color: "#111" }}
         >
-          Next: {next.title} →
+          {`Next: ${next.title} →`}
         </button>
       )}
       <button

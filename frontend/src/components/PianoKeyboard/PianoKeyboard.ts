@@ -21,12 +21,12 @@ const WHITE_COUNT = Array.from({ length: MIDI_MAX - MIDI_MIN + 1 }, (_, i) => MI
 ).length;
 
 // ── Color tokens ──────────────────────────────────────────────────────────────
-const C_WHITE_TOP = 0xc4c4bc; // subtle shadow at key hinge
-const C_WHITE_MID = 0xf5f5f0; // main key face
-const C_WHITE_BTM = 0xe4e4dc; // front edge shadow
+const C_WHITE_TOP = 0x7d8894; // Clavier look: grey-blue keys, shadow at key hinge
+const C_WHITE_MID = 0xa3adb8; // Clavier look: grey-blue main key face
+const C_WHITE_BTM = 0x8b96a2; // Clavier look: grey-blue front edge
 
 const C_BORDER = 0x9a9a90;
-const C_LABEL = 0x6b7280;
+const C_LABEL = 0x0f141a; // near-black: readable on the grey-blue keys
 
 // Active state colors (hand-aware)
 const C_PLAYBACK = 0x6366f1;
@@ -48,7 +48,7 @@ function lg(stops: Array<[number, number | string]>): PIXI.FillGradient {
 // ── Key color factories (themed) ──────────────────────────────────────────────
 function whiteKeyColors(ivory: boolean): { top: number; mid: number; btm: number } {
   return ivory
-    ? { top: 0xcdc8a8, mid: 0xfff8e7, btm: 0xe8e0c8 }
+    ? { top: 0x7a848c, mid: 0xa0a8ad, btm: 0x88929a }
     : { top: C_WHITE_TOP, mid: C_WHITE_MID, btm: C_WHITE_BTM };
 }
 
@@ -246,14 +246,14 @@ export class PianoKeyboard {
       // Note label (created for every key; text/visibility set by noteLabelMode)
       {
         const labelStr = this.noteLabel(midi);
-        const lFontSz = white ? Math.max(7, this.whiteW * 0.42) : Math.max(6, this.blackW * 0.55);
+        const lFontSz = white ? Math.max(9, this.whiteW * 0.5) : Math.max(7, this.blackW * 0.6);
         const label = new PIXI.Text({
           text: labelStr,
           style: {
             fontSize: lFontSz,
             fill: white ? C_LABEL : 0xaaaaaa,
             fontFamily: "Space Grotesk, system-ui, sans-serif",
-            fontWeight: "600",
+            fontWeight: "700",
           },
         });
         label.anchor.set(0.5, 1);

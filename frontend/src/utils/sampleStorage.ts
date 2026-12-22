@@ -99,6 +99,9 @@ export function withSampleFallback(storage: SampleStorage): SampleStorage {
     fetch: async (url: string) => {
       // Not an audio sample (e.g. the instrument's JSON): fetch as usual
       if (!/\.(ogg|m4a)$/i.test(url)) return storage.fetch(url);
+      // Local sharp samples are named with "s" (D#0 -> Ds0): a "#" in a file
+      // name is not served reliably as a static file.
+      if (url.includes("/piano-samples/")) url = url.replace(/%23|#/g, "s");
       const first = await usable(url);
       if (first) return first;
       for (const alt of sampleAlternatives(url)) {

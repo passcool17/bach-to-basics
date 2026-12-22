@@ -760,9 +760,9 @@ export class FallingNotesRenderer {
         y: cy - Math.random() * 3,
         vx: (Math.random() - 0.5) * (up ? 2.2 : 5.0),
         vy: up ? -(2.2 + Math.random() * 4.6) : -(0.4 + Math.random() * 1.6),
-        size: 1.4 + Math.random() * 2.2,
+        size: 2.4 + Math.random() * 3.2, // larger sparks, closer to the Clavier video
         life: 1.0,
-        decay: 0.016 + Math.random() * 0.016,
+        decay: 0.014 + Math.random() * 0.014,
         gravity: 0.06,
         color: Math.random() < 0.35 ? 0xffe6b8 : mixColor(color, 0xffffff, 0.35),
       });

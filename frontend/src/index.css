@@ -3,14 +3,15 @@
 /* ── Design tokens ─────────────────────────────────────────────────────────── */
 :root {
   /* Surfaces - full indigo palette */
-  --color-bg: #1a1a2e;
-  --color-surface: #1e1e38;
-  --color-surface-2: #232348;
-  --color-surface-3: #282858;
+  /* Clavier look: neutral dark chrome instead of navy */
+  --color-bg: #16171b;
+  --color-surface: #1d1e23;
+  --color-surface-2: #24262c;
+  --color-surface-3: #2c2e35;
   /* The selected segment of the header's mode switcher: raised, so lighter */
-  --color-segment-raised: #3a3a72;
-  --color-border: #2d2d55;
-  --color-border-subtle: #232348;
+  --color-segment-raised: #43464f;
+  --color-border: #34373f;
+  --color-border-subtle: #24262c;
 
   /* Accent */
   --color-accent: #9333ea;
@@ -23,19 +24,19 @@
   --color-accent-wash: rgba(147, 51, 234, 0.07);
 
   /* Toggle switch inactive track */
-  --color-toggle-off: #4a4f88;
+  --color-toggle-off: #555962;
 
   /* Text - muted bumped to #9ca3af for WCAG AA compliance on dark surfaces */
   --color-text: #e2e8f0;
   --color-text-muted: #9ca3af;
   /* Decoration only (the status bar's dots): too faint for text */
-  --color-separator: #3d4070;
+  --color-separator: #45484f;
   /* Text and icons on an accent or danger fill */
   --color-on-accent: #ffffff;
 
   /* Notes canvas - slightly deeper than bg so the practice area reads as distinct */
-  --color-notes-bg: #141428;
-  --color-notes-border: #1f1f44;
+  --color-notes-bg: #0b0b0d;
+  --color-notes-border: #1c1d21;
 
   /* Hands */
   --color-warning: #f59e0b;
