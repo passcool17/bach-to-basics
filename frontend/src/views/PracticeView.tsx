@@ -19,6 +19,8 @@ import { keyboardHeightFor } from "../utils/keyboardSize";
 import { LibraryView } from "../components/Library/LibraryView";
 import { BuiltinSongButtons } from "../songs/SongPicker";
 import { SongSwitcher } from "../songs/SongPicker";
+import { HeroFeedback, HeroHud, HeroResults } from "../components/Hero/HeroScore";
+import "../engine/HeroScore";
 import { ImportFileButton } from "../components/ImportFileButton/ImportFileButton";
 import { StatsView } from "../components/Stats/StatsView";
 import { usePracticeTracker } from "../hooks/usePracticeTracker";
@@ -454,7 +456,17 @@ export function PracticeView() {
         )}
 
         {/* Right: live score + MIDI device chip + theme toggle + settings gear */}
-        <div className="flex items-center gap-1.5 shrink-0" style={{ marginLeft: "auto" }}>
+        <div
+          data-header-right
+          className="flex items-center gap-1.5 shrink-0"
+          style={{ marginLeft: "auto" }}
+        >
+          {/* Reserved for the EN/FR button (i18n/index.ts pins it here) */}
+          <span
+            data-lang-slot
+            aria-hidden="true"
+            style={{ width: 30, height: 30, flexShrink: 0 }}
+          />
           <ScorePill />
           <DevicePanel />
           <button
@@ -553,6 +565,8 @@ export function PracticeView() {
         {/* ── Empty state overlay (above the keyboard) ───────────────────── */}
         {!doc && !isLoadingDocument && <EmptyState onImport={loadFile} />}
         <SongSwitcher />
+        <HeroHud focus={focus} />
+        {layoutMode !== "sheet" && <HeroFeedback />}
       </main>
 
       {/* ── Library and Stats (full screen under the header) ──────────────── */}
@@ -577,6 +591,7 @@ export function PracticeView() {
 
       {/* ── Settings panel (managed here, gear is in header) ───────────────── */}
       <SettingsPanel open={settingsOpen} onClose={() => setSettingsOpen(false)} />
+      <HeroResults />
 
       {/* ── Test Mode setup / results ──────────────────────────────────────── */}
       <TestDialogs />
@@ -677,162 +692,164 @@ function EmptyState({ onImport }: { onImport: (file: File) => void }) {
       {/* Short landscape screens: only the two song buttons, so nothing is cut off */}
       {!shortScreen && (
         <>
-
-      {/* Illustration (hidden on short screens so the song buttons fit) */}
-      <div
-        style={{
-          display: shortScreen ? "none" : "flex",
-          width: 72,
-          height: 72,
-          borderRadius: 18,
-          background:
-            "linear-gradient(135deg, color-mix(in srgb, var(--color-accent) 25%, transparent) 0%, color-mix(in srgb, var(--color-accent) 10%, transparent) 100%), var(--color-notes-bg)",
-          border: "1px solid color-mix(in srgb, var(--color-accent) 25%, transparent)",
-          alignItems: "center",
-          justifyContent: "center",
-          color: "var(--color-accent-text)",
-        }}
-      >
-        <MusicNoteIcon />
-      </div>
-
-      <div style={{ maxWidth: 300 }}>
-        <div style={{ fontSize: 18, fontWeight: 700, color: "var(--color-text)", marginBottom: 8 }}>
-          {recent.length > 0 ? "Pick up where you left off" : "Choose a song"}
-        </div>
-        <div style={{ fontSize: 13, color: "var(--color-text-muted)", lineHeight: 1.6 }}>
-          {recent.length > 0
-            ? "One of your recent songs, or a new file"
-            : "Sheet music, a MIDI file or a recording"}
-        </div>
-      </div>
-
-      {recent.length > 0 ? (
-        /* Returning user: the songs practised last, instead of the file types */
-        <div
-          data-testid="recent-songs"
-          style={{
-            display: "flex",
-            flexWrap: "wrap",
-            justifyContent: "center",
-            gap: 8,
-            maxWidth: 600,
-          }}
-        >
-          {recent.map((song) => (
-            <button
-              key={song.id}
-              onClick={() => void useAppStore.getState().openSong(song.id)}
-              title={`Open ${song.title}`}
-              style={{
-                pointerEvents: "all",
-                display: "flex",
-                flexDirection: "column",
-                alignItems: "flex-start",
-                gap: 1,
-                width: 176,
-                padding: "7px 12px",
-                borderRadius: 10,
-                border: "1px solid var(--color-border)",
-                background: "var(--color-surface)",
-                textAlign: "left",
-                cursor: "pointer",
-                fontFamily: "inherit",
-              }}
-            >
-              <span style={recentLine(12, 600, "var(--color-text)")}>{song.title}</span>
-              <span style={recentLine(11, 400, "var(--color-text-muted)")}>
-                {song.composer ??
-                  (song.playedAt ? `Played ${relativeDay(song.playedAt)}` : "Not played yet")}
-              </span>
-            </button>
-          ))}
-          {library.length > RECENT_COUNT && (
-            <button
-              onClick={() => useAppStore.getState().setAppMode("library")}
-              style={{
-                pointerEvents: "all",
-                alignSelf: "center",
-                padding: "6px 12px",
-                borderRadius: 999,
-                border: "1px solid var(--color-border)",
-                background: "var(--color-surface-2)",
-                color: "var(--color-text-muted)",
-                fontSize: 11,
-                fontWeight: 600,
-                fontFamily: "inherit",
-                cursor: "pointer",
-              }}
-            >
-              All {library.length} songs →
-            </button>
-          )}
-        </div>
-      ) : (
-        <>
-          {/* What the app opens */}
+          {/* Illustration (hidden on short screens so the song buttons fit) */}
           <div
             style={{
-              display: "flex",
-              flexWrap: "wrap",
+              display: shortScreen ? "none" : "flex",
+              width: 72,
+              height: 72,
+              borderRadius: 18,
+              background:
+                "linear-gradient(135deg, color-mix(in srgb, var(--color-accent) 25%, transparent) 0%, color-mix(in srgb, var(--color-accent) 10%, transparent) 100%), var(--color-notes-bg)",
+              border: "1px solid color-mix(in srgb, var(--color-accent) 25%, transparent)",
+              alignItems: "center",
               justifyContent: "center",
-              gap: 6,
-              maxWidth: 340,
+              color: "var(--color-accent-text)",
             }}
           >
-            {FORMAT_CHIPS.map(([label, title]) => (
-              <span
-                key={label}
-                title={title}
-                className="format-chip"
+            <MusicNoteIcon />
+          </div>
+
+          <div style={{ maxWidth: 300 }}>
+            <div
+              style={{ fontSize: 18, fontWeight: 700, color: "var(--color-text)", marginBottom: 8 }}
+            >
+              {recent.length > 0 ? "Pick up where you left off" : "Choose a song"}
+            </div>
+            <div style={{ fontSize: 13, color: "var(--color-text-muted)", lineHeight: 1.6 }}>
+              {recent.length > 0
+                ? "One of your recent songs, or a new file"
+                : "Sheet music, a MIDI file or a recording"}
+            </div>
+          </div>
+
+          {recent.length > 0 ? (
+            /* Returning user: the songs practised last, instead of the file types */
+            <div
+              data-testid="recent-songs"
+              style={{
+                display: "flex",
+                flexWrap: "wrap",
+                justifyContent: "center",
+                gap: 8,
+                maxWidth: 600,
+              }}
+            >
+              {recent.map((song) => (
+                <button
+                  key={song.id}
+                  onClick={() => void useAppStore.getState().openSong(song.id)}
+                  title={`Open ${song.title}`}
+                  style={{
+                    pointerEvents: "all",
+                    display: "flex",
+                    flexDirection: "column",
+                    alignItems: "flex-start",
+                    gap: 1,
+                    width: 176,
+                    padding: "7px 12px",
+                    borderRadius: 10,
+                    border: "1px solid var(--color-border)",
+                    background: "var(--color-surface)",
+                    textAlign: "left",
+                    cursor: "pointer",
+                    fontFamily: "inherit",
+                  }}
+                >
+                  <span style={recentLine(12, 600, "var(--color-text)")}>{song.title}</span>
+                  <span style={recentLine(11, 400, "var(--color-text-muted)")}>
+                    {song.composer ??
+                      (song.playedAt ? `Played ${relativeDay(song.playedAt)}` : "Not played yet")}
+                  </span>
+                </button>
+              ))}
+              {library.length > RECENT_COUNT && (
+                <button
+                  onClick={() => useAppStore.getState().setAppMode("library")}
+                  style={{
+                    pointerEvents: "all",
+                    alignSelf: "center",
+                    padding: "6px 12px",
+                    borderRadius: 999,
+                    border: "1px solid var(--color-border)",
+                    background: "var(--color-surface-2)",
+                    color: "var(--color-text-muted)",
+                    fontSize: 11,
+                    fontWeight: 600,
+                    fontFamily: "inherit",
+                    cursor: "pointer",
+                  }}
+                >
+                  All {library.length} songs →
+                </button>
+              )}
+            </div>
+          ) : (
+            <>
+              {/* What the app opens */}
+              <div
                 style={{
-                  pointerEvents: "all",
-                  cursor: "help",
-                  padding: "3px 9px",
-                  borderRadius: 999,
-                  fontSize: 11,
-                  fontWeight: 500,
-                  color: "var(--color-text-muted)",
-                  border: "1px solid var(--color-border)",
-                  background: "var(--color-surface-2)",
+                  display: "flex",
+                  flexWrap: "wrap",
+                  justifyContent: "center",
+                  gap: 6,
+                  maxWidth: 340,
                 }}
               >
-                {label}
-              </span>
-            ))}
-          </div>
+                {FORMAT_CHIPS.map(([label, title]) => (
+                  <span
+                    key={label}
+                    title={title}
+                    className="format-chip"
+                    style={{
+                      pointerEvents: "all",
+                      cursor: "help",
+                      padding: "3px 9px",
+                      borderRadius: 999,
+                      fontSize: 11,
+                      fontWeight: 500,
+                      color: "var(--color-text-muted)",
+                      border: "1px solid var(--color-border)",
+                      background: "var(--color-surface-2)",
+                    }}
+                  >
+                    {label}
+                  </span>
+                ))}
+              </div>
+            </>
+          )}
+
+          {/* Primary CTA */}
+          <ImportFileButton onClick={() => fileInputRef.current?.click()} />
         </>
       )}
 
-      {/* Primary CTA */}
-      <ImportFileButton onClick={() => fileInputRef.current?.click()} />
-
-        </>
+      {!shortScreen && (
+        <span style={{ fontSize: 11, color: "var(--color-text-muted)", marginTop: -10 }}>
+          or drag &amp; drop anywhere, or{" "}
+          <button
+            data-testid="try-demo"
+            onClick={onDemo}
+            title="Open the demo piece: Minuet in G major, BWV Anh. 114 (J. S. Bach, attr. C. Petzold)"
+            style={{
+              pointerEvents: "all",
+              padding: 0,
+              border: "none",
+              background: "none",
+              color: "var(--color-accent-text)",
+              fontSize: 11,
+              fontWeight: 600,
+              fontFamily: "inherit",
+              cursor: "pointer",
+              textDecoration: "underline",
+              textUnderlineOffset: 2,
+            }}
+          >
+            try a demo piece
+          </button>
+        </span>
       )}
-
-      {!shortScreen && <span style={{ fontSize: 11, color: "var(--color-text-muted)", marginTop: -10 }}>
-        or drag &amp; drop anywhere, or{" "}
-        <button
-          data-testid="try-demo"
-          onClick={onDemo}
-          title="Open the demo piece: Minuet in G major, BWV Anh. 114 (J. S. Bach, attr. C. Petzold)"
-          style={{
-            pointerEvents: "all",
-            padding: 0,
-            border: "none",
-            background: "none",
-            color: "var(--color-accent-text)",
-            fontSize: 11,
-            fontWeight: 600,
-            fontFamily: "inherit",
-            cursor: "pointer",
-            textDecoration: "underline",
-            textUnderlineOffset: 2,
-          }}
-        >
-          try a demo piece
-        </button>
-      </span>}
 
       <input
         ref={fileInputRef}

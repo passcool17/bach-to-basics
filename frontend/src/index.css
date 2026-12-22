@@ -435,12 +435,26 @@ input[type="range"]:focus-visible::-moz-range-thumb {
 /* ── Focus mode ──────────────────────────────────────────────────────────── */
 /* The corner pill steps back while you play; full again under the pointer */
 .focus-controls {
-  opacity: 0.6;
-  transition: opacity 0.15s;
+  opacity: 0.85;
+  transition: opacity 0.35s ease;
 }
 .focus-controls:hover,
 .focus-controls:focus-within {
   opacity: 1;
+}
+/* Faded out after ~2.5 s of play: no clicks land on it until it is back */
+.focus-controls.is-hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+/* Full screen: nothing else sits over the falling notes */
+.is-fullscreen [data-testid="song-switcher"] {
+  display: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .focus-controls {
+    transition: none;
+  }
 }
 
 /* ── Touch targets ─────────────────────────────────────────────────────────── */
@@ -581,4 +595,69 @@ input[type="range"]:focus-visible::-moz-range-thumb {
 .is-fullscreen ~ #piano-hero-lang,
 body:has(.is-fullscreen) #piano-hero-lang {
   display: none;
+}
+
+/* ── Portrait guard: the device turns from upright to landscape ─────────── */
+.portrait-guard-device {
+  transform-box: view-box;
+  transform-origin: 75px 75px;
+  animation: portrait-guard-turn 3.2s ease-in-out infinite;
+}
+@keyframes portrait-guard-turn {
+  0%,
+  18% {
+    transform: rotate(0deg);
+  }
+  45%,
+  82% {
+    transform: rotate(-90deg);
+  }
+  100% {
+    transform: rotate(0deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .portrait-guard-device {
+    animation: none;
+    transform: rotate(-90deg);
+  }
+}
+
+/* ── Guitar Hero score ─────────────────────────────────────────────────── */
+.hero-mult {
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease;
+}
+.hero-mult.is-bump {
+  transform: scale(1.25);
+  box-shadow: 0 0 18px 4px rgba(242, 210, 27, 0.75);
+}
+.hero-feedback {
+  animation: hero-feedback-rise 0.65s ease-out both;
+}
+@keyframes hero-feedback-rise {
+  0% {
+    opacity: 0;
+    transform: translateX(-50%) translateY(8px) scale(0.8);
+  }
+  20% {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0) scale(1.08);
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(-50%) translateY(-18px) scale(1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-feedback {
+    animation: none;
+  }
+  .hero-mult {
+    transition: none;
+  }
+  .hero-mult.is-bump {
+    transform: none;
+  }
 }

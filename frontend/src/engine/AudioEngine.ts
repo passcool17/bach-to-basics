@@ -104,6 +104,16 @@ export class AudioEngine {
   /** Second piano, routed through a quieter gain, for the song's own playback */
   private songPlayer: Player | null = null;
   private songGain: GainNode | null = null;
+  /** Backing-track level chosen in Settings (0-1), kept across (re)loads */
+  private songTrackGain = SONG_TRACK_GAIN;
+  /** Set the backing-track level (0-1). Played notes keep their own piano at full level. */
+  setSongTrackGain(v: number) {
+    this.songTrackGain = Math.min(1, Math.max(0, Number.isFinite(v) ? v : SONG_TRACK_GAIN));
+    if (this.songGain && this.ctx) {
+      this.songGain.gain.setTargetAtTime(this.songTrackGain, this.ctx.currentTime, 0.02);
+    }
+  }
+
   private _currentId: InstrumentId = "grand";
   private _loaded = false;
   // Dedup: all callers await the same promise so we never create two AudioContexts
@@ -119,7 +129,7 @@ export class AudioEngine {
         await this.player.ready;
         try {
           this.songGain = this.ctx.createGain();
-          this.songGain.gain.value = SONG_TRACK_GAIN;
+          this.songGain.gain.value = this.songTrackGain;
           this.songGain.connect(this.ctx.destination);
           this.songPlayer = await createPlayer(this._currentId, this.ctx, {
             destination: this.songGain,
@@ -238,6 +248,33 @@ export class AudioEngine {
     // Resume in case the AudioContext was created before a user gesture.
     this.ctx?.resume();
     this.player.start({ note: midi, velocity, stopId: midi, detune: TUNING_CENTS_432 });
+  }
+
+  /** Soft, dull low "miss" thud (Guitar Hero muted string), kept quiet. */
+  playMissThud() {
+    const ctx = this.ctx;
+    if (!ctx || ctx.state !== "running") return;
+    try {
+      const t = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      const f = ctx.createBiquadFilter();
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(120, t);
+      osc.frequency.exponentialRampToValueAtTime(55, t + 0.12);
+      f.type = "lowpass";
+      f.frequency.value = 320;
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.09, t + 0.008);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.16);
+      osc.connect(f);
+      f.connect(g);
+      g.connect(ctx.destination);
+      osc.start(t);
+      osc.stop(t + 0.18);
+    } catch {
+      /* ignore */
+    }
   }
 
   stopNote(midi: number) {

@@ -1934,6 +1934,40 @@ export function SettingsPanel({ open, onClose }: { open: boolean; onClose: () =>
             </Row>
 
             <Row
+              label="Backing track volume"
+              sublabel="the song plays quieter than the notes you play"
+              title="Level of the song's own playback. The notes you play (keyboard or on-screen keys) stay at full level."
+              stacked
+            >
+              <div className="flex items-center gap-2">
+                <input
+                  type="range"
+                  min={0}
+                  max={1}
+                  step={0.01}
+                  value={settings.backingTrackVolume ?? 0.57}
+                  onChange={(e) => updateSettings({ backingTrackVolume: Number(e.target.value) })}
+                  aria-label="Backing track volume"
+                  aria-valuetext={`${Math.round((settings.backingTrackVolume ?? 0.57) * 100)}%`}
+                  data-testid="backing-volume"
+                  className="flex-1"
+                  style={rangeStyle(settings.backingTrackVolume ?? 0.57, 0, 1)}
+                />
+                <span
+                  className="text-xs tabular-nums"
+                  style={{
+                    color: "var(--color-text)",
+                    width: 32,
+                    textAlign: "right",
+                    flexShrink: 0,
+                  }}
+                >
+                  {Math.round((settings.backingTrackVolume ?? 0.57) * 100)}%
+                </span>
+              </div>
+            </Row>
+
+            <Row
               label="Count-in bars"
               sublabel="silent bars before playback starts"
               title="Number of metronome bars to count before playback begins. Useful for getting your hands ready."

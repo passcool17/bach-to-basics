@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { HeroModeToggle } from "../Hero/HeroScore";
 import { printScore } from "../../utils/printScore";
 import { INSTRUMENT_LABELS, useAppStore } from "../../store/useAppStore";
 import { syncEngine } from "../../engine/SyncEngine";
@@ -621,6 +622,8 @@ export function TransportControls() {
               <PenIcon /> <span className="hidden min-[900px]:inline">Draw</span>
             </ChipBtn>
           )}
+          {/* Guitar Hero audio: Jouer (your notes only when you play them) / Écoute */}
+          <HeroModeToggle />
           {/* A test is played straight through: Wait is switched off for the run
               (and restored afterwards), so the button can't be used meanwhile. */}
           <ChipBtn

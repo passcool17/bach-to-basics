@@ -52,6 +52,18 @@ export interface SyncEngineState {
 class SyncEngine {
   private clock = new MidiClock();
   readonly audio = new AudioEngine();
+  /**
+   * Guitar Hero audio (Pascal, Dec 22, 2026). false = "Jouer": the player's
+   * target notes (active hands) only sound when the player plays them, missed
+   * ones stay silent; the other hand plays as backing at the backing level.
+   * true = "Écoute": the whole song plays by itself.
+   */
+  heroListen = false;
+
+  /** Backing-track level (Settings: Backing track volume); played notes stay at full level */
+  setSongTrackGain(v: number) {
+    this.audio.setSongTrackGain(v);
+  }
 
   private doc: MusicDocument | null = null;
   /** Sustain pedal from the file: when pedalled notes' sound stops (see utils/sustainPlayback) */
@@ -598,6 +610,11 @@ class SyncEngine {
     return true;
   }
 
+  /** A note the player must play: one of the active hand(s) (unknown hand: always). */
+  private isHeroTarget(note: NoteEvent): boolean {
+    return note.hand === "unknown" || this._state.activeHands.has(note.hand as "left" | "right");
+  }
+
   /**
    * Fires at a note group's real onset (all notes sharing one startSeconds).
    * Pauses until the player has hit every target pitch, minus any they hit
@@ -760,11 +777,26 @@ class SyncEngine {
         // (not at schedule-time, which would lag up to LOOKAHEAD_DOC_SECONDS).
         const isActive =
           note.hand === "unknown" || this._state.activeHands.has(note.hand as "left" | "right");
-        if (!isActive) return;
+        if (!isActive) {
+          // Guitar Hero: the hand the player isn't practising is the backing
+          // track (heard at the backing level, not drawn as a target).
+          if (!this.testHands) {
+            const v =
+              note.hand === "left" ? this._state.handVolume.left : this._state.handVolume.right;
+            if (v > 0)
+              this.audio.playNote(
+                v === 1
+                  ? tNote
+                  : { ...tNote, velocity: Math.max(1, Math.round(tNote.velocity * v)) }
+              );
+          }
+          return;
+        }
         bus.emit("note:on", tNote);
         // In wait mode the player performs target notes themselves - show them,
         // but don't play them (avoids doubling a piano that has its own sound).
         if (this.isWaitTarget(note) || this.isTestNote(note)) return;
+        if (!this.heroListen && !this.testHands && this.isHeroTarget(note)) return;
         // Apply per-hand volume multiplier (also read at fire-time for instant effect)
         const handVol =
           note.hand === "left"

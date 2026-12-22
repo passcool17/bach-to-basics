@@ -1,0 +1,355 @@
+/**
+ * Guitar Hero-style score for the piano game (Pascal, Dec 22, 2026).
+ *
+ *  - The player's target notes are the song notes of the active hand(s). In
+ *    "Jouer" (play) mode they only sound when the player plays them; missed ones
+ *    stay silent. In "Écoute" (listen) mode the whole song plays by itself.
+ *  - Normal play: Parfait (+100 x mult) within 90 ms, Bien (+70) within 180 ms,
+ *    OK (+40) within 320 ms of the note's start; a note not played in time, or a
+ *    wrong key, is Raté and resets the streak.
+ *  - Wait mode (Attente): the requested note always counts (Parfait if played
+ *    quickly, else Bien) and builds the streak; a wrong key is Raté.
+ *  - Multiplier: x1 (0-9 streak), x2 (10-19), x3 (20-29), x4 (30+).
+ *  - Personal best per song in localStorage.
+ */
+import bus from "./EventBus";
+import { syncEngine } from "./SyncEngine";
+import { useAppStore } from "../store/useAppStore";
+import { songFingerprint } from "../utils/bestScores";
+import type { NoteEvent } from "@bach-to-basics/shared";
+
+export type Judgement = "perfect" | "good" | "ok" | "miss";
+
+export const HERO_POINTS: Record<Judgement, number> = { perfect: 100, good: 70, ok: 40, miss: 0 };
+const PERFECT_S = 0.09;
+const GOOD_S = 0.18;
+const OK_S = 0.32;
+const EARLY_WAIT_S = 0.25;
+const BEST_PREFIX = "piano-hero-gh-best-";
+const MODE_KEY = "piano-hero-play-mode";
+
+export interface HeroResult {
+  score: number;
+  bestStreak: number;
+  hits: number;
+  total: number;
+  accuracy: number; // 0-100
+  stars: number; // 1-5
+  best: number;
+  newBest: boolean;
+}
+
+export interface HeroState {
+  score: number;
+  streak: number;
+  bestStreak: number;
+  multiplier: number;
+  hits: number;
+  wrong: number;
+  missed: number;
+  played: number;
+  listen: boolean;
+  lastJudge: { kind: Judgement; at: number; id: number } | null;
+  multBump: number;
+  result: HeroResult | null;
+}
+
+interface Target {
+  id: string;
+  midi: number; // transposed, as the player must play it
+  start: number;
+  hit: boolean;
+  missed: boolean;
+}
+
+export function multiplierFor(streak: number): number {
+  if (streak >= 30) return 4;
+  if (streak >= 20) return 3;
+  if (streak >= 10) return 2;
+  return 1;
+}
+
+function readListen(): boolean {
+  try {
+    return localStorage.getItem(MODE_KEY) === "listen";
+  } catch {
+    return false;
+  }
+}
+
+class HeroScore {
+  private targets: Target[] = [];
+  private songKey = "";
+  private docId: string | null = null;
+  private lastSeconds = 0;
+  private wasRunning = false;
+  private judgeId = 0;
+  private listeners = new Set<() => void>();
+  state: HeroState = {
+    score: 0,
+    streak: 0,
+    bestStreak: 0,
+    multiplier: 1,
+    hits: 0,
+    wrong: 0,
+    missed: 0,
+    played: 0,
+    listen: readListen(),
+    lastJudge: null,
+    multBump: 0,
+    result: null,
+  };
+
+  constructor() {
+    syncEngine.heroListen = this.state.listen;
+    bus.on("document:loaded", () => this.loadSong());
+    bus.on("transport:tick", ({ seconds }) => this.onTick(seconds));
+    bus.on("transport:seek", () => {
+      this.lastSeconds = syncEngine.state.currentSeconds;
+      this.rearm();
+    });
+    bus.on("transport:stateChange", ({ status, seconds }) => this.onState(status, seconds));
+    bus.on("input:note:on", ({ midi, audition }) => {
+      if (!audition) this.onInput(midi);
+    });
+    useAppStore.subscribe((s, prev) => {
+      if (s.document !== prev.document) this.loadSong();
+      if (s.settings.transposeSemitones !== prev.settings.transposeSemitones) this.loadSong(true);
+      if (s.settings.activeHands !== prev.settings.activeHands) this.loadSong(true);
+    });
+  }
+
+  subscribe(fn: () => void) {
+    this.listeners.add(fn);
+    return () => {
+      this.listeners.delete(fn);
+    };
+  }
+
+  private emit() {
+    this.state = { ...this.state };
+    for (const fn of this.listeners) fn();
+  }
+
+  setListen(listen: boolean) {
+    this.state.listen = listen;
+    syncEngine.heroListen = listen;
+    try {
+      localStorage.setItem(MODE_KEY, listen ? "listen" : "play");
+    } catch {
+      /* ignore */
+    }
+    this.emit();
+  }
+
+  dismissResult() {
+    if (!this.state.result) return;
+    this.state.result = null;
+    this.emit();
+  }
+
+  /** Start a fresh run (called when playback starts from the beginning). */
+  resetRun() {
+    Object.assign(this.state, {
+      score: 0,
+      streak: 0,
+      bestStreak: 0,
+      multiplier: 1,
+      hits: 0,
+      wrong: 0,
+      missed: 0,
+      played: 0,
+      lastJudge: null,
+      result: null,
+    });
+    for (const t of this.targets) {
+      t.hit = false;
+      t.missed = false;
+    }
+    this.emit();
+  }
+
+  private loadSong(keepRun = false) {
+    const doc = useAppStore.getState().document;
+    if (!doc) {
+      this.targets = [];
+      this.docId = null;
+      return;
+    }
+    const { transposeSemitones, activeHands } = useAppStore.getState().settings;
+    const hands = activeHands ?? new Set(["left", "right"]);
+    this.docId = doc.id;
+    this.songKey = songFingerprint(doc.notes);
+    this.targets = doc.notes
+      .filter((n: NoteEvent) => n.hand === "unknown" || hands.has(n.hand as "left" | "right"))
+      .map((n: NoteEvent) => ({
+        id: n.id,
+        midi: Math.max(21, Math.min(108, n.midi + (transposeSemitones ?? 0))),
+        start: n.startSeconds,
+        hit: false,
+        missed: false,
+      }))
+      .sort((a, b) => a.start - b.start);
+    if (!keepRun) this.resetRun();
+  }
+
+  private rearm() {
+    const now = syncEngine.state.currentSeconds;
+    for (const t of this.targets) {
+      if (t.start >= now - 0.02) {
+        t.hit = false;
+        t.missed = false;
+      }
+    }
+  }
+
+  private running() {
+    const st = syncEngine.state.status;
+    return st === "playing" || st === "waiting";
+  }
+
+  private onState(status: string, seconds: number) {
+    if (status === "playing" && !this.wasRunning) {
+      // Fresh start from the beginning: new run
+      if (seconds < 0.05) this.resetRun();
+      this.wasRunning = true;
+    } else if (status === "waiting") {
+      this.wasRunning = true;
+    } else if (status === "paused") {
+      this.wasRunning = false;
+    } else if (status === "stopped") {
+      const doc = useAppStore.getState().document;
+      const ended = !!doc && this.lastSeconds >= doc.totalDuration - 0.6 && this.lastSeconds > 1;
+      if (this.wasRunning && ended && this.state.played > 0 && !this.state.listen) {
+        this.finish();
+      }
+      this.wasRunning = false;
+      this.lastSeconds = 0;
+    }
+  }
+
+  private onTick(seconds: number) {
+    if (!this.running()) return;
+    this.lastSeconds = Math.max(this.lastSeconds, seconds);
+    if (syncEngine.state.status === "waiting" || syncEngine.state.waitMode) return;
+    let changed = false;
+    for (const t of this.targets) {
+      if (t.start > seconds - OK_S) break;
+      if (!t.hit && !t.missed) {
+        t.missed = true;
+        this.state.missed++;
+        this.breakStreak();
+        this.judge("miss");
+        changed = true;
+      }
+    }
+    if (changed) this.emit();
+  }
+
+  private onInput(midi: number) {
+    if (!this.running() || !this.docId) return;
+    this.state.played++;
+    const status = syncEngine.state.status;
+    const now = syncEngine.state.currentSeconds;
+    const wait = syncEngine.state.waitMode;
+
+    let best: Target | null = null;
+    let bestDelta = Infinity;
+    for (const t of this.targets) {
+      if (t.hit || t.missed || t.midi !== midi) continue;
+      const delta = now - t.start; // > 0: late
+      if (wait) {
+        // Waiting: the requested note is due now (or was hit a bit early)
+        if (
+          status === "waiting" ? delta >= -EARLY_WAIT_S && delta <= 0.2 : Math.abs(delta) <= OK_S
+        ) {
+          const d = Math.abs(delta);
+          if (d < bestDelta) {
+            bestDelta = d;
+            best = t;
+          }
+        }
+      } else if (Math.abs(delta) <= OK_S && Math.abs(delta) < bestDelta) {
+        bestDelta = Math.abs(delta);
+        best = t;
+      }
+    }
+
+    if (!best) {
+      // In wait mode, extra presses of a note already counted (same chord key held) are ignored
+      this.state.wrong++;
+      this.breakStreak();
+      this.judge("miss");
+      syncEngine.audio.playMissThud();
+      this.emit();
+      return;
+    }
+
+    best.hit = true;
+    let kind: Judgement;
+    if (wait) kind = bestDelta <= GOOD_S ? "perfect" : "good";
+    else if (bestDelta <= PERFECT_S) kind = "perfect";
+    else if (bestDelta <= GOOD_S) kind = "good";
+    else kind = "ok";
+    this.state.hits++;
+    this.state.streak++;
+    this.state.bestStreak = Math.max(this.state.bestStreak, this.state.streak);
+    const m = multiplierFor(this.state.streak);
+    if (m > this.state.multiplier) this.state.multBump++;
+    this.state.multiplier = m;
+    this.state.score += HERO_POINTS[kind] * m;
+    this.judge(kind);
+    this.emit();
+  }
+
+  private breakStreak() {
+    this.state.streak = 0;
+    this.state.multiplier = 1;
+  }
+
+  private judge(kind: Judgement) {
+    this.state.lastJudge = { kind, at: performance.now(), id: ++this.judgeId };
+  }
+
+  private finish() {
+    // Targets that never came due and were not hit count as missed
+    for (const t of this.targets) {
+      if (!t.hit && !t.missed) {
+        t.missed = true;
+        this.state.missed++;
+      }
+    }
+    const total = this.targets.length;
+    const accuracy = total === 0 ? 0 : Math.round((this.state.hits / total) * 100);
+    const stars =
+      accuracy >= 95 ? 5 : accuracy >= 85 ? 4 : accuracy >= 70 ? 3 : accuracy >= 50 ? 2 : 1;
+    let best = 0;
+    try {
+      best = Number(localStorage.getItem(BEST_PREFIX + this.songKey) ?? 0) || 0;
+    } catch {
+      /* ignore */
+    }
+    const newBest = this.state.score > best;
+    if (newBest) {
+      best = this.state.score;
+      try {
+        localStorage.setItem(BEST_PREFIX + this.songKey, String(best));
+      } catch {
+        /* ignore */
+      }
+    }
+    this.state.result = {
+      score: this.state.score,
+      bestStreak: this.state.bestStreak,
+      hits: this.state.hits,
+      total,
+      accuracy,
+      stars,
+      best,
+      newBest,
+    };
+    this.emit();
+  }
+}
+
+export const heroScore = new HeroScore();

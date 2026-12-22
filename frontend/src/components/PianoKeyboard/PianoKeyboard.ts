@@ -410,6 +410,21 @@ export class PianoKeyboard {
       g.fill({ color: activeColor ?? C_PLAYBACK, alpha: 0.25 });
     }
 
+    // Clavier look: soft light spill from the strike line onto the top of a pressed key
+    if (active && activeColor !== null && h > 12) {
+      const spill = Math.min(h * 0.28, 26);
+      for (const [f, a] of [
+        [1, 0.16],
+        [0.6, 0.22],
+        [0.28, 0.34],
+      ] as Array<[number, number]>) {
+        g.rect(1, 0.5, w - 2, spill * f);
+        g.fill({ color: activeColor, alpha: a });
+      }
+      g.rect(1, 0.5, w - 2, 2);
+      g.fill({ color: 0xffffff, alpha: 0.45 });
+    }
+
     // Border
     if (white) {
       g.roundRect(0.5, 0.5, w - 1, h - 1, r);

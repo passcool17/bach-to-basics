@@ -121,6 +121,8 @@ async function setup(notes: NoteEvent[], waitMode = true) {
 describe("wait mode", () => {
   beforeEach(() => {
     sched.items.length = 0;
+    // These tests check the song's own playback: Listen mode plays every note
+    syncEngine.heroListen = true;
     syncEngine.setTranspose(0);
     syncEngine.setWaitForHand("both");
     syncEngine.setActiveHands(new Set(["left", "right"]));
@@ -221,6 +223,8 @@ describe("wait mode", () => {
 describe("wait mode: require held notes", () => {
   beforeEach(() => {
     sched.items.length = 0;
+    // These tests check the song's own playback: Listen mode plays every note
+    syncEngine.heroListen = true;
     syncEngine.setTranspose(0);
     syncEngine.setWaitForHand("both");
     syncEngine.setActiveHands(new Set(["left", "right"]));
@@ -308,6 +312,8 @@ describe("wait mode: require held notes", () => {
 describe("test mode", () => {
   beforeEach(() => {
     sched.items.length = 0;
+    // These tests check the song's own playback: Listen mode plays every note
+    syncEngine.heroListen = true;
     syncEngine.setTranspose(0);
     syncEngine.setActiveHands(new Set(["left", "right"]));
     syncEngine.setHandVolume({ left: 1, right: 1 });
@@ -390,6 +396,8 @@ describe("test mode", () => {
 describe("idle power saving", () => {
   beforeEach(() => {
     sched.items.length = 0;
+    // These tests check the song's own playback: Listen mode plays every note
+    syncEngine.heroListen = true;
     syncEngine.setTranspose(0);
     syncEngine.setWaitForHand("both");
     syncEngine.setActiveHands(new Set(["left", "right"]));
@@ -463,6 +471,8 @@ describe("idle power saving", () => {
 describe("scheduled playback audio", () => {
   beforeEach(() => {
     sched.items.length = 0;
+    // These tests check the song's own playback: Listen mode plays every note
+    syncEngine.heroListen = true;
     syncEngine.setTranspose(0);
     syncEngine.setHandVolume({ left: 1, right: 1 });
     Object.values(audio).forEach((fn) => fn.mockClear?.());
@@ -496,5 +506,38 @@ describe("scheduled playback audio", () => {
     const released = audio.stopScheduledNote.mock.calls.map((c) => (c[0] as NoteEvent).id);
     expect(released).toEqual(["a"]); // only a's own voice
     expect(audio.stopNote).not.toHaveBeenCalled(); // never a pitch-wide stop
+  });
+});
+
+describe("Guitar Hero play mode audio", () => {
+  beforeEach(() => {
+    sched.items.length = 0;
+    syncEngine.heroListen = false;
+    syncEngine.setTranspose(0);
+    syncEngine.setActiveHands(new Set(["left", "right"]));
+    syncEngine.setHandVolume({ left: 1, right: 1 });
+  });
+
+  it("does not auto-play the player's target notes (both hands)", async () => {
+    await setup([note("l", 48, 0, "left"), note("r", 72, 0, "right")], false);
+    eng.onTick(0);
+    runUntil(0);
+    expect(audio.playNote.mock.calls.map((c) => (c[0] as NoteEvent).id)).toEqual([]);
+  });
+
+  it("plays the non-active hand as backing", async () => {
+    await setup([note("l", 48, 0, "left"), note("r", 72, 0, "right")], false);
+    syncEngine.setActiveHands(new Set(["right"]));
+    eng.onTick(0);
+    runUntil(0);
+    expect(audio.playNote.mock.calls.map((c) => (c[0] as NoteEvent).id)).toEqual(["l"]);
+  });
+
+  it("Listen mode plays the whole song", async () => {
+    await setup([note("l", 48, 0, "left"), note("r", 72, 0, "right")], false);
+    syncEngine.heroListen = true;
+    eng.onTick(0);
+    runUntil(0);
+    expect(audio.playNote.mock.calls.map((c) => (c[0] as NoteEvent).id).sort()).toEqual(["l", "r"]);
   });
 });

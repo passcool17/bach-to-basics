@@ -7,3 +7,20 @@
 export function keyboardHeightFor(width: number): number {
   return Math.round(Math.min(160, Math.max(96, (width / 52) * 6.4)));
 }
+
+/**
+ * Sheet-only view on a short landscape screen (phone / small tablet held
+ * sideways, height <= 500 px): a more compact keyboard, so more of the staff
+ * is readable above the keys. Other views and taller screens keep the normal size.
+ */
+export function keyboardHeightForView(
+  width: number,
+  viewportHeight: number,
+  layoutMode: string
+): number {
+  const h = keyboardHeightFor(width);
+  if (layoutMode === "sheet" && viewportHeight <= 500 && width > viewportHeight) {
+    return Math.max(56, Math.round(h * 0.5));
+  }
+  return h;
+}

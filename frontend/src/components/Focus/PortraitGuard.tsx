@@ -53,23 +53,63 @@ export function PortraitGuard() {
       }}
     >
       <svg
-        width="120"
-        height="120"
-        viewBox="0 0 120 120"
+        className="portrait-guard-icon"
+        width="150"
+        height="150"
+        viewBox="0 0 150 150"
         fill="none"
-        stroke="#f2d21b"
-        strokeWidth="4"
-        strokeLinecap="round"
-        strokeLinejoin="round"
         aria-hidden="true"
       >
-        <rect x="44" y="14" width="32" height="56" rx="5" transform="rotate(-90 44 42)" opacity="0.35" />
-        <g>
-          <rect x="22" y="44" width="76" height="40" rx="6" />
-          <line x1="88" y1="64" x2="88.01" y2="64" strokeWidth="6" />
+        <defs>
+          <linearGradient id="pg-screen" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stopColor="#2a2f3d" />
+            <stop offset="1" stopColor="#12141b" />
+          </linearGradient>
+          <linearGradient id="pg-keys" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor="#f4f5f8" />
+            <stop offset="1" stopColor="#b9c0d0" />
+          </linearGradient>
+        </defs>
+        {/* Rotation arc with arrow head */}
+        <path
+          d="M40 104 A48 48 0 1 1 112 100"
+          stroke="#4fc3dc"
+          strokeWidth="4"
+          strokeLinecap="round"
+          opacity="0.9"
+        />
+        <path
+          d="M104 92 L113 101 L101 107"
+          stroke="#4fc3dc"
+          strokeWidth="4"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        {/* Device: starts upright (portrait), turns to landscape */}
+        <g className="portrait-guard-device">
+          <rect
+            x="50"
+            y="33"
+            width="50"
+            height="84"
+            rx="9"
+            fill="url(#pg-screen)"
+            stroke="#f2d21b"
+            strokeWidth="3.5"
+          />
+          <rect x="56" y="41" width="38" height="68" rx="4" fill="#0a0b10" />
+          {/* tiny piano on the screen */}
+          <rect x="60" y="84" width="30" height="20" rx="2" fill="url(#pg-keys)" />
+          {[66, 72, 78, 84].map((x) => (
+            <rect key={x} x={x} y="84" width="1.2" height="20" fill="#5b6275" />
+          ))}
+          {[64.5, 70.5, 82.5].map((x) => (
+            <rect key={x} x={x} y="84" width="3.2" height="11" rx="0.8" fill="#15171d" />
+          ))}
+          <rect x="62" y="52" width="6" height="16" rx="2" fill="#4fc3dc" />
+          <rect x="74" y="46" width="6" height="22" rx="2" fill="#f2d21b" />
+          <circle cx="75" cy="37" r="1.6" fill="#f2d21b" opacity="0.8" />
         </g>
-        <path d="M30 30 A34 34 0 0 1 88 26" stroke="#4fc3dc" />
-        <path d="M84 16 L90 27 L78 29" stroke="#4fc3dc" />
       </svg>
       <p style={{ fontSize: 22, fontWeight: 800, lineHeight: 1.35, maxWidth: 420, margin: 0 }}>
         {fr

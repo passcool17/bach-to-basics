@@ -4,7 +4,7 @@ import { PianoKeyboard } from "./PianoKeyboard";
 import { useAppStore, COLOR_PRESET_VALUES } from "../../store/useAppStore";
 import { syncEngine } from "../../engine/SyncEngine";
 import type { NoteEvent } from "@bach-to-basics/shared";
-import { keyboardHeightFor } from "../../utils/keyboardSize";
+import { keyboardHeightForView } from "../../utils/keyboardSize";
 import { computeFingerCues, cueSignature } from "../../utils/fingerCues";
 import { pitchPaletteFor } from "../../utils/pitchColors";
 
@@ -15,7 +15,16 @@ export function PianoKeyboardView() {
   /** Flips true once PixiJS has finished drawing the keys; we fade the canvas in
    *  and the skeleton out at that point. Avoids the brief "black bar" flash. */
   const [pianoReady, setPianoReady] = useState(false);
-  const [height, setHeight] = useState(() => keyboardHeightFor(window.innerWidth));
+  const layoutMode = useAppStore((s) => s.settings.layoutMode);
+  const kbHeight = (w: number) =>
+    keyboardHeightForView(w, window.innerHeight, useAppStore.getState().settings.layoutMode);
+  const [height, setHeight] = useState(() =>
+    keyboardHeightForView(
+      window.innerWidth,
+      window.innerHeight,
+      useAppStore.getState().settings.layoutMode
+    )
+  );
   const { settings } = useAppStore();
   const doc = useAppStore((s) => s.document);
 
@@ -60,7 +69,7 @@ export function PianoKeyboardView() {
 
     const kb = new PianoKeyboard(canvasRef.current, {
       width,
-      height: keyboardHeightFor(width),
+      height: kbHeight(width),
       noteLabelMode: settings.noteLabelMode,
       pianoTheme: settings.pianoTheme,
       showFingering: settings.showFingering,
@@ -116,7 +125,7 @@ export function PianoKeyboardView() {
     const ro = new ResizeObserver(() => {
       const w = container.clientWidth;
       if (w <= 0) return;
-      const h = keyboardHeightFor(w);
+      const h = kbHeight(w);
       setHeight(h);
       kbRef.current?.resize(w, h);
     });
@@ -148,6 +157,20 @@ export function PianoKeyboardView() {
     cueSig.current = null; // force a refresh
     updateCues();
   }, [doc, settings.transposeSemitones, settings.activeHands, settings.showFingering, updateCues]);
+
+  // Compact keyboard in the sheet view on short landscape screens
+  useEffect(() => {
+    const apply = () => {
+      const w = containerRef.current?.clientWidth ?? 0;
+      if (w <= 0) return;
+      const h = kbHeight(w);
+      setHeight(h);
+      kbRef.current?.resize(w, h);
+    };
+    apply();
+    window.addEventListener("resize", apply);
+    return () => window.removeEventListener("resize", apply);
+  }, [layoutMode]);
 
   const pitchPalette = pitchPaletteFor(settings);
   useEffect(() => {

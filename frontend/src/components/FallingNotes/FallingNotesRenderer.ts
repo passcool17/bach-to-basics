@@ -258,6 +258,9 @@ class NoteBar {
   container: PIXI.Container;
   private bg: PIXI.Graphics;
   private glow: PIXI.Graphics; // Clavier look: soft halo around the block
+  private flash: PIXI.Graphics; // Clavier look: bright leading edge at the strike line
+  /** Seconds since this bar reached the strike line (-1: not yet) */
+  hitAge = -1;
   private label: PIXI.Text;
   /** Whether this bar's label should be shown at all (text non-empty AND bar big enough). */
   private labelWanted = false;
@@ -273,6 +276,9 @@ class NoteBar {
     this.container = new PIXI.Container();
     this.bg = new PIXI.Graphics();
     this.glow = new PIXI.Graphics();
+    this.flash = new PIXI.Graphics();
+    this.flash.blendMode = "add";
+    this.flash.visible = false;
     this.label = new PIXI.Text({
       text: "",
       style: {
@@ -285,7 +291,7 @@ class NoteBar {
       },
     });
     this.label.anchor.set(0.5, 0.5);
-    this.container.addChild(this.glow, this.bg, this.label);
+    this.container.addChild(this.glow, this.bg, this.flash, this.label);
     this.container.visible = false;
   }
 
@@ -304,6 +310,8 @@ class NoteBar {
     this.note = note;
     this.active = true;
     this.impactFired = false;
+    this.hitAge = -1;
+    this.flash.visible = false;
     this.baseColor = baseColor;
     this.barWidth = barWidth;
     this.barHeight = barHeight;
@@ -317,11 +325,13 @@ class NoteBar {
     if (CLAVIER_LOOK) {
       // Soft halo: a few expanding rounded rectangles with low alpha.
       const layers: Array<[number, number]> = [
-        [15, 0.05],
-        [10, 0.08],
-        [6, 0.14],
-        [3, 0.28],
+        [20, 0.035],
+        [14, 0.06],
+        [9, 0.1],
+        [5, 0.18],
+        [2, 0.32],
       ];
+      this.glow.blendMode = "add";
       for (const [pad, alpha] of layers) {
         this.glow.roundRect(-pad, -pad, barWidth + pad * 2, barHeight + pad * 2, r + pad);
         this.glow.fill({ color: baseColor, alpha });
@@ -329,16 +339,28 @@ class NoteBar {
     }
 
     if (CLAVIER_LOOK) {
-      // Luminous block: bright core in the hand colour, lighter centre stripe, bright rim.
-      this.bg.roundRect(0, 0, barWidth, barHeight, r);
-      this.bg.fill({ color: mixColor(baseColor, 0xffffff, 0.18) });
-      if (barWidth > 8 && barHeight > 8) {
-        const cw = Math.max(2, barWidth * 0.34);
-        this.bg.roundRect((barWidth - cw) / 2, 2, cw, barHeight - 4, Math.min(r, cw / 2));
-        this.bg.fill({ color: mixColor(baseColor, 0xffffff, 0.62), alpha: 0.85 });
+      // Neon glass: translucent gradient core (lighter, glassy top, deeper foot),
+      // crisp bright rim, and a thin inner sheen near the top.
+      const rad = Math.min(r, barWidth * 0.25);
+      this.bg.roundRect(0, 0, barWidth, barHeight, rad);
+      this.bg.fill(gradient);
+      this.bg.alpha = 1;
+      if (barWidth > 8 && barHeight > 10) {
+        this.bg.roundRect(2.5, 2, barWidth - 5, Math.min(barHeight * 0.22, 6), rad * 0.6);
+        this.bg.fill({ color: 0xffffff, alpha: 0.28 });
+        const cw = Math.max(2, barWidth * 0.22);
+        this.bg.roundRect((barWidth - cw) / 2, barHeight * 0.2, cw, barHeight * 0.62, cw / 2);
+        this.bg.fill({ color: mixColor(baseColor, 0xffffff, 0.55), alpha: 0.35 });
       }
-      this.bg.roundRect(0, 0, barWidth, barHeight, r);
-      this.bg.stroke({ width: 1.5, color: mixColor(baseColor, 0xffffff, 0.75), alpha: 0.9 });
+      this.bg.roundRect(0, 0, barWidth, barHeight, rad);
+      this.bg.stroke({ width: 1.6, color: mixColor(baseColor, 0xffffff, 0.8), alpha: 0.95 });
+      // leading-edge flash shape (shown when the bar touches the strike line)
+      this.flash.clear();
+      const fh = Math.min(7, Math.max(3, barHeight * 0.3));
+      this.flash.roundRect(-1, barHeight - fh, barWidth + 2, fh + 1, rad * 0.6);
+      this.flash.fill({ color: mixColor(baseColor, 0xffffff, 0.85), alpha: 1 });
+      this.flash.roundRect(-4, barHeight - fh - 3, barWidth + 8, fh + 6, rad);
+      this.flash.fill({ color: baseColor, alpha: 0.35 });
     } else {
       // Gradient fill (mixColor-based stops, always colored, never pure white)
       this.bg.roundRect(0, 0, barWidth, barHeight, r);
@@ -405,15 +427,73 @@ class NoteBar {
     this.label.y = natural >= localTop && natural <= localBottom ? natural : midLocal;
   }
 
+  /** Leading-edge flash while the bar crosses the strike line (age in seconds). */
+  setHitFlash(age: number) {
+    if (age < 0 || age > 0.45) {
+      this.flash.visible = false;
+      return;
+    }
+    this.flash.visible = true;
+    this.flash.alpha = Math.max(0, 1 - age / 0.45);
+  }
+
   reset() {
     this.note = null;
     this.active = false;
     this.impactFired = false;
+    this.hitAge = -1;
+    this.flash.visible = false;
     this.baseColor = 0;
     this.labelWanted = false;
     this.label.visible = false;
     this.container.visible = false;
   }
+}
+
+type ParticleKind = "spark" | "ember" | "bokeh";
+interface Particle {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  size: number;
+  life: number;
+  decay: number;
+  gravity: number;
+  color: number;
+  kind: ParticleKind;
+  phase: number;
+  curl: number;
+  sprite?: PIXI.Sprite;
+}
+
+/** Soft radial glow sprite texture, drawn once offscreen (no per-frame shadowBlur). */
+function makeGlowTexture(kind: ParticleKind): PIXI.Texture {
+  const size = kind === "bokeh" ? 64 : 32;
+  const c = document.createElement("canvas");
+  c.width = size;
+  c.height = size;
+  const ctx = c.getContext("2d")!;
+  const R = size / 2;
+  const g = ctx.createRadialGradient(R, R, 0, R, R, R);
+  if (kind === "spark") {
+    g.addColorStop(0, "rgba(255,255,255,1)");
+    g.addColorStop(0.25, "rgba(255,255,255,0.85)");
+    g.addColorStop(0.55, "rgba(255,255,255,0.25)");
+    g.addColorStop(1, "rgba(255,255,255,0)");
+  } else if (kind === "ember") {
+    g.addColorStop(0, "rgba(255,255,255,0.95)");
+    g.addColorStop(0.35, "rgba(255,255,255,0.45)");
+    g.addColorStop(1, "rgba(255,255,255,0)");
+  } else {
+    g.addColorStop(0, "rgba(255,255,255,0.38)");
+    g.addColorStop(0.6, "rgba(255,255,255,0.22)");
+    g.addColorStop(0.85, "rgba(255,255,255,0.08)");
+    g.addColorStop(1, "rgba(255,255,255,0)");
+  }
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, size, size);
+  return PIXI.Texture.from(c);
 }
 
 // ── Options & renderer ────────────────────────────────────────────────────────
@@ -474,18 +554,26 @@ export class FallingNotesRenderer {
   private flashes: ImpactFlash[] = [];
   private flashLayer!: PIXI.Container;
   private measureLayer!: PIXI.Container;
-  private particleLayer!: PIXI.Graphics;
-  private particles: Array<{
+  private particleLayer!: PIXI.Container;
+  private particles: Particle[] = [];
+  private spritePool: PIXI.Sprite[] = [];
+  private glowTex: Record<ParticleKind, PIXI.Texture> | null = null;
+  /** Strike-line blooms above keys being hit */
+  private blooms: Array<{
     x: number;
-    y: number;
-    vx: number;
-    vy: number;
-    size: number;
-    life: number;
-    decay: number;
-    gravity: number;
+    w: number;
     color: number;
+    age: number;
+    glow: PIXI.Sprite;
+    core: PIXI.Sprite;
   }> = [];
+  private bloomLayer!: PIXI.Container;
+  private starLayer!: PIXI.Container;
+  private stars: Array<{ s: PIXI.Sprite; base: number; speed: number; phase: number }> = [];
+  private skyTime = 0;
+  private reduceMotion =
+    typeof window !== "undefined" &&
+    !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
   private gridLayer!: PIXI.Graphics;
   private skyLayer!: PIXI.Graphics;
   private beatLayer!: PIXI.Graphics;
@@ -562,10 +650,21 @@ export class FallingNotesRenderer {
     this.beatLayer = new PIXI.Graphics();
     this.sustainedNoteLayer = new PIXI.Graphics();
 
-    this.particleLayer = new PIXI.Graphics();
+    this.particleLayer = new PIXI.Container();
+    this.particleLayer.blendMode = "add";
+    this.bloomLayer = new PIXI.Container();
+    this.bloomLayer.blendMode = "add";
+    this.starLayer = new PIXI.Container();
 
     this.skyLayer = new PIXI.Graphics();
-    if (CLAVIER_LOOK) this.drawSky();
+    if (CLAVIER_LOOK) {
+      this.glowTex = {
+        spark: makeGlowTexture("spark"),
+        ember: makeGlowTexture("ember"),
+        bokeh: makeGlowTexture("bokeh"),
+      };
+      this.drawSky();
+    }
 
     this.flashLayer = new PIXI.Container();
     for (let i = 0; i < 30; i++) {
@@ -592,6 +691,7 @@ export class FallingNotesRenderer {
 
     this.app.stage.addChild(
       this.skyLayer,
+      this.starLayer,
       this.gridLayer,
       this.sustainLineLayer,
       this.sustainTextLayer,
@@ -601,6 +701,7 @@ export class FallingNotesRenderer {
       this.sustainedNoteLayer,
       this.measureLayer,
       this.flashLayer,
+      this.bloomLayer,
       this.hitLine,
       this.ghostBar
     );
@@ -622,24 +723,25 @@ export class FallingNotesRenderer {
       // canvas and the piano keyboard already provides a clean visual separator.
       return;
     }
-    // Luminous amber line just above the keys, with a soft glow.
+    // Luminous energy seam just above the keys: wide soft halo, warm glow, white-hot core.
     const y = this.opts.height - 3;
     const w = this.opts.width;
-    for (const [h, a] of [
-      [26, 0.05],
-      [16, 0.09],
-      [10, 0.16],
-      [6, 0.26],
-      [3, 0.5],
-    ] as Array<[number, number]>) {
+    for (const [h, a, c] of [
+      [44, 0.035, 0xff9a3c],
+      [30, 0.06, 0xffa848],
+      [18, 0.11, 0xffb860],
+      [10, 0.2, 0xffc878],
+      [5, 0.42, 0xffdc9a],
+      [2.6, 0.8, 0xfff0d0],
+    ] as Array<[number, number, number]>) {
       this.hitLine.rect(0, y - h / 2, w, h);
-      this.hitLine.fill({ color: 0xffa040, alpha: a });
+      this.hitLine.fill({ color: c, alpha: a });
     }
-    this.hitLine.rect(0, y - 0.75, w, 1.5);
-    this.hitLine.fill({ color: 0xffe2b0, alpha: 0.95 });
+    this.hitLine.rect(0, y - 0.6, w, 1.2);
+    this.hitLine.fill({ color: 0xfffbef, alpha: 1 });
   }
 
-  /** Black sky with faint stars and a crescent moon in the upper right (behind the notes). */
+  /** Black sky with faint stars and an atmospheric crescent moon in the upper right. */
   private drawSky() {
     const g = this.skyLayer;
     const { width, height } = this.opts;
@@ -651,23 +753,109 @@ export class FallingNotesRenderer {
       seed = (seed * 1103515245 + 12345) & 0x7fffffff;
       return seed / 0x7fffffff;
     };
-    for (let i = 0; i < 70; i++) {
+    // Static faint stars (drawn in the sky), plus a few twinkling ones as sprites
+    for (let i = 0; i < 60; i++) {
       const x = rnd() * width;
       const y = rnd() * height * 0.9;
       g.circle(x, y, 0.5 + rnd() * 0.8);
-      g.fill({ color: 0xfff4dc, alpha: 0.12 + rnd() * 0.28 });
+      g.fill({ color: 0xfff4dc, alpha: 0.1 + rnd() * 0.25 });
     }
-    // Crescent: a dim disc partly covered by a black disc offset to the left.
+    if (this.glowTex) {
+      for (const st of this.stars) st.s.destroy();
+      this.stars = [];
+      this.starLayer.removeChildren();
+      for (let i = 0; i < 22; i++) {
+        const sp = new PIXI.Sprite(this.glowTex.spark);
+        sp.anchor.set(0.5);
+        sp.x = rnd() * width;
+        sp.y = rnd() * height * 0.85;
+        const d = 2.2 + rnd() * 3.2;
+        sp.width = d;
+        sp.height = d;
+        sp.tint = rnd() < 0.3 ? 0xcfe8ff : 0xfff4dc;
+        const base = 0.35 + rnd() * 0.5;
+        sp.alpha = base;
+        this.starLayer.addChild(sp);
+        this.stars.push({ s: sp, base, speed: 0.6 + rnd() * 1.4, phase: rnd() * 6.28 });
+      }
+    }
+    // Crescent moon: textured disc (craters, limb shading) masked to a crescent, plus soft halo.
     const R = Math.max(26, Math.min(60, width * 0.045));
     const cx = width - R * 1.6;
     const cy = R * 1.7 + 64; // below the song buttons in the upper right
-    g.circle(cx, cy, R * 1.35);
-    g.fill({ color: 0xd8b878, alpha: 0.05 });
-    g.circle(cx, cy, R);
-    g.fill({ color: 0xb99a62, alpha: 0.42 });
-    g.circle(cx - R * 0.42, cy - R * 0.12, R * 0.9);
-    g.fill({ color: 0x000000 });
+    const size = Math.ceil(R * 5);
+    const c = document.createElement("canvas");
+    c.width = size;
+    c.height = size;
+    const ctx = c.getContext("2d")!;
+    const mx = size / 2;
+    const my = size / 2;
+    // halo
+    const halo = ctx.createRadialGradient(mx, my, R * 0.6, mx, my, R * 2.4);
+    halo.addColorStop(0, "rgba(216,190,140,0.20)");
+    halo.addColorStop(0.45, "rgba(200,170,120,0.07)");
+    halo.addColorStop(1, "rgba(200,170,120,0)");
+    ctx.fillStyle = halo;
+    ctx.fillRect(0, 0, size, size);
+    // moon disc with shading
+    const disc = ctx.createRadialGradient(mx + R * 0.35, my, R * 0.1, mx, my, R);
+    disc.addColorStop(0, "rgba(226,206,160,0.62)");
+    disc.addColorStop(0.7, "rgba(190,162,112,0.5)");
+    disc.addColorStop(1, "rgba(150,124,84,0.38)");
+    ctx.fillStyle = disc;
+    ctx.beginPath();
+    ctx.arc(mx, my, R, 0, Math.PI * 2);
+    ctx.fill();
+    // craters
+    let ms = 777;
+    const mr = () => {
+      ms = (ms * 1103515245 + 12345) & 0x7fffffff;
+      return ms / 0x7fffffff;
+    };
+    for (let i = 0; i < 14; i++) {
+      const a = mr() * Math.PI * 2;
+      const d = Math.sqrt(mr()) * R * 0.85;
+      const cr = R * (0.06 + mr() * 0.13);
+      const x = mx + Math.cos(a) * d;
+      const y = my + Math.sin(a) * d;
+      ctx.beginPath();
+      ctx.arc(x, y, cr, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(90,70,45," + (0.1 + mr() * 0.12).toFixed(3) + ")";
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(x + cr * 0.25, y + cr * 0.25, cr * 0.7, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(255,240,210,0.06)";
+      ctx.fill();
+    }
+    // carve the crescent: erase with an offset disc
+    ctx.globalCompositeOperation = "destination-out";
+    const cut = ctx.createRadialGradient(
+      mx - R * 0.42,
+      my - R * 0.12,
+      R * 0.7,
+      mx - R * 0.42,
+      my - R * 0.12,
+      R * 0.95
+    );
+    cut.addColorStop(0, "rgba(0,0,0,1)");
+    cut.addColorStop(1, "rgba(0,0,0,0.92)");
+    ctx.fillStyle = cut;
+    ctx.beginPath();
+    ctx.arc(mx - R * 0.42, my - R * 0.12, R * 0.92, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalCompositeOperation = "source-over";
+    const tex = PIXI.Texture.from(c);
+    if (this.moonSprite) this.moonSprite.destroy();
+    const moon = new PIXI.Sprite(tex);
+    moon.anchor.set(0.5);
+    moon.x = cx;
+    moon.y = cy;
+    this.moonSprite = moon;
+    // child of the sky: stays behind the stars sprites, grid and notes
+    this.starLayer.addChildAt(moon, 0);
   }
+
+  private moonSprite: PIXI.Sprite | null = null;
 
   private buildGrid(): PIXI.Graphics {
     const g = new PIXI.Graphics();
@@ -748,27 +936,77 @@ export class FallingNotesRenderer {
         decay: 0.024 + Math.random() * 0.018,
         gravity: 0.07,
         color,
+        kind: "spark",
+        phase: Math.random() * 6.28,
+        curl: 0.05,
       });
     }
   }
 
-  /** Clavier look: sparks flying up and sideways from the key when a note lands. */
+  /**
+   * Clavier look: layered burst when a note lands - tiny bright hot sparks,
+   * medium drifting embers and a few soft bokeh specks, all rising.
+   */
   private spawnSparks(cx: number, cy: number, noteW: number, color: number) {
-    const count = 30 + Math.floor(Math.random() * 10);
-    for (let i = 0; i < count; i++) {
-      const up = Math.random() < 0.7;
+    const lite = this.reduceMotion;
+    const hot = mixColor(color, 0xffffff, 0.7);
+    const warm = mixColor(color, 0xffffff, 0.3);
+    // Hot sparks
+    const nSpark = lite ? 8 : 16 + Math.floor(Math.random() * 6);
+    for (let i = 0; i < nSpark; i++) {
+      const up = Math.random() < 0.75;
       this.particles.push({
         x: cx + (Math.random() - 0.5) * noteW * 0.9,
         y: cy - Math.random() * 3,
-        vx: (Math.random() - 0.5) * (up ? 2.2 : 5.0),
-        vy: up ? -(2.2 + Math.random() * 4.6) : -(0.4 + Math.random() * 1.6),
-        size: 2.8 + Math.random() * 3.6, // larger sparks, closer to the Clavier video
+        vx: (Math.random() - 0.5) * (up ? 2.4 : 5.0),
+        vy: up ? -(2.6 + Math.random() * 5.0) : -(0.4 + Math.random() * 1.6),
+        size: 3 + Math.random() * 3.5,
         life: 1.0,
-        decay: 0.014 + Math.random() * 0.014,
-        gravity: 0.06,
-        color: Math.random() < 0.35 ? 0xffe6b8 : mixColor(color, 0xffffff, 0.35),
+        decay: 0.022 + Math.random() * 0.016,
+        gravity: 0.07,
+        color: Math.random() < 0.4 ? 0xfff1d0 : hot,
+        kind: "spark",
+        phase: Math.random() * 6.28,
+        curl: 0.03,
       });
     }
+    // Embers: slower, drift and curl, live longer
+    const nEmber = lite ? 3 : 8 + Math.floor(Math.random() * 4);
+    for (let i = 0; i < nEmber; i++) {
+      this.particles.push({
+        x: cx + (Math.random() - 0.5) * noteW,
+        y: cy - Math.random() * 4,
+        vx: (Math.random() - 0.5) * 1.6,
+        vy: -(0.9 + Math.random() * 1.8),
+        size: 7 + Math.random() * 5,
+        life: 1.0,
+        decay: 0.008 + Math.random() * 0.006,
+        gravity: 0.004,
+        color: warm,
+        kind: "ember",
+        phase: Math.random() * 6.28,
+        curl: 0.25 + Math.random() * 0.3,
+      });
+    }
+    // Bokeh: big soft glowing specks
+    const nBokeh = lite ? 1 : 2 + Math.floor(Math.random() * 2);
+    for (let i = 0; i < nBokeh; i++) {
+      this.particles.push({
+        x: cx + (Math.random() - 0.5) * noteW * 1.4,
+        y: cy - 4 - Math.random() * 10,
+        vx: (Math.random() - 0.5) * 0.6,
+        vy: -(0.25 + Math.random() * 0.45),
+        size: 22 + Math.random() * 18,
+        life: 1.0,
+        decay: 0.009 + Math.random() * 0.005,
+        gravity: 0,
+        color: mixColor(color, 0xffffff, 0.15),
+        kind: "bokeh",
+        phase: Math.random() * 6.28,
+        curl: 0.12,
+      });
+    }
+    if (this.particles.length > 420) this.particles.splice(0, this.particles.length - 420);
   }
 
   /** Single sparkle drifting off the side of a falling bar (called each tick). */
@@ -785,6 +1023,9 @@ export class FallingNotesRenderer {
       decay: 0.04 + Math.random() * 0.03,
       gravity: 0.025,
       color,
+      kind: "ember",
+      phase: Math.random() * 6.28,
+      curl: 0.04,
     });
   }
 
@@ -910,6 +1151,7 @@ export class FallingNotesRenderer {
           const cx = bar.container.x + bw * 0.5;
           if (impactStyle === "bloom") this.triggerFlash(cx, hitY - 4, bw * 0.8, bar.baseColor);
           if (CLAVIER_LOOK) this.spawnSparks(cx, hitY - 2, bw, bar.baseColor);
+          if (CLAVIER_LOOK) this.addBloom(cx, bw, bar.baseColor);
           else if (impactStyle === "side") this.spawnBurst(cx, hitY - 3, bw, bar.baseColor);
           // "trail" is handled continuously below
         }
@@ -976,20 +1218,60 @@ export class FallingNotesRenderer {
       if (f.active) f.advance(dt);
     }
 
-    // ── Particles ──────────────────────────────────────────────────────────
-    this.particleLayer.clear();
-    if (this.particles.length > 0) {
+    // ── Leading-edge flash on bars crossing the strike line ────────────────
+    if (CLAVIER_LOOK) {
+      const dts = dt / 60;
+      for (const bar of this.active.values()) {
+        if (bar.impactFired) {
+          bar.hitAge = bar.hitAge < 0 ? 0 : bar.hitAge + dts;
+          bar.setHitFlash(bar.hitAge);
+        }
+      }
+      this.updateBlooms(dts);
+      this.updateStars(dts);
+    }
+
+    // ── Particles (additive glow sprites) ──────────────────────────────────
+    if (this.particles.length > 0 || this.particleLayer.children.length > 0) {
       this.particles = this.particles.filter((p) => {
-        p.x += p.vx;
-        p.y += p.vy;
-        p.vy += p.gravity;
-        p.life -= p.decay;
-        return p.life > 0;
+        p.phase += 0.08 * dt;
+        p.x += (p.vx + Math.sin(p.phase) * p.curl) * dt;
+        p.y += p.vy * dt;
+        p.vy += p.gravity * dt;
+        p.vx *= 1 - 0.01 * dt;
+        p.life -= p.decay * dt;
+        if (p.life <= 0) {
+          if (p.sprite) {
+            p.sprite.visible = false;
+            this.spritePool.push(p.sprite);
+            p.sprite = undefined;
+          }
+          return false;
+        }
+        return true;
       });
+      const tex = this.glowTex;
       for (const p of this.particles) {
-        const r = Math.max(0.5, p.size * p.life);
-        this.particleLayer.circle(p.x, p.y, r);
-        this.particleLayer.fill({ color: p.color, alpha: p.life * 0.88 });
+        if (!tex) break;
+        if (!p.sprite) {
+          const sp = this.spritePool.pop() ?? new PIXI.Sprite();
+          if (!sp.parent) this.particleLayer.addChild(sp);
+          sp.anchor.set(0.5);
+          p.sprite = sp;
+        }
+        const sp = p.sprite;
+        sp.visible = true;
+        sp.texture = tex[p.kind];
+        sp.tint = p.color;
+        sp.x = p.x;
+        sp.y = p.y;
+        // smooth alpha decay (ease-out), sparks flicker a little
+        const l = p.life;
+        const flick = p.kind === "spark" ? 0.8 + 0.2 * Math.sin(p.phase * 3.1) : 1;
+        sp.alpha = Math.min(1, l * l * (3 - 2 * l) * (p.kind === "bokeh" ? 0.9 : 1.1)) * flick;
+        const d = p.size * (p.kind === "spark" ? 0.6 + 0.4 * l : 1.15 - 0.15 * l);
+        sp.width = d;
+        sp.height = d;
       }
     }
 
@@ -1119,7 +1401,7 @@ export class FallingNotesRenderer {
     // Impact flashes only advance while ticking: one left over would hang there
     for (const f of this.flashes) if (f.active) f.reset();
     this.particles = [];
-    this.particleLayer?.clear();
+    this.clearParticles();
     this.sustainedNotes.clear();
     this.sustainedNoteLayer?.clear();
     this.ghostBar.visible = false;
@@ -1182,7 +1464,7 @@ export class FallingNotesRenderer {
     if ("showGrid" in opts) this.gridLayer.visible = !!opts.showGrid;
     if ("impactStyle" in opts) {
       this.particles = [];
-      this.particleLayer?.clear();
+      this.clearParticles();
     }
     if ("darkMode" in opts) this.drawHitLine();
     if ("showBeatLines" in opts && !opts.showBeatLines) this.beatLayer.clear();
@@ -1206,6 +1488,77 @@ export class FallingNotesRenderer {
     this.computeLayout();
     this.reset();
     this.drawHitLine();
+    if (CLAVIER_LOOK) this.drawSky();
+  }
+
+  private clearParticles() {
+    for (const p of this.particles) {
+      if (p.sprite) {
+        p.sprite.visible = false;
+        this.spritePool.push(p.sprite);
+      }
+    }
+    this.particles = [];
+    for (const b of this.blooms) {
+      b.glow.visible = false;
+      b.core.visible = false;
+    }
+    this.blooms = [];
+  }
+
+  /** Strike line bloom above a key that was just hit. */
+  private addBloom(cx: number, w: number, color: number) {
+    if (!this.glowTex) return;
+    let b = this.blooms.find((x) => !x.glow.visible);
+    if (!b) {
+      const glow = new PIXI.Sprite(this.glowTex.bokeh);
+      const core = new PIXI.Sprite(this.glowTex.ember);
+      glow.anchor.set(0.5);
+      core.anchor.set(0.5);
+      this.bloomLayer.addChild(glow, core);
+      b = { x: cx, w, color, age: 0, glow, core };
+      this.blooms.push(b);
+    }
+    Object.assign(b, { x: cx, w, color, age: 0 });
+    b.glow.visible = true;
+    b.core.visible = true;
+  }
+
+  private updateBlooms(dts: number) {
+    const y = this.opts.height - 3;
+    for (const b of this.blooms) {
+      if (!b.glow.visible) continue;
+      b.age += dts;
+      const t = b.age / 0.55;
+      if (t >= 1) {
+        b.glow.visible = false;
+        b.core.visible = false;
+        continue;
+      }
+      const fade = (1 - t) * (1 - t);
+      b.glow.tint = b.color;
+      b.glow.x = b.x;
+      b.glow.y = y - 2;
+      b.glow.width = b.w * (3.2 + t * 1.6);
+      b.glow.height = b.w * (1.6 + t * 0.8);
+      b.glow.alpha = 0.75 * fade;
+      b.core.tint = mixColor(b.color, 0xffffff, 0.7);
+      b.core.x = b.x;
+      b.core.y = y;
+      b.core.width = b.w * (1.3 + t * 0.6);
+      b.core.height = 10 + t * 6;
+      b.core.alpha = 0.95 * fade;
+    }
+  }
+
+  private updateStars(dts: number) {
+    if (this.reduceMotion || this.stars.length === 0) return;
+    this.skyTime += dts;
+    for (const st of this.stars) {
+      st.s.alpha = st.base * (0.55 + 0.45 * Math.sin(this.skyTime * st.speed + st.phase));
+    }
+    // keep drawing while stars twinkle during playback
+    this.wake(200);
   }
 
   destroy() {

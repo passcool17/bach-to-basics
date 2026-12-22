@@ -2,21 +2,50 @@
  * Focus mode's corner pill (Play / Pause, and the way out) and its icons. The
  * mode itself is hooks/useFocusMode.ts.
  */
+import { useEffect, useRef, useState } from "react";
 import { useAppStore } from "../../store/useAppStore";
 
-/** The corner pill in focus mode: Play / Pause, and back to the full app */
+/** How long the corner pill stays after the last tap / move while playing */
+const HIDE_AFTER_MS = 2500;
+
+/**
+ * The corner pill in focus mode: Play / Pause, back to start, and back to the
+ * full app. While the song plays it fades out after ~2.5 s so nothing sits over
+ * the falling notes, and comes back on tap / click / mouse move / key press.
+ * It always stays visible while paused or stopped.
+ */
 export function FocusControls({ onExit }: { onExit: () => void }) {
   const status = useAppStore((s) => s.status);
   const play = useAppStore((s) => s.play);
   const pause = useAppStore((s) => s.pause);
   const playing = status === "playing" || status === "waiting";
   const restart = useAppStore((s) => s.stop);
+  const [idle, setIdle] = useState(false);
+  const timer = useRef<number | undefined>(undefined);
+
+  useEffect(() => {
+    const arm = () => {
+      window.clearTimeout(timer.current);
+      setIdle(false);
+      if (playing) timer.current = window.setTimeout(() => setIdle(true), HIDE_AFTER_MS);
+    };
+    arm();
+    const evs = ["pointerdown", "pointermove", "mousemove", "touchstart", "keydown"] as const;
+    evs.forEach((e) => window.addEventListener(e, arm, { passive: true }));
+    return () => {
+      window.clearTimeout(timer.current);
+      evs.forEach((e) => window.removeEventListener(e, arm));
+    };
+  }, [playing]);
+
+  const hidden = playing && idle;
   return (
     <div
       role="toolbar"
       aria-label="Full screen mode"
       data-testid="focus-controls"
-      className="focus-controls"
+      data-hidden={hidden ? "true" : "false"}
+      className={"focus-controls" + (hidden ? " is-hidden" : "")}
       style={{
         position: "fixed",
         top: 8,

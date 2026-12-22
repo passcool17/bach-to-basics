@@ -100,30 +100,52 @@ function addLangButton(lang: Lang) {
   b.textContent = lang === "fr" ? "EN" : "FR";
   b.title = lang === "fr" ? "Switch to English" : "Passer en français";
   b.setAttribute("aria-label", b.title);
+  // Placed in the top bar's right group (next to the settings gear) so it never
+  // sits on the C2 key label or the transport bar. Falls back to the body until
+  // the header exists.
   Object.assign(b.style, {
-    position: "fixed",
-    left: "4px",
-    bottom: "22px",
-    padding: "1px 6px",
-    opacity: "0.7",
-    zIndex: "9999",
-    borderRadius: "999px",
+    height: "26px",
+    minWidth: "30px",
+    padding: "0 6px",
+    flexShrink: "0",
+    borderRadius: "6px",
     border: "1px solid var(--color-border)",
-    background: "var(--color-surface)",
-    color: "var(--color-text)",
+    background: "var(--color-surface-2)",
+    color: "var(--color-text-muted)",
     fontSize: "11px",
-    fontWeight: "700",
+    fontWeight: "800",
+    fontFamily: "inherit",
     cursor: "pointer",
   } as CSSStyleDeclaration);
-  b.onclick = () => {
-    try {
-      localStorage.setItem(KEY, lang === "fr" ? "en" : "fr");
-    } catch {
-      /* ignore */
+  // The button stays a child of <body> (React would drop a foreign node from the
+  // header on re-render) and is pinned over an empty slot the header reserves.
+  b.style.position = "fixed";
+  b.style.zIndex = "40";
+  const place = () => {
+    const slot = document.querySelector("[data-lang-slot]");
+    const header = slot?.closest("header");
+    const r = slot?.getBoundingClientRect();
+    const hidden =
+      !slot || !r || r.width === 0 || (header && getComputedStyle(header).display === "none");
+    if (hidden || !r) {
+      b.style.visibility = "hidden";
+      b.style.pointerEvents = "none";
+      return;
     }
-    const u = new URL(location.href);
-    u.searchParams.delete("lang");
-    location.href = u.toString();
+    b.style.visibility = "visible";
+    b.style.pointerEvents = "auto";
+    b.style.left = r.left + (r.width - b.offsetWidth) / 2 + "px";
+    b.style.top = r.top + (r.height - b.offsetHeight) / 2 + "px";
   };
-  document.body.appendChild(b);
+  if (!b.isConnected) document.body.appendChild(b);
+  place();
+  requestAnimationFrame(place);
+  window.addEventListener("resize", place);
+  // Header hidden/shown (full screen mode) or slot moved: follow it
+  new MutationObserver(place).observe(document.body, {
+    childList: true,
+    subtree: true,
+    attributes: true,
+    attributeFilter: ["style", "class"],
+  });
 }

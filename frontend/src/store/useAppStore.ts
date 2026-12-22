@@ -119,6 +119,8 @@ export interface AppSettings {
   theme: "dark" | "light";
   activeHands: Set<"left" | "right">;
   volume: number; // 0-1
+  /** Level of the song's own playback (backing track), 0-1; played notes stay at full level */
+  backingTrackVolume: number;
   noteFilter: NoteFilter;
   colorTheme: ColorTheme;
   customColors: CustomColors;
@@ -360,6 +362,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   theme: getInitialTheme(),
   activeHands: new Set(["left", "right"]),
   volume: 0.8,
+  backingTrackVolume: 0.57,
   noteFilter: "all",
   colorTheme: "cascade",
   customColors: { leftHand: "#9333ea", rightHand: "#22d3ee", unknown: "#a855f7" },
@@ -419,6 +422,7 @@ function applySettingsToEngine(st: AppSettings) {
   syncEngine.setSpeedTrainer(st.speedTrainer);
   syncEngine.setActiveHands(st.activeHands);
   syncEngine.setHandVolume(st.handVolume);
+  syncEngine.setSongTrackGain(st.backingTrackVolume ?? 0.57);
   syncEngine.setWaitForHand(st.waitForHand);
   syncEngine.setRequireHeldNotes(st.waitRequireHeld);
   syncEngine.setPlayFilePedal(st.playFilePedal);
@@ -1081,6 +1085,8 @@ export const useAppStore = create<AppState>((set, get) => {
         syncEngine.setSpeedTrainer(patch.speedTrainer);
       if ("handVolume" in patch && patch.handVolume !== undefined)
         syncEngine.setHandVolume(patch.handVolume);
+      if ("backingTrackVolume" in patch && patch.backingTrackVolume !== undefined)
+        syncEngine.setSongTrackGain(patch.backingTrackVolume);
       if ("instrument" in patch && patch.instrument !== undefined)
         syncEngine.setInstrument(patch.instrument).catch(console.warn);
       if ("waitForHand" in patch && patch.waitForHand !== undefined)
