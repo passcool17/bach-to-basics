@@ -25,10 +25,10 @@ export default defineConfig({
 
       // App icons + display name shown on install / home-screen / dock.
       manifest: {
-        name: "Bach to Basics",
-        short_name: "Bach to Basics",
+        name: "Piano Hero 37",
+        short_name: "Piano Hero 37",
         description:
-          "Browser-based piano practice tool - falling notes, sheet music, MIDI, and practice tools",
+          "Piano Hero 37 - beginner piano game for 37 keys (C2-C5) at 432 Hz, Guitar Hero style",
         theme_color: "#9333ea", // matches the purple accent
         background_color: "#0a0a0a",
         display: "standalone",

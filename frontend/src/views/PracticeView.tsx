@@ -230,7 +230,11 @@ export function PracticeView() {
 
   return (
     <div
-      className={"flex flex-col h-screen" + (focus ? " is-fullscreen" : "")}
+      className={
+        "flex flex-col h-screen" +
+        (focus ? " is-fullscreen" : "") +
+        (layoutMode === "sheet" ? " is-sheet" : "")
+      }
       onDragOver={(e) => e.preventDefault()}
       onDrop={handleDrop}
     >
@@ -243,6 +247,7 @@ export function PracticeView() {
       {/* gap: logo-to-tabs spacing (a global reset in index.css zeroes margin
           utilities, so spacing here comes from gap, which it doesn't touch) */}
       <header
+        data-app-header
         className="flex-shrink-0 flex items-center gap-1.5 min-[900px]:gap-3"
         style={{
           // Hidden, not removed, in focus mode: everything keeps its state
@@ -262,7 +267,7 @@ export function PracticeView() {
           rel="noopener noreferrer"
           className="flex items-center gap-2 shrink-0"
           style={{ textDecoration: "none" }}
-          aria-label="Bach to Basics on GitHub"
+          aria-label="Piano Hero 37 on GitHub"
         >
           <div
             role="img"
@@ -281,14 +286,23 @@ export function PracticeView() {
           {/* Typographic pun: "Bach" and "Basics" bold, "to" muted */}
           {/* Name hidden on narrow screens (logo only) so the header never crowds */}
           <span
-            className="hidden min-[900px]:inline"
+            className="hidden min-[700px]:inline"
             style={{ fontSize: 15, whiteSpace: "nowrap", letterSpacing: "-0.3px", lineHeight: 1 }}
           >
-            <span style={{ fontWeight: 700, color: "var(--color-text)" }}>Bach</span>
-            <span style={{ fontWeight: 400, color: "var(--color-text-muted)", margin: "0 3px" }}>
-              to
+            <span style={{ fontWeight: 800, color: "var(--color-text)" }}>Piano Hero</span>
+            <span
+              style={{
+                fontWeight: 900,
+                color: "#111",
+                background: "#f2d21b",
+                borderRadius: 6,
+                padding: "1px 5px",
+                marginLeft: 5,
+                fontSize: 13,
+              }}
+            >
+              37
             </span>
-            <span style={{ fontWeight: 700, color: "var(--color-text)" }}>Basics</span>
             <span className="sr-only"> on GitHub</span>
           </span>
         </a>
@@ -336,7 +350,7 @@ export function PracticeView() {
                 <Icon />
                 {/* Icons only below 900 px (iPad in portrait): the view tabs and,
                     while playing, the live score need the room */}
-                <span className="hidden min-[900px]:inline">{label}</span>
+                <span className="hidden min-[700px]:inline">{label}</span>
               </button>
             );
           })}

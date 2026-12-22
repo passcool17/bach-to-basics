@@ -5,48 +5,49 @@ import {
   currentBuiltinSong,
   openBuiltinSong,
   syncBuiltinFromDocument,
+  type BuiltinSong,
 } from "./builtinSongs";
 
-/** Two big buttons, song 1 then song 2, shown on the empty practice screen. */
+function open(song: BuiltinSong, setBusy: (id: string | null) => void) {
+  setBusy(song.id);
+  openBuiltinSong(song)
+    .catch((e) =>
+      useAppStore.setState({ loadError: "Couldn't open " + song.title + ": " + String(e) })
+    )
+    .finally(() => setBusy(null));
+}
+
+/** The 12 built-in songs on the empty practice screen: a compact, scrollable grid. */
 export function BuiltinSongButtons() {
   const [busy, setBusy] = useState<string | null>(null);
   return (
     <div
       data-testid="builtin-songs"
+      className="builtin-songs"
       style={{
-        display: "flex",
-        justifyContent: "center",
-        gap: 12,
-        flexWrap: window.innerHeight < 520 ? "nowrap" : "wrap",
+        display: "grid",
+        gridTemplateColumns: "repeat(auto-fill, minmax(124px, 1fr))",
+        gap: 8,
         width: "100%",
+        maxWidth: 980,
         pointerEvents: "all",
       }}
     >
       {BUILTIN_SONGS.map((song) => (
         <button
           key={song.id}
+          data-song-id={song.id}
           disabled={busy !== null}
-          onClick={() => {
-            setBusy(song.id);
-            openBuiltinSong(song)
-              .catch((e) =>
-                useAppStore.setState({
-                  loadError: "Couldn't open " + song.title + ": " + String(e),
-                })
-              )
-              .finally(() => setBusy(null));
-          }}
+          onClick={() => open(song, setBusy)}
           style={{
             display: "flex",
             flexDirection: "column",
             alignItems: "flex-start",
-            gap: 4,
+            gap: 1,
             minWidth: 0,
-            flex: "1 1 230px",
-            maxWidth: 420,
-            padding: "14px 18px",
-            borderRadius: 14,
-            border: "2px solid " + song.rightHand,
+            padding: "6px 10px",
+            borderRadius: 10,
+            border: "2px solid " + (song.order <= 2 ? song.rightHand : "var(--color-border)"),
             background: "var(--color-surface)",
             color: "var(--color-text)",
             cursor: "pointer",
@@ -56,37 +57,60 @@ export function BuiltinSongButtons() {
         >
           <span
             style={{
-              fontSize: 11,
+              fontSize: 10,
               fontWeight: 700,
-              letterSpacing: 1,
+              letterSpacing: 0.8,
               color: "var(--color-text-muted)",
+              whiteSpace: "nowrap",
             }}
           >
-            {`SONG ${song.order}`}
+            {song.order + " · " + (song.composer ?? "Easy")}
           </span>
-          <span style={{ fontSize: 20, fontWeight: 800 }}>{song.title}</span>
-          <span style={{ fontSize: 12, color: "var(--color-text-muted)" }}>{song.subtitle}</span>
+          <span
+            style={{
+              fontSize: 14,
+              fontWeight: 800,
+              lineHeight: 1.15,
+              maxWidth: "100%",
+              overflowWrap: "anywhere",
+              hyphens: "manual",
+            }}
+            title={song.title}
+          >
+            {song.title}
+          </span>
         </button>
       ))}
     </div>
   );
 }
 
-/** Small switcher shown while a built-in song is open: Song 1 · Song 2 · Songs. */
+/** Compact switcher while a built-in song is open: current song (opens the list) · Next · Songs. */
 export function SongSwitcher() {
   const doc = useAppStore((s) => s.document);
   useEffect(() => {
     syncBuiltinFromDocument();
   }, [doc]);
   const [, force] = useState(0);
+  const [menu, setMenu] = useState(false);
   useEffect(() => {
     const f = () => force((n) => n + 1);
     window.addEventListener("piano-hero-song", f);
     return () => window.removeEventListener("piano-hero-song", f);
   }, []);
+  useEffect(() => {
+    if (!menu) return;
+    const close = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMenu(false);
+    };
+    window.addEventListener("keydown", close);
+    return () => window.removeEventListener("keydown", close);
+  }, [menu]);
   const cur = currentBuiltinSong();
   if (!doc || !cur) return null;
-  const next = BUILTIN_SONGS.find((s) => s.order === cur.order + 1);
+  const next =
+    BUILTIN_SONGS.find((s) => s.order === cur.order + 1) ??
+    (cur.order === BUILTIN_SONGS.length ? BUILTIN_SONGS[0] : undefined);
   const btn: React.CSSProperties = {
     padding: "6px 10px",
     borderRadius: 999,
@@ -97,6 +121,7 @@ export function SongSwitcher() {
     fontWeight: 700,
     fontFamily: "inherit",
     cursor: "pointer",
+    whiteSpace: "nowrap",
   };
   return (
     <div
@@ -111,22 +136,29 @@ export function SongSwitcher() {
         alignItems: "center",
       }}
     >
-      {BUILTIN_SONGS.map((s) => (
-        <button
-          key={s.id}
-          onClick={() => void openBuiltinSong(s)}
-          style={{ ...btn, outline: s.id === cur.id ? "2px solid " + s.rightHand : "none" }}
-          title={s.title}
-        >
-          {s.order}. {s.title}
-        </button>
-      ))}
+      <button
+        data-testid="song-menu-button"
+        aria-haspopup="menu"
+        aria-expanded={menu}
+        onClick={() => setMenu((m) => !m)}
+        style={{
+          ...btn,
+          outline: "2px solid " + cur.rightHand,
+          maxWidth: 190,
+          overflow: "hidden",
+          textOverflow: "ellipsis",
+        }}
+        title={cur.title}
+      >
+        {cur.order + ". " + cur.title + " ▾"}
+      </button>
       {next && (
         <button
           onClick={() => void openBuiltinSong(next)}
           style={{ ...btn, background: next.rightHand, color: "#111" }}
+          title={"Next: " + next.title}
         >
-          {`Next: ${next.title} →`}
+          {"Next →"}
         </button>
       )}
       <button
@@ -142,6 +174,74 @@ export function SongSwitcher() {
       >
         Songs
       </button>
+      {menu && (
+        <>
+          <div
+            onClick={() => setMenu(false)}
+            style={{ position: "fixed", inset: 0, zIndex: 29, background: "transparent" }}
+          />
+          <div
+            role="menu"
+            data-testid="song-menu"
+            style={{
+              position: "absolute",
+              top: "calc(100% + 6px)",
+              right: 0,
+              zIndex: 30,
+              width: 270,
+              maxHeight: "min(70vh, 330px)",
+              overflowY: "auto",
+              padding: 6,
+              borderRadius: 12,
+              border: "1px solid var(--color-border)",
+              background: "var(--color-surface)",
+              boxShadow: "0 8px 24px rgba(0,0,0,0.35)",
+              display: "flex",
+              flexDirection: "column",
+              gap: 2,
+            }}
+          >
+            {BUILTIN_SONGS.map((s) => (
+              <button
+                key={s.id}
+                role="menuitem"
+                data-song-id={s.id}
+                onClick={() => {
+                  setMenu(false);
+                  if (s.id !== cur.id) void openBuiltinSong(s);
+                }}
+                style={{
+                  display: "flex",
+                  gap: 8,
+                  alignItems: "baseline",
+                  textAlign: "left",
+                  padding: "7px 8px",
+                  borderRadius: 8,
+                  border: "none",
+                  background:
+                    s.id === cur.id
+                      ? "color-mix(in srgb, " + s.rightHand + " 28%, transparent)"
+                      : "transparent",
+                  color: "var(--color-text)",
+                  fontFamily: "inherit",
+                  fontSize: 13,
+                  cursor: "pointer",
+                }}
+              >
+                <span style={{ width: 18, fontWeight: 700, color: "var(--color-text-muted)" }}>
+                  {s.order}
+                </span>
+                <span style={{ fontWeight: 700, flex: 1, minWidth: 0 }}>{s.title}</span>
+                {s.composer && (
+                  <span style={{ fontSize: 11, color: "var(--color-text-muted)" }}>
+                    {s.composer}
+                  </span>
+                )}
+              </button>
+            ))}
+          </div>
+        </>
+      )}
     </div>
   );
 }

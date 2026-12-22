@@ -661,3 +661,104 @@ body:has(.is-fullscreen) #piano-hero-lang {
     transform: none;
   }
 }
+
+/* ── Phone landscape: bottom bar fits without sideways clipping ─────────── */
+@media (max-width: 960px) and (max-height: 500px) and (orientation: landscape) {
+  .transport-row {
+    gap: 4px !important;
+  }
+  .transport-row .bar-label {
+    display: none !important;
+  }
+  .transport-row label,
+  .transport-row button {
+    padding-left: 8px !important;
+    padding-right: 8px !important;
+  }
+}
+
+/* ── Sheet view on short landscape screens: slimmer bars, more staff ───── */
+@media (max-height: 500px) and (orientation: landscape) {
+  .is-sheet header[data-app-header] {
+    height: 36px !important;
+  }
+  .is-sheet [data-sheet-surface] {
+    padding-top: 2px !important;
+    padding-bottom: 2px !important;
+  }
+  .is-sheet [data-testid="song-switcher"] {
+    top: 4px !important;
+    transform: scale(0.88);
+    transform-origin: top right;
+  }
+}
+
+/* ── Guitar Hero multiplier tiers ──────────────────────────────────────── */
+.hero-hud {
+  transition:
+    border-color 0.3s ease,
+    box-shadow 0.3s ease;
+}
+.hero-mult {
+  color: #111;
+  background: #d1d5db;
+}
+.hero-mult.mult-2 {
+  background: linear-gradient(180deg, #a5e8f7, #4fc3dc);
+  box-shadow: 0 0 10px 1px rgba(79, 195, 220, 0.75);
+}
+.hero-mult.mult-3 {
+  background: linear-gradient(180deg, #fff08a, #f2d21b);
+  box-shadow: 0 0 12px 2px rgba(242, 210, 27, 0.8);
+}
+.hero-mult.mult-4 {
+  color: #fff;
+  background: linear-gradient(180deg, #fb923c, #ea580c);
+  box-shadow: 0 0 14px 3px rgba(249, 115, 22, 0.85);
+}
+.hero-hud.mult-2 {
+  border-color: rgba(79, 195, 220, 0.6);
+}
+.hero-hud.mult-3 {
+  border-color: rgba(242, 210, 27, 0.65);
+}
+.hero-hud.mult-4 {
+  border-color: rgba(249, 115, 22, 0.7);
+}
+.hero-hud.is-tierup {
+  animation: hero-tierup 0.7s ease-out;
+}
+@keyframes hero-tierup {
+  0% {
+    box-shadow: 0 0 0 0 rgba(242, 210, 27, 0.9);
+  }
+  100% {
+    box-shadow: 0 0 0 14px rgba(242, 210, 27, 0);
+  }
+}
+.hero-pips {
+  display: flex;
+  gap: 2px;
+  align-items: center;
+}
+.hero-pips i {
+  width: 3px;
+  height: 12px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.18);
+}
+.hero-pips i.on {
+  background: #f2d21b;
+  box-shadow: 0 0 4px rgba(242, 210, 27, 0.8);
+}
+.hero-hud.mult-2 .hero-pips i.on {
+  background: #4fc3dc;
+}
+.hero-hud.mult-4 .hero-pips i.on {
+  background: #fb923c;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-hud.is-tierup {
+    animation: none;
+  }
+}

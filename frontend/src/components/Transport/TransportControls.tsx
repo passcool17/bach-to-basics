@@ -285,7 +285,7 @@ export function TransportControls() {
 
       {/* ── Controls row ──────────────────────────────────────────────────── */}
       <div
-        className="flex items-center min-w-0"
+        className="transport-row flex items-center min-w-0"
         // The padding (cancelled by the margin) gives the buttons' touch areas
         // room: this row scrolls sideways, so it clips anything outside its box
         style={{
@@ -331,7 +331,7 @@ export function TransportControls() {
           {isLoadingDocument && loadingMessage ? (
             <span style={{ fontSize: 11, color: "var(--color-text-muted)" }}>{loadingMessage}</span>
           ) : (
-            <span>Import</span>
+            <span className="bar-label">Import</span>
           )}
           <input
             type="file"
@@ -619,7 +619,7 @@ export function TransportControls() {
             >
               {/* Icons only below 900 px (iPad in portrait), as in the header,
                   so the whole bar fits */}
-              <PenIcon /> <span className="hidden min-[900px]:inline">Draw</span>
+              <PenIcon /> <span className="bar-label hidden min-[900px]:inline">Draw</span>
             </ChipBtn>
           )}
           {/* Guitar Hero audio: Jouer (your notes only when you play them) / Écoute */}
@@ -636,7 +636,7 @@ export function TransportControls() {
             aria-label="Wait mode"
             aria-pressed={waitMode}
           >
-            <WaitIcon /> Wait
+            <WaitIcon /> <span className="bar-label">Wait</span>
           </ChipBtn>
 
           <ChipBtn
@@ -647,7 +647,7 @@ export function TransportControls() {
             aria-label={testRunning ? "Cancel test" : "Test"}
             aria-pressed={testRunning}
           >
-            <TestIcon /> {testRunning ? "Testing…" : "Test"}
+            <TestIcon /> <span className="bar-label">{testRunning ? "Testing…" : "Test"}</span>
           </ChipBtn>
 
           {/* ── A / Loop / B - single compound grouped control ── */}
@@ -709,7 +709,11 @@ export function TransportControls() {
               }}
             >
               <LoopIcon />
-              {loopActive ? `${formatTime(loopStart!)}-${formatTime(loopEnd!)}` : "Loop"}
+              {loopActive ? (
+                `${formatTime(loopStart!)}-${formatTime(loopEnd!)}`
+              ) : (
+                <span className="bar-label">Loop</span>
+              )}
             </button>
 
             {/* B marker */}
@@ -745,7 +749,7 @@ export function TransportControls() {
             aria-label="Toggle metronome"
             aria-pressed={settings.metronomeEnabled}
           >
-            <MetronomeIcon /> <span className="hidden min-[900px]:inline">Metronome</span>
+            <MetronomeIcon /> <span className="bar-label hidden min-[900px]:inline">Metronome</span>
           </ChipBtn>
 
           {/* ── Speed chip with popover ─────────────────────────── */}
@@ -758,7 +762,11 @@ export function TransportControls() {
               aria-pressed={speedOpen}
             >
               <SpeedIcon />
-              {tempoMultiplier !== 1.0 ? `${Math.round(tempoMultiplier * 100)}%` : "Speed"}
+              {tempoMultiplier !== 1.0 ? (
+                `${Math.round(tempoMultiplier * 100)}%`
+              ) : (
+                <span className="bar-label">Speed</span>
+              )}
             </ChipBtn>
 
             {speedOpen && speedRect && (

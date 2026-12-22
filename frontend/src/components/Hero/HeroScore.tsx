@@ -88,7 +88,8 @@ export function HeroHud({ focus }: { focus: boolean }) {
   return (
     <div
       data-testid="hero-hud"
-      className="hero-hud"
+      data-mult={h.multiplier}
+      className={"hero-hud mult-" + h.multiplier + (bump ? " is-tierup" : "")}
       style={{
         position: "absolute",
         top: focus ? 8 : 48,
@@ -139,9 +140,14 @@ export function HeroHud({ focus }: { focus: boolean }) {
           {h.streak}
         </span>
       </div>
+      <span className="hero-pips" aria-hidden="true" data-testid="hero-pips">
+        {Array.from({ length: 10 }, (_, i) => (
+          <i key={i} className={h.multiplier >= 4 || h.streak % 10 > i ? "on" : ""} />
+        ))}
+      </span>
       <span
         data-testid="hero-multiplier"
-        className={"hero-mult" + (bump ? " is-bump" : "")}
+        className={"hero-mult mult-" + h.multiplier + (bump ? " is-bump" : "")}
         style={{
           minWidth: 34,
           height: 28,
@@ -152,15 +158,6 @@ export function HeroHud({ focus }: { focus: boolean }) {
           justifyContent: "center",
           fontWeight: 900,
           fontSize: 15,
-          color: "#111",
-          background:
-            h.multiplier >= 4
-              ? "#f97316"
-              : h.multiplier === 3
-                ? "#f2d21b"
-                : h.multiplier === 2
-                  ? "#7dd3fc"
-                  : "#d1d5db",
         }}
       >
         ×{h.multiplier}

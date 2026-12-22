@@ -27,6 +27,7 @@ export const FR: Record<string, string> = {
   "Easy · left hand blue, right hand yellow": "Facile · main gauche bleue, main droite jaune",
   Songs: "Chansons",
   "Next: Auld Lang Syne →": "Suivante : Auld Lang Syne →",
+  "Next →": "Suivante →",
   "Choose a song": "Choisis une chanson",
   "Sheet music, a MIDI file or a recording": "Une partition, un fichier MIDI ou un enregistrement",
   "Pick up where you left off": "Reprends où tu étais",
