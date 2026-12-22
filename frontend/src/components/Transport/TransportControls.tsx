@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { HeroModeToggle } from "../Hero/HeroScore";
+import { PracticeControls } from "./PracticeControls";
 import { printScore } from "../../utils/printScore";
 import { INSTRUMENT_LABELS, useAppStore } from "../../store/useAppStore";
 import { syncEngine } from "../../engine/SyncEngine";
@@ -224,7 +225,9 @@ export function TransportControls() {
         <div
           className="flex-1 relative cursor-pointer"
           // touch-action none: a finger drag scrubs instead of scrolling the page
-          style={{ padding: "8px 0", margin: "-8px 0", touchAction: "none" }}
+          // Top padding 2 px (not 8): on phone landscape the enlarged touch zone
+          // otherwise covered the bottom ~3 px of the piano keys (QA P3).
+          style={{ padding: "2px 0 8px", margin: "-2px 0 -8px", touchAction: "none" }}
           onPointerDown={onProgressDown}
           onPointerMove={onProgressMove}
           onPointerUp={onProgressUp}
@@ -640,6 +643,8 @@ export function TransportControls() {
           )}
           {/* Guitar Hero audio: Jouer (your notes only when you play them) / Écoute */}
           <HeroModeToggle />
+          {/* Beginner shortcuts: speed 100/75/50 % and hands (both / right / left) */}
+          {doc && <PracticeControls />}
           {settings.advancedControls && (
             <>
               {/* A test is played straight through: Wait is switched off for the run

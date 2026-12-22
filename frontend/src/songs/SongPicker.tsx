@@ -1,12 +1,47 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useAppStore } from "../store/useAppStore";
 import {
   BUILTIN_SONGS,
+  DIFFICULTY_LABEL,
   currentBuiltinSong,
   openBuiltinSong,
   syncBuiltinFromDocument,
   type BuiltinSong,
+  type Difficulty,
 } from "./builtinSongs";
+
+/** High-contrast difficulty pill: dark text on a light tinted background (same colours in dark and light themes). */
+const LEVEL_STYLE: Record<Difficulty, { bg: string; fg: string; border: string }> = {
+  "very-easy": { bg: "#dcfce7", fg: "#14532d", border: "#86efac" },
+  easy: { bg: "#fef3c7", fg: "#78350f", border: "#fcd34d" },
+  intermediate: { bg: "#ffe4e6", fg: "#881337", border: "#fda4af" },
+};
+
+export function DifficultyPill({ level, small }: { level: Difficulty; small?: boolean }) {
+  const c = LEVEL_STYLE[level];
+  return (
+    <span
+      className="difficulty-pill"
+      data-level={level}
+      style={{
+        display: "inline-block",
+        flexShrink: 0,
+        padding: small ? "0 5px" : "1px 6px",
+        borderRadius: 999,
+        background: c.bg,
+        color: c.fg,
+        border: "1px solid " + c.border,
+        fontSize: small ? 10 : 10,
+        fontWeight: 800,
+        lineHeight: 1.5,
+        letterSpacing: 0.2,
+        whiteSpace: "nowrap",
+      }}
+    >
+      {DIFFICULTY_LABEL[level]}
+    </span>
+  );
+}
 
 function open(song: BuiltinSong, setBusy: (id: string | null) => void) {
   setBusy(song.id);
@@ -20,8 +55,34 @@ function open(song: BuiltinSong, setBusy: (id: string | null) => void) {
 /** The 12 built-in songs on the empty practice screen: a compact, scrollable grid. */
 export function BuiltinSongButtons() {
   const [busy, setBusy] = useState<string | null>(null);
+  // More songs below: the home screen (the scroll container around this grid) shows a
+  // soft fade and a small "More songs" hint until the player reaches the bottom.
+  const gridRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const grid = gridRef.current;
+    const sc = grid?.closest<HTMLElement>("[data-home-scroll]");
+    if (!grid || !sc) return;
+    let hint = sc.parentElement?.querySelector<HTMLElement>("[data-testid='home-more']") ?? null;
+    const update = () => {
+      const m = sc.scrollTop + sc.clientHeight < sc.scrollHeight - 8;
+      if (hint) hint.style.display = m ? "flex" : "none";
+    };
+    update();
+    sc.addEventListener("scroll", update, { passive: true });
+    const ro = new ResizeObserver(update);
+    ro.observe(sc);
+    ro.observe(grid);
+    window.addEventListener("resize", update);
+    return () => {
+      sc.removeEventListener("scroll", update);
+      ro.disconnect();
+      window.removeEventListener("resize", update);
+      hint = null;
+    };
+  }, []);
   return (
     <div
+      ref={gridRef}
       data-testid="builtin-songs"
       className="builtin-songs"
       style={{
@@ -82,6 +143,9 @@ export function BuiltinSongButtons() {
             title={song.title}
           >
             {song.title}
+          </span>
+          <span style={{ marginTop: 3, maxWidth: "100%" }}>
+            <DifficultyPill level={song.difficulty} />
           </span>
         </button>
       ))}
@@ -236,11 +300,31 @@ export function SongSwitcher() {
                   {s.order}
                 </span>
                 <span style={{ fontWeight: 700, flex: 1, minWidth: 0 }}>{s.title}</span>
-                {s.composer && (
-                  <span style={{ fontSize: 11, color: "var(--color-text-muted)" }}>
-                    {s.composer}
-                  </span>
-                )}
+                <span
+                  style={{
+                    display: "flex",
+                    flexDirection: "column",
+                    alignItems: "flex-end",
+                    gap: 2,
+                    flexShrink: 0,
+                  }}
+                >
+                  <DifficultyPill level={s.difficulty} small />
+                  {s.composer && (
+                    <span
+                      style={{
+                        fontSize: 10,
+                        color: "var(--color-text-muted)",
+                        maxWidth: 110,
+                        whiteSpace: "nowrap",
+                        overflow: "hidden",
+                        textOverflow: "ellipsis",
+                      }}
+                    >
+                      {s.composer}
+                    </span>
+                  )}
+                </span>
               </button>
             ))}
           </div>

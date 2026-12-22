@@ -36,33 +36,60 @@ const readFileSync = (p: string, _enc?: string): ArrayBuffer | string => {
 const resolve = (_a: string, p: string) => p;
 
 describe("Piano Hero 37 built-in songs", () => {
-  it("has 20 songs in Pascal's order", () => {
+  it("has 20 songs in Pascal's difficulty order", () => {
     expect(BUILTIN_SONGS.map((s) => s.id)).toEqual([
       "eternia",
       "auld-lang-syne",
       "au-clair-de-la-lune",
-      "ode-to-joy",
       "frere-jacques",
-      "gymnopedie-no-1",
       "twinkle-twinkle-little-star",
-      "greensleeves",
-      "silent-night",
-      "fur-elise",
-      "je-te-laisserai-des-mots",
-      "van-gogh",
-      "canon-in-d",
-      "minuet-in-g-major",
-      "clair-de-lune",
-      "moonlight-sonata",
-      "amazing-grace",
       "happy-birthday",
+      "ode-to-joy",
       "jingle-bells",
       "brahms-lullaby",
+      "silent-night",
+      "amazing-grace",
+      "greensleeves",
+      "gymnopedie-no-1",
+      "fur-elise",
+      "canon-in-d",
+      "van-gogh",
+      "minuet-in-g-major",
+      "je-te-laisserai-des-mots",
+      "clair-de-lune",
+      "moonlight-sonata",
     ]);
     expect(BUILTIN_SONGS.map((s) => s.order)).toEqual([
       1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20,
     ]);
     expect(new Set(BUILTIN_SONGS.map((s) => s.title)).size).toBe(20);
+  });
+
+  it("groups the songs by difficulty: very easy 1-7, easy 8-14, intermediate 15-20", () => {
+    const levels = BUILTIN_SONGS.map((s) => s.difficulty);
+    expect(levels).toEqual([
+      ...Array(7).fill("very-easy"),
+      ...Array(7).fill("easy"),
+      ...Array(6).fill("intermediate"),
+    ]);
+  });
+
+  it("no longer ships the files of the replaced songs", () => {
+    expect(existsSync("songs/eternia.mid")).toBe(true);
+    for (const id of [
+      "passacaglia",
+      "experience",
+      "chopin-waltz-op69-no2",
+      "cold-skin",
+      "comptine-dun-autre-ete",
+      "pain",
+      "hijo-de-la-luna",
+      "bach-prelude-c-bwv846",
+      "una-mattina",
+    ]) {
+      expect(existsSync("songs/" + id + ".mid"), id).toBe(false);
+      expect(existsSync("songs/" + id + ".musicxml"), id).toBe(false);
+    }
   });
 
   for (const song of BUILTIN_SONGS) {

@@ -11,6 +11,7 @@ import type {
 } from "../../store/useAppStore";
 import type { SustainRange } from "@bach-to-basics/shared";
 import { lighten, hexToNum } from "../../utils/colorUtils";
+import { useAppStore } from "../../store/useAppStore";
 import { pitchColorNum, type PitchPalette } from "../../utils/pitchColors";
 
 // ── Layout constants ──────────────────────────────────────────────────────────
@@ -1183,6 +1184,13 @@ export class FallingNotesRenderer {
       const timeUntilHit = bar.note.startSeconds - currentSeconds;
       bar.container.y = hitY - barHeight - timeUntilHit * pxPerSec;
       bar.updateLabelY(bar.container.y, barHeight, height);
+      // Hands practice (Both / Right / Left): the hand that is not practised is dimmed
+      {
+        const hands = useAppStore.getState().settings.activeHands;
+        const h = bar.note.hand;
+        const dim = !!hands && hands.size < 2 && (h === "left" || h === "right") && !hands.has(h);
+        bar.container.alpha = dim ? 0.28 : 1;
+      }
 
       // ── Impact effect ───────────────────────────────────────────────────────
       if (!bar.impactFired && impactStyle !== "off") {

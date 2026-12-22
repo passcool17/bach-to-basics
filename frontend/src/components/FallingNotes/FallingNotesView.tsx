@@ -201,7 +201,13 @@ export function FallingNotesView() {
   // draw the still frame again
   useEffect(() => {
     showStillRef.current?.();
-  }, [doc, settings.transposeSemitones, settings.viewportSeconds, settings.noteFilter]);
+  }, [
+    doc,
+    settings.transposeSemitones,
+    settings.viewportSeconds,
+    settings.noteFilter,
+    settings.activeHands,
+  ]);
 
   const handleWheel = (e: React.WheelEvent) => {
     if (!doc || !settings.scrollToSeek) return;

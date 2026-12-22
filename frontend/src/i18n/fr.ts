@@ -4,6 +4,11 @@
  * Song titles (Eternia, Auld Lang Syne) and note names are deliberately absent.
  */
 export const FR: Record<string, string> = {
+  // Difficulty pills and home scroll hint (Dec 22, 2026)
+  "Very easy": "Très facile",
+  Easy: "Facile",
+  Intermediate: "Intermédiaire",
+  "More songs": "Plus de chansons",
   // Header and views
   Practice: "Pratique",
   Library: "Bibliothèque",
