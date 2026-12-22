@@ -134,7 +134,7 @@ export function SheetMusicView() {
           engine: "svg",
           enableLazyLoading: false,
           logLevel: 0,
-          fontDirectory: "/font/",
+          fontDirectory: import.meta.env.BASE_URL + "font/",
           includeNoteBounds: true,
         },
         display: {

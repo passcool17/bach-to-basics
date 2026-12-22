@@ -708,7 +708,7 @@ function ResetButton() {
           style={{ lineHeight: 0 }}
         >
           <img
-            src="/logo.png"
+            src={import.meta.env.BASE_URL + "logo.png"}
             alt="Bach to Basics on GitHub"
             draggable={false}
             style={{

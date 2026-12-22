@@ -6,6 +6,8 @@ import { alphaTab } from "@coderline/alphatab-vite";
 import { resolve } from "path";
 
 export default defineConfig({
+  // GitHub Pages project site lives under /bach-to-basics/; build with PAGES_BASE=/bach-to-basics/
+  base: process.env.PAGES_BASE || "/",
   plugins: [
     // Copies alphaTab's notation font (Bravura) into the build at /font/ and wires
     // its worker. Without it, production builds request a font that doesn't exist,
@@ -31,30 +33,30 @@ export default defineConfig({
         background_color: "#0a0a0a",
         display: "standalone",
         orientation: "landscape-primary",
-        start_url: "/",
-        scope: "/",
+        start_url: (process.env.PAGES_BASE || "/"),
+        scope: (process.env.PAGES_BASE || "/"),
         icons: [
           // Reuses existing public/ assets - logo.png is the high-res one,
           // apple-touch-icon and favicon are smaller fallbacks.
           {
-            src: "/logo.png",
+            src: (process.env.PAGES_BASE || "/") + "logo.png",
             sizes: "512x512",
             type: "image/png",
             purpose: "any",
           },
           {
-            src: "/logo.png",
+            src: (process.env.PAGES_BASE || "/") + "logo.png",
             sizes: "512x512",
             type: "image/png",
             purpose: "maskable",
           },
           {
-            src: "/apple-touch-icon.png",
+            src: (process.env.PAGES_BASE || "/") + "apple-touch-icon.png",
             sizes: "180x180",
             type: "image/png",
           },
           {
-            src: "/favicon.png",
+            src: (process.env.PAGES_BASE || "/") + "favicon.png",
             sizes: "32x32",
             type: "image/png",
           },

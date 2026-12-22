@@ -64,7 +64,12 @@ export async function renderSheetThumbnail(
   let api: any = null;
   try {
     api = new AlphaTabApi(host, {
-      core: { engine: "svg", enableLazyLoading: false, logLevel: 0, fontDirectory: "/font/" },
+      core: {
+        engine: "svg",
+        enableLazyLoading: false,
+        logLevel: 0,
+        fontDirectory: import.meta.env.BASE_URL + "font/",
+      },
       // The first four bars: big enough to read on a card
       display: { layoutMode: 0, scale: 0.8, stretchForce: 0.1, staveProfile: 0, barCount: 4 },
       player: { playerMode: 0 },

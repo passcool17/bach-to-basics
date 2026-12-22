@@ -1,3 +1,4 @@
+import { TUNING_CENTS_432 } from "../engine/AudioEngine";
 import { create } from "zustand";
 import { syncEngine } from "../engine/SyncEngine";
 import bus from "../engine/EventBus";
@@ -1499,6 +1500,7 @@ async function renderSongWav(
           velocity: note.velocity,
           time: RENDER_LEAD_SEC + note.startSeconds,
           duration: Math.max(0.05, note.endSeconds - note.startSeconds),
+          detune: TUNING_CENTS_432,
         });
 
       // Schedule the notes a block at a time while rendering, not all up

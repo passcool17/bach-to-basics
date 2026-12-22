@@ -14,21 +14,32 @@ import { lighten, hexToNum } from "../../utils/colorUtils";
 import { pitchColorNum, type PitchPalette } from "../../utils/pitchColors";
 
 // ── Layout constants ──────────────────────────────────────────────────────────
-const MIDI_MIN = 21;
-const MIDI_MAX = 108;
+// Yamaha PSS-A50: 37 keys, C2 to C5 by default (owner's manual, keyboard diagram p.12)
+const MIDI_MIN = 36; // C2
+const MIDI_MAX = 72; // C5
+const FULL_MIN = 21;
+const FULL_MAX = 108;
 const POOL_SIZE = 1200;
+// Clavier look (reference video dg1lmBe0S-M): black starry background, glowing rounded
+// blocks, glow and sparks at impact, luminous line above the keys, crescent moon.
+const CLAVIER_LOOK = true;
 
 function isWhite(midi: number) {
   return !isBlackKey(midi);
 }
 
-const whiteKeyIndex: number[] = new Array(MIDI_MAX + 1).fill(0);
+// Index over the full 88 keys, shifted so that C2 (MIDI_MIN) is at x = 0.
+// Notes outside C2-C5 keep their real position, just outside the visible area.
+const whiteKeyIndex: number[] = new Array(FULL_MAX + 1).fill(0);
 let wi = 0;
-for (let m = MIDI_MIN; m <= MIDI_MAX; m++) {
+for (let m = FULL_MIN; m <= FULL_MAX; m++) {
   whiteKeyIndex[m] = wi;
   if (isWhite(m)) wi++;
 }
-const TOTAL_WHITE_KEYS = wi;
+const WHITE_OFFSET = whiteKeyIndex[MIDI_MIN];
+for (let m = FULL_MIN; m <= FULL_MAX; m++) whiteKeyIndex[m] -= WHITE_OFFSET;
+let TOTAL_WHITE_KEYS = 0;
+for (let m = MIDI_MIN; m <= MIDI_MAX; m++) if (isWhite(m)) TOTAL_WHITE_KEYS++;
 
 // ── Theme palette ─────────────────────────────────────────────────────────────
 // Each theme has: left hand, right hand, unknown, and black-key variant (slightly lighter)
@@ -206,7 +217,10 @@ class ImpactFlash {
     const r1 = noteW * 0.4 + et * noteW * 1.5;
     this.innerBloom.clear();
     this.innerBloom.circle(0, 0, r1);
-    this.innerBloom.fill({ color: baseColor, alpha: (1 - t) * 0.28 });
+    this.innerBloom.fill({
+      color: CLAVIER_LOOK ? mixColor(baseColor, 0xffffff, 0.4) : baseColor,
+      alpha: (1 - t) * (CLAVIER_LOOK ? 0.55 : 0.28),
+    });
 
     // ── Outer bloom - large diffuse halo, 80ms delayed start ─────────────────
     const t2 = Math.max(0, t - 0.1);
@@ -243,6 +257,7 @@ class ImpactFlash {
 class NoteBar {
   container: PIXI.Container;
   private bg: PIXI.Graphics;
+  private glow: PIXI.Graphics; // Clavier look: soft halo around the block
   private label: PIXI.Text;
   /** Whether this bar's label should be shown at all (text non-empty AND bar big enough). */
   private labelWanted = false;
@@ -257,6 +272,7 @@ class NoteBar {
   constructor() {
     this.container = new PIXI.Container();
     this.bg = new PIXI.Graphics();
+    this.glow = new PIXI.Graphics();
     this.label = new PIXI.Text({
       text: "",
       style: {
@@ -268,7 +284,7 @@ class NoteBar {
       },
     });
     this.label.anchor.set(0.5, 0.5);
-    this.container.addChild(this.bg, this.label);
+    this.container.addChild(this.glow, this.bg, this.label);
     this.container.visible = false;
   }
 
@@ -296,24 +312,53 @@ class NoteBar {
 
     const r = Math.min(cornerRadius, barWidth * 0.25);
     this.bg.clear();
+    this.glow.clear();
+    if (CLAVIER_LOOK) {
+      // Soft halo: a few expanding rounded rectangles with low alpha.
+      const layers: Array<[number, number]> = [
+        [11, 0.05],
+        [7, 0.08],
+        [4, 0.14],
+        [2, 0.26],
+      ];
+      for (const [pad, alpha] of layers) {
+        this.glow.roundRect(-pad, -pad, barWidth + pad * 2, barHeight + pad * 2, r + pad);
+        this.glow.fill({ color: baseColor, alpha });
+      }
+    }
 
-    // Gradient fill (mixColor-based stops, always colored, never pure white)
-    this.bg.roundRect(0, 0, barWidth, barHeight, r);
-    this.bg.fill(gradient);
+    if (CLAVIER_LOOK) {
+      // Luminous block: bright core in the hand colour, lighter centre stripe, bright rim.
+      this.bg.roundRect(0, 0, barWidth, barHeight, r);
+      this.bg.fill({ color: mixColor(baseColor, 0xffffff, 0.18) });
+      if (barWidth > 8 && barHeight > 8) {
+        const cw = Math.max(2, barWidth * 0.34);
+        this.bg.roundRect((barWidth - cw) / 2, 2, cw, barHeight - 4, Math.min(r, cw / 2));
+        this.bg.fill({ color: mixColor(baseColor, 0xffffff, 0.62), alpha: 0.85 });
+      }
+      this.bg.roundRect(0, 0, barWidth, barHeight, r);
+      this.bg.stroke({ width: 1.5, color: mixColor(baseColor, 0xffffff, 0.75), alpha: 0.9 });
+    } else {
+      // Gradient fill (mixColor-based stops, always colored, never pure white)
+      this.bg.roundRect(0, 0, barWidth, barHeight, r);
+      this.bg.fill(gradient);
+    }
 
     // Subtle white highlight strip at the very top
-    if (barHeight > 10) {
+    if (barHeight > 10 && !CLAVIER_LOOK) {
       const hlH = Math.min(barHeight * 0.18, 7);
       this.bg.roundRect(1, 1, barWidth - 2, hlH, r * 0.6);
       this.bg.fill({ color: 0xffffff, alpha: 0.2 });
     }
 
     // Border - subtle white tint by default; colored outline when enabled
-    this.bg.roundRect(0, 0, barWidth, barHeight, r);
-    if (showOutline) {
-      this.bg.stroke({ width: 1.5, color: baseColor, alpha: 0.55 });
-    } else {
-      this.bg.stroke({ width: 1, color: 0xffffff, alpha: 0.15 });
+    if (!CLAVIER_LOOK) {
+      this.bg.roundRect(0, 0, barWidth, barHeight, r);
+      if (showOutline) {
+        this.bg.stroke({ width: 1.5, color: baseColor, alpha: 0.55 });
+      } else {
+        this.bg.stroke({ width: 1, color: 0xffffff, alpha: 0.15 });
+      }
     }
 
     // Label - position updated each tick for tall notes via updateLabelY()
@@ -441,6 +486,7 @@ export class FallingNotesRenderer {
     color: number;
   }> = [];
   private gridLayer!: PIXI.Graphics;
+  private skyLayer!: PIXI.Graphics;
   private beatLayer!: PIXI.Graphics;
   private sustainLineLayer!: PIXI.Graphics; // thin connecting line
   private sustainTextLayer!: PIXI.Container; // "Ped" / "✱" text pool
@@ -472,7 +518,7 @@ export class FallingNotesRenderer {
       // colour at alpha 0 gets ADDED to the page behind (a 0x050509 here made
       // the falling-notes area visibly lighter than the sheet, more so on iPad).
       backgroundColor: 0x000000,
-      backgroundAlpha: 0,
+      backgroundAlpha: CLAVIER_LOOK ? 1 : 0,
       antialias: true,
       resolution: window.devicePixelRatio || 1,
       autoDensity: true,
@@ -517,6 +563,9 @@ export class FallingNotesRenderer {
 
     this.particleLayer = new PIXI.Graphics();
 
+    this.skyLayer = new PIXI.Graphics();
+    if (CLAVIER_LOOK) this.drawSky();
+
     this.flashLayer = new PIXI.Container();
     for (let i = 0; i < 30; i++) {
       const f = new ImpactFlash();
@@ -541,6 +590,7 @@ export class FallingNotesRenderer {
     }
 
     this.app.stage.addChild(
+      this.skyLayer,
       this.gridLayer,
       this.sustainLineLayer,
       this.sustainTextLayer,
@@ -565,9 +615,56 @@ export class FallingNotesRenderer {
   }
 
   private drawHitLine() {
-    // Hit line intentionally left invisible - the CSS border between the notes
-    // canvas and the piano keyboard already provides a clean visual separator.
     this.hitLine.clear();
+    if (!CLAVIER_LOOK) {
+      // Hit line intentionally left invisible - the CSS border between the notes
+      // canvas and the piano keyboard already provides a clean visual separator.
+      return;
+    }
+    // Luminous amber line just above the keys, with a soft glow.
+    const y = this.opts.height - 3;
+    const w = this.opts.width;
+    for (const [h, a] of [
+      [16, 0.05],
+      [10, 0.09],
+      [6, 0.18],
+      [3, 0.45],
+    ] as Array<[number, number]>) {
+      this.hitLine.rect(0, y - h / 2, w, h);
+      this.hitLine.fill({ color: 0xffa040, alpha: a });
+    }
+    this.hitLine.rect(0, y - 0.75, w, 1.5);
+    this.hitLine.fill({ color: 0xffe2b0, alpha: 0.95 });
+  }
+
+  /** Black sky with faint stars and a crescent moon in the upper right (behind the notes). */
+  private drawSky() {
+    const g = this.skyLayer;
+    const { width, height } = this.opts;
+    g.clear();
+    g.rect(0, 0, width, height);
+    g.fill({ color: 0x000000 });
+    let seed = 12345;
+    const rnd = () => {
+      seed = (seed * 1103515245 + 12345) & 0x7fffffff;
+      return seed / 0x7fffffff;
+    };
+    for (let i = 0; i < 70; i++) {
+      const x = rnd() * width;
+      const y = rnd() * height * 0.9;
+      g.circle(x, y, 0.5 + rnd() * 0.8);
+      g.fill({ color: 0xfff4dc, alpha: 0.12 + rnd() * 0.28 });
+    }
+    // Crescent: a dim disc partly covered by a black disc offset to the left.
+    const R = Math.max(26, Math.min(60, width * 0.045));
+    const cx = width - R * 1.6;
+    const cy = R * 1.7 + 64; // below the song buttons in the upper right
+    g.circle(cx, cy, R * 1.35);
+    g.fill({ color: 0xd8b878, alpha: 0.05 });
+    g.circle(cx, cy, R);
+    g.fill({ color: 0xb99a62, alpha: 0.42 });
+    g.circle(cx - R * 0.42, cy - R * 0.12, R * 0.9);
+    g.fill({ color: 0x000000 });
   }
 
   private buildGrid(): PIXI.Graphics {
@@ -649,6 +746,25 @@ export class FallingNotesRenderer {
         decay: 0.024 + Math.random() * 0.018,
         gravity: 0.07,
         color,
+      });
+    }
+  }
+
+  /** Clavier look: sparks flying up and sideways from the key when a note lands. */
+  private spawnSparks(cx: number, cy: number, noteW: number, color: number) {
+    const count = 22 + Math.floor(Math.random() * 8);
+    for (let i = 0; i < count; i++) {
+      const up = Math.random() < 0.7;
+      this.particles.push({
+        x: cx + (Math.random() - 0.5) * noteW * 0.9,
+        y: cy - Math.random() * 3,
+        vx: (Math.random() - 0.5) * (up ? 2.2 : 5.0),
+        vy: up ? -(2.2 + Math.random() * 4.6) : -(0.4 + Math.random() * 1.6),
+        size: 1.4 + Math.random() * 2.2,
+        life: 1.0,
+        decay: 0.016 + Math.random() * 0.016,
+        gravity: 0.06,
+        color: Math.random() < 0.35 ? 0xffe6b8 : mixColor(color, 0xffffff, 0.35),
       });
     }
   }
@@ -791,6 +907,7 @@ export class FallingNotesRenderer {
           const bw = isWhite(bar.note.midi) ? this.whiteW : this.blackW;
           const cx = bar.container.x + bw * 0.5;
           if (impactStyle === "bloom") this.triggerFlash(cx, hitY - 4, bw * 0.8, bar.baseColor);
+          if (CLAVIER_LOOK) this.spawnSparks(cx, hitY - 2, bw, bar.baseColor);
           else if (impactStyle === "side") this.spawnBurst(cx, hitY - 3, bw, bar.baseColor);
           // "trail" is handled continuously below
         }

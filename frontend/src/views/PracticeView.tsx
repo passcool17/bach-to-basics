@@ -17,6 +17,8 @@ import { FILE_ACCEPT, fileKind, unsupportedFileMessage } from "../utils/fileKind
 import { transposeKeyName } from "../utils/sheetTranspose";
 import { keyboardHeightFor } from "../utils/keyboardSize";
 import { LibraryView } from "../components/Library/LibraryView";
+import { BuiltinSongButtons } from "../songs/SongPicker";
+import { SongSwitcher } from "../songs/SongPicker";
 import { ImportFileButton } from "../components/ImportFileButton/ImportFileButton";
 import { StatsView } from "../components/Stats/StatsView";
 import { usePracticeTracker } from "../hooks/usePracticeTracker";
@@ -544,6 +546,7 @@ export function PracticeView() {
 
         {/* ── Empty state overlay (above the keyboard) ───────────────────── */}
         {!doc && !isLoadingDocument && <EmptyState onImport={loadFile} />}
+        <SongSwitcher />
       </main>
 
       {/* ── Library and Stats (full screen under the header) ──────────────── */}
@@ -593,7 +596,7 @@ const FORMAT_CHIPS: [string, string][] = [
 ];
 
 /** The demo piece bundled with the app (public domain; see NOTICE) */
-const DEMO_URL = "/demo.musicxml";
+const DEMO_URL = import.meta.env.BASE_URL + "demo.musicxml";
 const DEMO_NAME = "Minuet in G major, BWV Anh. 114.musicxml";
 
 /** Open the bundled demo piece through the normal import */
@@ -654,6 +657,8 @@ function EmptyState({ onImport }: { onImport: (file: File) => void }) {
         pointerEvents: "none",
       }}
     >
+      <BuiltinSongButtons />
+
       {/* Illustration */}
       <div
         style={{
@@ -674,7 +679,7 @@ function EmptyState({ onImport }: { onImport: (file: File) => void }) {
 
       <div style={{ maxWidth: 300 }}>
         <div style={{ fontSize: 18, fontWeight: 700, color: "var(--color-text)", marginBottom: 8 }}>
-          {recent.length > 0 ? "Pick up where you left off" : "Open a piece to practise"}
+          {recent.length > 0 ? "Pick up where you left off" : "Choose a song"}
         </div>
         <div style={{ fontSize: 13, color: "var(--color-text-muted)", lineHeight: 1.6 }}>
           {recent.length > 0
@@ -826,8 +831,8 @@ function EmptyState({ onImport }: { onImport: (file: File) => void }) {
 // Mirrors the grid drawn by FallingNotesRenderer so the piano-only view has the
 // same dark background + black-key lanes + octave separator lines.
 
-const MIDI_MIN_BG = 21; // A0
-const MIDI_MAX_BG = 108; // C8
+const MIDI_MIN_BG = 36; // C2 (PSS-A50, 37 keys)
+const MIDI_MAX_BG = 72; // C5
 
 /** Precompute whiteKeyIndex (cumulative white-key counter per MIDI note). */
 function buildWhiteKeyIndex() {

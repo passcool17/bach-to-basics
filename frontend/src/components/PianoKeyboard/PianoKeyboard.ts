@@ -9,8 +9,9 @@ import type { FingerCue } from "../../utils/fingerCues";
 import { pitchColorNum, type PitchPalette } from "../../utils/pitchColors";
 
 // ── Layout constants ──────────────────────────────────────────────────────────
-const MIDI_MIN = 21; // A0
-const MIDI_MAX = 108; // C8
+// Yamaha PSS-A50: 37 keys, C2 to C5 by default (owner's manual, keyboard diagram p.12)
+const MIDI_MIN = 36; // C2
+const MIDI_MAX = 72; // C5
 
 function isWhite(midi: number) {
   return !isBlackKey(midi);

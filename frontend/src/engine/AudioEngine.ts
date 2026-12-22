@@ -23,6 +23,13 @@ export const INSTRUMENT_LABELS: Record<InstrumentId, string> = {
 
 // Minimal common interface shared by all smplr players. Exported so the
 // MP3 export pipeline can type the offline-rendering player the same way.
+/**
+ * Pascal's Yamaha PSS-A50 is tuned to A4 = 432 Hz. The sampled instruments are
+ * recorded at A4 = 440 Hz, so every synthesized note is lowered by
+ * 1200*log2(432/440) = -31.77 cents to match the keyboard.
+ */
+export const TUNING_CENTS_432 = 1200 * Math.log2(432 / 440);
+
 export type Player = {
   /** Resolves once the samples are loaded and the instrument can play */
   ready: Promise<void>;
@@ -34,6 +41,7 @@ export type Player = {
     stopId?: number | string;
     time?: number;
     duration?: number;
+    detune?: number;
   }): unknown;
   stop(opts?: { stopId?: number | string }): void;
 };
@@ -170,7 +178,12 @@ export class AudioEngine {
     // stopId = the note's own id (not its pitch) so releasing this note can't
     // cut off another, overlapping note of the same pitch (e.g. both hands on
     // one key, or legato repeats in audio transcriptions).
-    this.player.start({ note: note.midi, velocity: note.velocity, stopId: note.id });
+    this.player.start({
+      note: note.midi,
+      velocity: note.velocity,
+      stopId: note.id,
+      detune: TUNING_CENTS_432,
+    });
   }
 
   /** Release one scheduled note started by playNote(). */
@@ -184,7 +197,7 @@ export class AudioEngine {
     if (!this.player || !this._loaded) return;
     // Resume in case the AudioContext was created before a user gesture.
     this.ctx?.resume();
-    this.player.start({ note: midi, velocity, stopId: midi });
+    this.player.start({ note: midi, velocity, stopId: midi, detune: TUNING_CENTS_432 });
   }
 
   stopNote(midi: number) {
