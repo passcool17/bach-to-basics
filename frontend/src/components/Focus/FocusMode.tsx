@@ -10,16 +10,17 @@ export function FocusControls({ onExit }: { onExit: () => void }) {
   const play = useAppStore((s) => s.play);
   const pause = useAppStore((s) => s.pause);
   const playing = status === "playing" || status === "waiting";
+  const restart = useAppStore((s) => s.stop);
   return (
     <div
       role="toolbar"
-      aria-label="Focus mode"
+      aria-label="Full screen mode"
       data-testid="focus-controls"
       className="focus-controls"
       style={{
         position: "fixed",
-        top: 10,
-        right: 10,
+        top: 8,
+        left: 8,
         zIndex: 60,
         display: "flex",
         gap: 4,
@@ -37,7 +38,12 @@ export function FocusControls({ onExit }: { onExit: () => void }) {
       >
         {playing ? <PauseIcon /> : <PlayIcon />}
       </PillButton>
-      <PillButton label="Leave focus mode (Esc)" onClick={onExit}>
+      <PillButton label="Back to start" onClick={() => restart()}>
+        <svg {...iconProps}>
+          <path d="M6 5v14M19 5L9 12l10 7z" fill="currentColor" />
+        </svg>
+      </PillButton>
+      <PillButton label="Exit full screen (Esc)" onClick={onExit}>
         <ExitFocusIcon />
       </PillButton>
     </div>
@@ -62,8 +68,8 @@ function PillButton({
       title={label}
       className="touch-hit hit-inner"
       style={{
-        width: 32,
-        height: 32,
+        width: 40,
+        height: 40,
         borderRadius: 999,
         display: "flex",
         alignItems: "center",

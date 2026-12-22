@@ -276,11 +276,12 @@ class NoteBar {
     this.label = new PIXI.Text({
       text: "",
       style: {
-        fontSize: 10,
-        fill: 0xffffff,
+        fontSize: 11,
+        fill: 0x0b0f14,
         fontFamily: "Space Grotesk, system-ui, sans-serif",
-        fontWeight: "700",
-        dropShadow: { color: 0x000000, blur: 4, distance: 0, alpha: 0.85 },
+        fontWeight: "800",
+        stroke: { color: 0xffffff, width: 2.5, join: "round" },
+        dropShadow: { color: 0x000000, blur: 3, distance: 0, alpha: 0.6 },
       },
     });
     this.label.anchor.set(0.5, 0.5);
@@ -316,10 +317,10 @@ class NoteBar {
     if (CLAVIER_LOOK) {
       // Soft halo: a few expanding rounded rectangles with low alpha.
       const layers: Array<[number, number]> = [
-        [11, 0.05],
-        [7, 0.08],
-        [4, 0.14],
-        [2, 0.26],
+        [15, 0.05],
+        [10, 0.08],
+        [6, 0.14],
+        [3, 0.28],
       ];
       for (const [pad, alpha] of layers) {
         this.glow.roundRect(-pad, -pad, barWidth + pad * 2, barHeight + pad * 2, r + pad);
@@ -365,7 +366,7 @@ class NoteBar {
     // Scale font to fit the bar: tiny bars (≤ 8 px tall or black-key narrow)
     // use size 6-7 so the text doesn't dwarf the note; normal bars use 10.
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    (this.label.style as any).fontSize = barHeight <= 8 ? 6 : barWidth <= 11 ? 7 : 10;
+    (this.label.style as any).fontSize = barHeight <= 8 ? 7 : barWidth <= 11 ? 8 : 12;
     this.label.text = labelText;
     this.label.x = barWidth / 2;
     this.label.y = barHeight / 2;
@@ -625,10 +626,11 @@ export class FallingNotesRenderer {
     const y = this.opts.height - 3;
     const w = this.opts.width;
     for (const [h, a] of [
-      [16, 0.05],
-      [10, 0.09],
-      [6, 0.18],
-      [3, 0.45],
+      [26, 0.05],
+      [16, 0.09],
+      [10, 0.16],
+      [6, 0.26],
+      [3, 0.5],
     ] as Array<[number, number]>) {
       this.hitLine.rect(0, y - h / 2, w, h);
       this.hitLine.fill({ color: 0xffa040, alpha: a });
@@ -752,7 +754,7 @@ export class FallingNotesRenderer {
 
   /** Clavier look: sparks flying up and sideways from the key when a note lands. */
   private spawnSparks(cx: number, cy: number, noteW: number, color: number) {
-    const count = 22 + Math.floor(Math.random() * 8);
+    const count = 30 + Math.floor(Math.random() * 10);
     for (let i = 0; i < count; i++) {
       const up = Math.random() < 0.7;
       this.particles.push({
@@ -760,7 +762,7 @@ export class FallingNotesRenderer {
         y: cy - Math.random() * 3,
         vx: (Math.random() - 0.5) * (up ? 2.2 : 5.0),
         vy: up ? -(2.2 + Math.random() * 4.6) : -(0.4 + Math.random() * 1.6),
-        size: 2.4 + Math.random() * 3.2, // larger sparks, closer to the Clavier video
+        size: 2.8 + Math.random() * 3.6, // larger sparks, closer to the Clavier video
         life: 1.0,
         decay: 0.014 + Math.random() * 0.014,
         gravity: 0.06,

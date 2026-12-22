@@ -30,6 +30,13 @@ export const INSTRUMENT_LABELS: Record<InstrumentId, string> = {
  */
 export const TUNING_CENTS_432 = 1200 * Math.log2(432 / 440);
 
+/**
+ * Pascal (Dec 22, 2026): the song's backing track should be quieter than the
+ * notes the player plays. Song playback goes through its own piano at this gain;
+ * notes played by the player (MIDI keyboard, on-screen keys) stay at 1.0.
+ */
+export const SONG_TRACK_GAIN = 0.57;
+
 export type Player = {
   /** Resolves once the samples are loaded and the instrument can play */
   ready: Promise<void>;
@@ -62,7 +69,7 @@ export type Player = {
 export async function createPlayer(
   id: InstrumentId,
   ctx: BaseAudioContext,
-  options: { scheduler?: Scheduler } = {}
+  options: { scheduler?: Scheduler; destination?: AudioNode } = {}
 ): Promise<Player> {
   const { SplendidGrandPiano, Soundfont, ElectricPiano, HttpStorage } = await import("smplr");
   // Missing or broken sample files fall back to a neighbouring sample
@@ -94,6 +101,9 @@ export async function createPlayer(
 export class AudioEngine {
   private ctx: AudioContext | null = null;
   private player: Player | null = null;
+  /** Second piano, routed through a quieter gain, for the song's own playback */
+  private songPlayer: Player | null = null;
+  private songGain: GainNode | null = null;
   private _currentId: InstrumentId = "grand";
   private _loaded = false;
   // Dedup: all callers await the same promise so we never create two AudioContexts
@@ -107,6 +117,19 @@ export class AudioEngine {
         if (!this.ctx) this.ctx = new AudioContext();
         this.player = await createPlayer(this._currentId, this.ctx);
         await this.player.ready;
+        try {
+          this.songGain = this.ctx.createGain();
+          this.songGain.gain.value = SONG_TRACK_GAIN;
+          this.songGain.connect(this.ctx.destination);
+          this.songPlayer = await createPlayer(this._currentId, this.ctx, {
+            destination: this.songGain,
+          });
+          await this.songPlayer.ready;
+        } catch (err) {
+          // Fall back to the main piano for the song rather than going silent
+          console.warn("Song track piano unavailable, using the main piano:", err);
+          this.songPlayer = null;
+        }
         this._loaded = true;
       } catch (err) {
         // Reset the cached promise so the next call can retry. Without this,
@@ -137,6 +160,18 @@ export class AudioEngine {
       /* ignore */
     }
     this.player = null;
+    try {
+      this.songPlayer?.stop?.();
+    } catch {
+      /* ignore */
+    }
+    this.songPlayer = null;
+    try {
+      this.songGain?.disconnect();
+    } catch {
+      /* ignore */
+    }
+    this.songGain = null;
     // Pre-load the new instrument if an AudioContext already exists
     if (this.ctx) await this.load();
   }
@@ -183,7 +218,7 @@ export class AudioEngine {
     // stopId = the note's own id (not its pitch) so releasing this note can't
     // cut off another, overlapping note of the same pitch (e.g. both hands on
     // one key, or legato repeats in audio transcriptions).
-    this.player.start({
+    (this.songPlayer ?? this.player).start({
       note: note.midi,
       velocity: note.velocity,
       stopId: note.id,
@@ -194,7 +229,7 @@ export class AudioEngine {
   /** Release one scheduled note started by playNote(). */
   stopScheduledNote(note: NoteEvent) {
     if (!this.player || !this._loaded) return;
-    this.player.stop({ stopId: note.id });
+    (this.songPlayer ?? this.player).stop({ stopId: note.id });
   }
 
   /** Play a single MIDI note by number - for virtual keyboard clicks. */
@@ -213,6 +248,11 @@ export class AudioEngine {
   stopAll() {
     try {
       this.player?.stop?.();
+    } catch {
+      /* ignore */
+    }
+    try {
+      this.songPlayer?.stop?.();
     } catch {
       /* ignore */
     }

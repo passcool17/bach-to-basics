@@ -32,7 +32,7 @@ export default defineConfig({
         theme_color: "#9333ea", // matches the purple accent
         background_color: "#0a0a0a",
         display: "standalone",
-        orientation: "landscape-primary",
+        orientation: "landscape",
         start_url: (process.env.PAGES_BASE || "/"),
         scope: (process.env.PAGES_BASE || "/"),
         icons: [

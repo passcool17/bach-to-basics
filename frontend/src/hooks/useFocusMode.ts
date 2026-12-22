@@ -31,6 +31,17 @@ async function enterFullscreen(): Promise<boolean> {
   }
 }
 
+/** Full screen, then lock landscape where the browser allows it (Android; needs a user gesture). */
+export async function requestLandscapeFullscreen(): Promise<void> {
+  await enterFullscreen();
+  try {
+    const o = screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void> };
+    await o?.lock?.("landscape");
+  } catch {
+    /* not allowed (desktop, iPad Safari): the portrait message still asks to turn the device */
+  }
+}
+
 function exitFullscreen() {
   const d = document as FullscreenDoc;
   if (!fullscreenElement()) return;
@@ -53,10 +64,15 @@ export function useFocusMode(): [boolean, (on: boolean) => void] {
   const setFocus = useCallback((on: boolean) => {
     setFocusState(on);
     if (on) {
-      void enterFullscreen().then((ok) => {
-        ownFullscreen.current = ok;
+      void requestLandscapeFullscreen().then(() => {
+        ownFullscreen.current = !!fullscreenElement();
       });
     } else {
+      try {
+        (screen.orientation as ScreenOrientation & { unlock?: () => void })?.unlock?.();
+      } catch {
+        /* ignore */
+      }
       if (ownFullscreen.current) exitFullscreen();
       ownFullscreen.current = false;
     }

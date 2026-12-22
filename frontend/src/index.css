@@ -576,3 +576,9 @@ input[type="range"]:focus-visible::-moz-range-thumb {
 [data-theme="dark"] .sheet-dark-invert svg {
   filter: invert(1);
 }
+
+/* Full screen mode: the FR/EN button steps aside (it would sit on the keys) */
+.is-fullscreen ~ #piano-hero-lang,
+body:has(.is-fullscreen) #piano-hero-lang {
+  display: none;
+}

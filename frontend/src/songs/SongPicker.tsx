@@ -15,9 +15,10 @@ export function BuiltinSongButtons() {
       data-testid="builtin-songs"
       style={{
         display: "flex",
-        flexWrap: "wrap",
         justifyContent: "center",
         gap: 12,
+        flexWrap: window.innerHeight < 520 ? "nowrap" : "wrap",
+        width: "100%",
         pointerEvents: "all",
       }}
     >
@@ -40,7 +41,9 @@ export function BuiltinSongButtons() {
             flexDirection: "column",
             alignItems: "flex-start",
             gap: 4,
-            minWidth: 230,
+            minWidth: 0,
+            flex: "1 1 230px",
+            maxWidth: 420,
             padding: "14px 18px",
             borderRadius: 14,
             border: "2px solid " + song.rightHand,

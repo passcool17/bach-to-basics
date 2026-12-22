@@ -228,7 +228,7 @@ export function PracticeView() {
 
   return (
     <div
-      className="flex flex-col h-screen"
+      className={"flex flex-col h-screen" + (focus ? " is-fullscreen" : "")}
       onDragOver={(e) => e.preventDefault()}
       onDrop={handleDrop}
     >
@@ -428,19 +428,25 @@ export function PracticeView() {
                 <span aria-hidden="true" style={{ width: 6 }} />
                 <button
                   onClick={() => setFocus(true)}
-                  title="Focus: only the music, full screen (F)"
-                  aria-label="Focus mode: show only the music"
+                  title="Full screen (F)"
+                  aria-label="Full screen mode"
                   data-testid="focus-enter"
-                  className="flex items-center justify-center rounded transition-colors shrink-0 touch-hit hit-icon"
+                  className="flex items-center justify-center gap-1.5 rounded-full transition-colors shrink-0 touch-hit hit-icon"
                   style={{
-                    width: 30,
                     height: 30,
-                    background: "var(--color-surface-2)",
-                    border: "1px solid var(--color-border)",
-                    color: "var(--color-text-muted)",
+                    padding: "0 11px",
+                    background: "#f2d21b",
+                    border: "1px solid #f2d21b",
+                    color: "#111",
+                    fontSize: 12,
+                    fontWeight: 800,
+                    fontFamily: "inherit",
+                    cursor: "pointer",
+                    whiteSpace: "nowrap",
                   }}
                 >
                   <FocusIcon />
+                  <span className="hidden min-[1000px]:inline">Full screen</span>
                 </button>
               </>
             )}
@@ -668,6 +674,10 @@ function EmptyState({ onImport }: { onImport: (file: File) => void }) {
     >
       <BuiltinSongButtons />
 
+      {/* Short landscape screens: only the two song buttons, so nothing is cut off */}
+      {!shortScreen && (
+        <>
+
       {/* Illustration (hidden on short screens so the song buttons fit) */}
       <div
         style={{
@@ -797,7 +807,10 @@ function EmptyState({ onImport }: { onImport: (file: File) => void }) {
       {/* Primary CTA */}
       <ImportFileButton onClick={() => fileInputRef.current?.click()} />
 
-      <span style={{ fontSize: 11, color: "var(--color-text-muted)", marginTop: -10 }}>
+        </>
+      )}
+
+      {!shortScreen && <span style={{ fontSize: 11, color: "var(--color-text-muted)", marginTop: -10 }}>
         or drag &amp; drop anywhere, or{" "}
         <button
           data-testid="try-demo"
@@ -819,7 +832,7 @@ function EmptyState({ onImport }: { onImport: (file: File) => void }) {
         >
           try a demo piece
         </button>
-      </span>
+      </span>}
 
       <input
         ref={fileInputRef}

@@ -21,12 +21,12 @@ const WHITE_COUNT = Array.from({ length: MIDI_MAX - MIDI_MIN + 1 }, (_, i) => MI
 ).length;
 
 // ── Color tokens ──────────────────────────────────────────────────────────────
-const C_WHITE_TOP = 0x7d8894; // Clavier look: grey-blue keys, shadow at key hinge
-const C_WHITE_MID = 0xa3adb8; // Clavier look: grey-blue main key face
-const C_WHITE_BTM = 0x8b96a2; // Clavier look: grey-blue front edge
+const C_WHITE_TOP = 0x5d6874; // Clavier look: deeper grey-blue keys, shadow at key hinge
+const C_WHITE_MID = 0x808b98; // Clavier look: deeper grey-blue main key face
+const C_WHITE_BTM = 0x6a7581; // Clavier look: deeper grey-blue front edge
 
 const C_BORDER = 0x9a9a90;
-const C_LABEL = 0x0f141a; // near-black: readable on the grey-blue keys
+const C_LABEL = 0x0b0f14; // near-black: readable on the grey-blue keys
 
 // Active state colors (hand-aware)
 const C_PLAYBACK = 0x6366f1;
@@ -48,7 +48,7 @@ function lg(stops: Array<[number, number | string]>): PIXI.FillGradient {
 // ── Key color factories (themed) ──────────────────────────────────────────────
 function whiteKeyColors(ivory: boolean): { top: number; mid: number; btm: number } {
   return ivory
-    ? { top: 0x7a848c, mid: 0xa0a8ad, btm: 0x88929a }
+    ? { top: 0x6a6f72, mid: 0x8a8f90, btm: 0x767b7d }
     : { top: C_WHITE_TOP, mid: C_WHITE_MID, btm: C_WHITE_BTM };
 }
 

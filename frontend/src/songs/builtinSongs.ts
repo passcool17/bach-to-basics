@@ -22,10 +22,11 @@ export const BUILTIN_SONGS: BuiltinSong[] = [
     id: "eternia",
     order: 1,
     title: "Eternia",
-    subtitle: "Masters of the Universe theme · easy",
+    subtitle: "Masters of the Universe theme · easy · left hand blue, right hand yellow",
     file: "songs/eternia.mid",
-    leftHand: "#8ee000",
-    rightHand: "#8ee000",
+    // Same hand colours as Auld Lang Syne (Eternia has separate LH and RH tracks)
+    leftHand: "#4fc3dc",
+    rightHand: "#f2d21b",
   },
   {
     id: "auld-lang-syne",

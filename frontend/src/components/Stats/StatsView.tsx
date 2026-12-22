@@ -172,7 +172,7 @@ export function StatsView() {
                           </span>
                           <span style={{ fontSize: 11, color: "var(--color-text-muted)" }}>
                             {song.composer ? `${song.composer} · ` : ""}
-                            Last {relativeDay(`${s.lastDay}T12:00:00`, stats.today)}
+                            {`Last ${relativeDay(`${s.lastDay}T12:00:00`, stats.today)}`}
                           </span>
                         </span>
                         <span
