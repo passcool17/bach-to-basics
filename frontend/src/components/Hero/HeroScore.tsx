@@ -178,7 +178,8 @@ export function HeroFeedback() {
     return () => window.clearTimeout(id);
   }, [jid]);
   const shown = j && j.id !== hiddenId ? j : null;
-  if (!shown) return null;
+  // Demo (listen) mode plays by itself: no "Raté" / "Miss" feedback
+  if (!shown || h.listen) return null;
   const t = txt();
   return (
     <div

@@ -552,6 +552,9 @@ export function SheetMusicView() {
   return (
     <div
       ref={scrollRef}
+      tabIndex={0}
+      role="region"
+      aria-label="Sheet music"
       // The horizontal strip follows the cursor on its own: no scrollbar across
       // the middle of the screen (a finger or trackpad still scrolls it)
       className={horizontalSheet ? "flex-1 no-scrollbar" : "flex-1"}

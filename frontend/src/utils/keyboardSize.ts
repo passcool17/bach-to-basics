@@ -26,3 +26,22 @@ export function keyboardHeightForView(
   }
   return h;
 }
+
+/**
+ * Phone held sideways (landscape, height <= 500 px), home and Notes views:
+ * the keyboard is capped so it ends above the transport bar and the C2-C5
+ * labels stay visible (at 915x412 it was 113 px and slid under the bar).
+ */
+export const SHORT_LANDSCAPE_KEYBOARD = 72;
+export function capShortLandscapeKeyboard(
+  height: number,
+  viewportHeight: number,
+  viewportWidth: number,
+  layoutMode: string,
+  fullscreen: boolean
+): number {
+  if (fullscreen || layoutMode === "sheet") return height;
+  if (viewportHeight <= 500 && viewportWidth > viewportHeight)
+    return Math.min(height, SHORT_LANDSCAPE_KEYBOARD);
+  return height;
+}

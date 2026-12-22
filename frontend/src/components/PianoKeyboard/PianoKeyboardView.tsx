@@ -4,7 +4,7 @@ import { PianoKeyboard } from "./PianoKeyboard";
 import { useAppStore, COLOR_PRESET_VALUES } from "../../store/useAppStore";
 import { syncEngine } from "../../engine/SyncEngine";
 import type { NoteEvent } from "@bach-to-basics/shared";
-import { keyboardHeightForView } from "../../utils/keyboardSize";
+import { capShortLandscapeKeyboard, keyboardHeightForView } from "../../utils/keyboardSize";
 import { computeFingerCues, cueSignature } from "../../utils/fingerCues";
 import { pitchPaletteFor } from "../../utils/pitchColors";
 
@@ -17,14 +17,14 @@ export function PianoKeyboardView() {
   const [pianoReady, setPianoReady] = useState(false);
   const layoutMode = useAppStore((s) => s.settings.layoutMode);
   const kbHeight = (w: number) =>
-    keyboardHeightForView(w, window.innerHeight, useAppStore.getState().settings.layoutMode);
-  const [height, setHeight] = useState(() =>
-    keyboardHeightForView(
-      window.innerWidth,
+    capShortLandscapeKeyboard(
+      keyboardHeightForView(w, window.innerHeight, useAppStore.getState().settings.layoutMode),
       window.innerHeight,
-      useAppStore.getState().settings.layoutMode
-    )
-  );
+      window.innerWidth,
+      useAppStore.getState().settings.layoutMode,
+      !!document.fullscreenElement || !!document.querySelector(".is-fullscreen")
+    );
+  const [height, setHeight] = useState(() => kbHeight(window.innerWidth));
   const { settings } = useAppStore();
   const doc = useAppStore((s) => s.document);
 

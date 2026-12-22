@@ -747,6 +747,7 @@ function EmptyState({ onImport }: { onImport: (file: File) => void }) {
 
           <div style={{ maxWidth: 300 }}>
             <div
+              className="home-caption"
               style={{ fontSize: 18, fontWeight: 700, color: "var(--color-text)", marginBottom: 8 }}
             >
               {recent.length > 0 ? "Pick up where you left off" : "Choose a song"}

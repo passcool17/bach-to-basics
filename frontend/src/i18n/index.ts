@@ -137,6 +137,22 @@ function addLangButton(lang: Lang) {
     b.style.left = r.left + (r.width - b.offsetWidth) / 2 + "px";
     b.style.top = r.top + (r.height - b.offsetHeight) / 2 + "px";
   };
+  // Toggle FR <-> EN: remember the choice and reload with ?lang= so every
+  // label (React state included) is rebuilt in the chosen language.
+  if (!b.dataset.wired) {
+    b.dataset.wired = "1";
+    b.addEventListener("click", () => {
+      const next: Lang = currentLang() === "fr" ? "en" : "fr";
+      try {
+        localStorage.setItem(KEY, next);
+      } catch {
+        /* ignore */
+      }
+      const url = new URL(location.href);
+      url.searchParams.set("lang", next);
+      location.assign(url.toString());
+    });
+  }
   if (!b.isConnected) document.body.appendChild(b);
   place();
   requestAnimationFrame(place);
