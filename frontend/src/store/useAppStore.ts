@@ -118,6 +118,9 @@ export interface AppSettings {
   useFlats: boolean;
   viewportSeconds: number; // FallingNotes lookahead window
   theme: "dark" | "light";
+  /** Show the advanced controls (Library, Stats, import/export, loop, metronome,
+   *  speed, hand mutes, wait mode, test, Piano/All views, theme). Off by default. */
+  advancedControls: boolean;
   activeHands: Set<"left" | "right">;
   volume: number; // 0-1
   /** Level of the song's own playback (backing track), 0-1; played notes stay at full level */
@@ -379,6 +382,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   showGrid: false,
   showMeasureNums: true,
   transposeSemitones: 0,
+  advancedControls: false,
   speedTrainer: { enabled: false, startPct: 60, endPct: 100, stepPct: 5, currentPct: 60 },
   countInBars: 0,
   impactStyle: "bloom" as ImpactStyle,

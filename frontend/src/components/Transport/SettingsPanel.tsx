@@ -853,6 +853,24 @@ export function SettingsPanel({ open, onClose }: { open: boolean; onClose: () =>
 
         {/* Scrollable content */}
         <div className="flex-1 overflow-y-auto" style={{ overflowX: "hidden" }}>
+          {/* ── Interface: advanced controls hidden by default (Piano Hero 37) ── */}
+          <Section title="Interface">
+            <Row
+              label={settingsLang() === "fr" ? "Fonctions avancées" : "Advanced controls"}
+              sublabel={
+                settingsLang() === "fr"
+                  ? "Bibliothèque, stats, import, boucle, métronome, vitesse, mains, attente, test"
+                  : "Library, stats, import, loop, metronome, speed, hands, wait mode, test"
+              }
+            >
+              <Toggle
+                active={settings.advancedControls}
+                onClick={() => updateSettings({ advancedControls: !settings.advancedControls })}
+                aria-label={settingsLang() === "fr" ? "Fonctions avancées" : "Advanced controls"}
+              />
+            </Row>
+          </Section>
+
           {/* ── Appearance ─────────────────────────────────────────────────── */}
           <Section title="Appearance">
             {/* Color theme - swatch grid */}
@@ -2213,3 +2231,11 @@ const MetronomeIcon = () => (
     <circle cx="13" cy="12" r="1.5" />
   </svg>
 );
+
+function settingsLang(): string {
+  try {
+    return window.localStorage.getItem("piano-hero-lang") || document.documentElement.lang || "en";
+  } catch {
+    return document.documentElement.lang || "en";
+  }
+}

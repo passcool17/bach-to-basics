@@ -223,6 +223,12 @@ export function PracticeView() {
   );
 
   const { layoutMode } = settings;
+  // Simple interface: only Notes (falling) and Partition (sheet) are offered
+  useEffect(() => {
+    if (!settings.advancedControls && (layoutMode === "piano" || layoutMode === "all"))
+      updateSettings({ layoutMode: "falling" });
+    if (!settings.advancedControls && appMode !== "practice") setAppMode("practice");
+  }, [settings.advancedControls, layoutMode, appMode, updateSettings, setAppMode]);
   const setLayout = (mode: LayoutMode) => {
     updateSettings({ layoutMode: mode });
     setAppMode("practice");
@@ -307,54 +313,58 @@ export function PracticeView() {
           </span>
         </a>
 
-        {/* App modes: what the screen is for. Today Practice (the default) and Library; a
+        {settings.advancedControls && (
+          <>
+            {/* App modes: what the screen is for. Today Practice (the default) and Library; a
             score editor (Edit) and Exercises will join this switcher, and each
             mode brings its own controls in the centre of the header and its own
             toolbar at the bottom. Styled apart from the view tabs (selected =
             raised, not purple) so the two levels don't read as one. */}
-        <div
-          role="tablist"
-          aria-label="Mode"
-          className="flex items-center shrink-0"
-          style={{
-            padding: 3,
-            background: "var(--color-surface-2)",
-            borderRadius: 999,
-            border: "1px solid var(--color-border)",
-          }}
-        >
-          {APP_MODES.map(({ mode, label, title, Icon }) => {
-            const active = mode === appMode;
-            return (
-              <button
-                key={mode}
-                role="tab"
-                aria-selected={active}
-                data-testid={`mode-${mode}`}
-                aria-label={label}
-                onClick={() => setAppMode(mode)}
-                title={title}
-                className="flex items-center gap-1.5 transition-all font-semibold touch-hit hit-mode"
-                style={{
-                  padding: "4px 11px",
-                  fontSize: 12,
-                  borderRadius: 999,
-                  border: "none",
-                  background: active ? "var(--color-segment-raised)" : "transparent",
-                  color: active ? "var(--color-text)" : "var(--color-text-muted)",
-                  boxShadow: active ? "0 1px 4px rgba(0,0,0,0.14)" : "none",
-                  cursor: "pointer",
-                  fontFamily: "inherit",
-                }}
-              >
-                <Icon />
-                {/* Icons only below 900 px (iPad in portrait): the view tabs and,
+            <div
+              role="tablist"
+              aria-label="Mode"
+              className="flex items-center shrink-0"
+              style={{
+                padding: 3,
+                background: "var(--color-surface-2)",
+                borderRadius: 999,
+                border: "1px solid var(--color-border)",
+              }}
+            >
+              {APP_MODES.map(({ mode, label, title, Icon }) => {
+                const active = mode === appMode;
+                return (
+                  <button
+                    key={mode}
+                    role="tab"
+                    aria-selected={active}
+                    data-testid={`mode-${mode}`}
+                    aria-label={label}
+                    onClick={() => setAppMode(mode)}
+                    title={title}
+                    className="flex items-center gap-1.5 transition-all font-semibold touch-hit hit-mode"
+                    style={{
+                      padding: "4px 11px",
+                      fontSize: 12,
+                      borderRadius: 999,
+                      border: "none",
+                      background: active ? "var(--color-segment-raised)" : "transparent",
+                      color: active ? "var(--color-text)" : "var(--color-text-muted)",
+                      boxShadow: active ? "0 1px 4px rgba(0,0,0,0.14)" : "none",
+                      cursor: "pointer",
+                      fontFamily: "inherit",
+                    }}
+                  >
+                    <Icon />
+                    {/* Icons only below 900 px (iPad in portrait): the view tabs and,
                     while playing, the live score need the room */}
-                <span className="hidden min-[700px]:inline">{label}</span>
-              </button>
-            );
-          })}
-        </div>
+                    <span className="hidden min-[700px]:inline">{label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </>
+        )}
 
         {/* The centre holds the current mode's controls: in Practice, the view
             tabs. From 1024 px (iPad in landscape, laptops) exactly centred in the
@@ -377,7 +387,10 @@ export function PracticeView() {
                 border: "1px solid var(--color-border)",
               }}
             >
-              {(["piano", "falling", "sheet", "all"] as LayoutMode[]).map((mode) => (
+              {(settings.advancedControls
+                ? (["piano", "falling", "sheet", "all"] as LayoutMode[])
+                : (["falling", "sheet"] as LayoutMode[])
+              ).map((mode) => (
                 <button
                   key={mode}
                   role="radio"
@@ -483,21 +496,27 @@ export function PracticeView() {
           />
           <ScorePill />
           <DevicePanel />
-          <button
-            onClick={() => updateSettings({ theme: settings.theme === "dark" ? "light" : "dark" })}
-            title={settings.theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
-            aria-label={settings.theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
-            className="flex items-center justify-center rounded transition-colors shrink-0 touch-hit hit-icon"
-            style={{
-              width: 30,
-              height: 30,
-              background: "var(--color-surface-2)",
-              border: "1px solid var(--color-border)",
-              color: "var(--color-text-muted)",
-            }}
-          >
-            {settings.theme === "dark" ? <SunIcon /> : <MoonIcon />}
-          </button>
+          {settings.advancedControls && (
+            <button
+              onClick={() =>
+                updateSettings({ theme: settings.theme === "dark" ? "light" : "dark" })
+              }
+              title={settings.theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+              aria-label={
+                settings.theme === "dark" ? "Switch to light mode" : "Switch to dark mode"
+              }
+              className="flex items-center justify-center rounded transition-colors shrink-0 touch-hit hit-icon"
+              style={{
+                width: 30,
+                height: 30,
+                background: "var(--color-surface-2)",
+                border: "1px solid var(--color-border)",
+                color: "var(--color-text-muted)",
+              }}
+            >
+              {settings.theme === "dark" ? <SunIcon /> : <MoonIcon />}
+            </button>
+          )}
           <button
             onClick={() => setSettingsOpen(true)}
             title="Settings"
@@ -1079,7 +1098,11 @@ function StatusBar() {
           )}
         </>
       ) : (
-        <span>Drop a file anywhere, or use Import</span>
+        <span>
+          {useAppStore.getState().settings.advancedControls
+            ? "Drop a file anywhere, or use Import"
+            : ""}
+        </span>
       )}
       <div className="flex-1 min-w-0" />
       {doc && (

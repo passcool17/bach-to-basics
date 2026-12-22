@@ -47,7 +47,17 @@ const STRIP_SCALE_MIN = 0.4;
 const STRIP_SCALE_MAX = 1.4;
 const PAGE_SCALE_WITH_LABELS = 1.2;
 function pageScale(s: { sheetNoteLabelMode: string }): number {
-  return s.sheetNoteLabelMode !== "none" ? PAGE_SCALE_WITH_LABELS : PAGE_SCALE;
+  const base = s.sheetNoteLabelMode !== "none" ? PAGE_SCALE_WITH_LABELS : PAGE_SCALE;
+  // Landscape phones and tablets: smaller page so a full grand-staff system
+  // (treble + bass) ends above the keyboard instead of being cut by it.
+  if (
+    typeof window !== "undefined" &&
+    window.innerWidth > window.innerHeight &&
+    window.innerHeight <= 860
+  ) {
+    return Math.min(base, window.innerHeight <= 500 ? 0.55 : 0.62);
+  }
+  return base;
 }
 
 function sanitizeMusicXml(xml: string): string {

@@ -296,245 +296,255 @@ export function TransportControls() {
           margin: "-4px 0 -8px",
         }}
       >
-        {/* ── Zone 1: File import - accent-styled to stand out ── */}
-        <label
-          className="touch-hit"
-          title="Open MIDI, MusicXML, ABC, PDF or photo of sheet music (PNG/JPG), or an audio recording (MP3/WAV/etc.). You can also paste ABC or MusicXML text."
-          aria-label="Import MIDI, MusicXML, PDF, image, or audio file"
-          style={{
-            display: "inline-flex",
-            alignItems: "center",
-            gap: 5,
-            height: 32,
-            padding: "0 12px",
-            borderRadius: 7,
-            cursor: "pointer",
-            fontSize: 12,
-            fontWeight: 600,
-            fontFamily: "inherit",
-            flexShrink: 0,
-            background: "color-mix(in srgb, var(--color-accent) 14%, transparent)",
-            border: "1px solid color-mix(in srgb, var(--color-accent) 35%, transparent)",
-            color: "var(--color-accent-text)",
-            transition: "background 0.12s",
-          }}
-          onMouseEnter={(e) =>
-            ((e.currentTarget as HTMLElement).style.background =
-              "color-mix(in srgb, var(--color-accent) 24%, transparent)")
-          }
-          onMouseLeave={(e) =>
-            ((e.currentTarget as HTMLElement).style.background =
-              "color-mix(in srgb, var(--color-accent) 14%, transparent)")
-          }
-        >
-          {isLoadingDocument ? <SpinnerIcon /> : <UploadIcon />}
-          {isLoadingDocument && loadingMessage ? (
-            <span style={{ fontSize: 11, color: "var(--color-text-muted)" }}>{loadingMessage}</span>
-          ) : (
-            <span className="bar-label">Import</span>
-          )}
-          <input
-            type="file"
-            accept={FILE_ACCEPT}
-            className="hidden"
-            onChange={(e) => {
-              const f = e.target.files?.[0];
-              if (f) openFile(f);
-              e.target.value = "";
-            }}
-          />
-        </label>
-
-        {/* ── Zone 1b: Export dropdown - visually paired with Import (same accent style) ── */}
-        <div ref={exportContainerRef} style={{ position: "relative", flexShrink: 0 }}>
-          <button
-            onClick={toggleExport}
-            title={
-              doc ? "Save the current score in another format" : "Load a file to enable export"
-            }
-            aria-label="Export current score"
-            className="touch-hit"
-            aria-haspopup="menu"
-            aria-expanded={exportOpen}
-            disabled={!doc}
-            style={{
-              display: "inline-flex",
-              alignItems: "center",
-              justifyContent: "center",
-              height: 32,
-              width: 32,
-              padding: 0,
-              borderRadius: 7,
-              cursor: doc ? "pointer" : "not-allowed",
-              flexShrink: 0,
-              background: doc
-                ? "color-mix(in srgb, var(--color-accent) 14%, transparent)"
-                : "var(--color-surface-2)",
-              border: doc
-                ? "1px solid color-mix(in srgb, var(--color-accent) 35%, transparent)"
-                : "1px solid var(--color-border)",
-              color: doc ? "var(--color-accent-text)" : "var(--color-text-muted)",
-              opacity: doc ? 1 : 0.55,
-              transition: "background 0.12s",
-              fontFamily: "inherit",
-            }}
-            onMouseEnter={(e) => {
-              if (doc)
-                (e.currentTarget as HTMLElement).style.background =
-                  "color-mix(in srgb, var(--color-accent) 24%, transparent)";
-            }}
-            onMouseLeave={(e) => {
-              if (doc)
-                (e.currentTarget as HTMLElement).style.background =
-                  "color-mix(in srgb, var(--color-accent) 14%, transparent)";
-            }}
-          >
-            {isExportingPdf || isExportingMp3 || isExportingWav || isExportingMusicXml ? (
-              <SpinnerIcon />
-            ) : (
-              <DownloadIcon />
-            )}
-          </button>
-          {exportOpen && exportRect && (
-            <div
-              role="menu"
+        {settings.advancedControls && (
+          <>
+            {/* ── Zone 1: File import - accent-styled to stand out ── */}
+            <label
+              className="touch-hit"
+              title="Open MIDI, MusicXML, ABC, PDF or photo of sheet music (PNG/JPG), or an audio recording (MP3/WAV/etc.). You can also paste ABC or MusicXML text."
+              aria-label="Import MIDI, MusicXML, PDF, image, or audio file"
               style={{
-                position: "fixed",
-                bottom: exportRect.bottom,
-                left: exportRect.left,
-                zIndex: 1100,
-                minWidth: 180,
-                padding: 6,
-                background: "var(--color-surface)",
-                border: "1px solid var(--color-border)",
-                borderRadius: 8,
-                boxShadow: "0 8px 24px rgba(0,0,0,0.18)",
-                display: "flex",
-                flexDirection: "column",
-                gap: 2,
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 5,
+                height: 32,
+                padding: "0 12px",
+                borderRadius: 7,
+                cursor: "pointer",
+                fontSize: 12,
+                fontWeight: 600,
+                fontFamily: "inherit",
+                flexShrink: 0,
+                background: "color-mix(in srgb, var(--color-accent) 14%, transparent)",
+                border: "1px solid color-mix(in srgb, var(--color-accent) 35%, transparent)",
+                color: "var(--color-accent-text)",
+                transition: "background 0.12s",
               }}
+              onMouseEnter={(e) =>
+                ((e.currentTarget as HTMLElement).style.background =
+                  "color-mix(in srgb, var(--color-accent) 24%, transparent)")
+              }
+              onMouseLeave={(e) =>
+                ((e.currentTarget as HTMLElement).style.background =
+                  "color-mix(in srgb, var(--color-accent) 14%, transparent)")
+              }
             >
-              {settings.transposeSemitones !== 0 && (
+              {isLoadingDocument ? <SpinnerIcon /> : <UploadIcon />}
+              {isLoadingDocument && loadingMessage ? (
+                <span style={{ fontSize: 11, color: "var(--color-text-muted)" }}>
+                  {loadingMessage}
+                </span>
+              ) : (
+                <span className="bar-label">Import</span>
+              )}
+              <input
+                type="file"
+                accept={FILE_ACCEPT}
+                className="hidden"
+                onChange={(e) => {
+                  const f = e.target.files?.[0];
+                  if (f) openFile(f);
+                  e.target.value = "";
+                }}
+              />
+            </label>
+
+            {/* ── Zone 1b: Export dropdown - visually paired with Import (same accent style) ── */}
+            <div ref={exportContainerRef} style={{ position: "relative", flexShrink: 0 }}>
+              <button
+                onClick={toggleExport}
+                title={
+                  doc ? "Save the current score in another format" : "Load a file to enable export"
+                }
+                aria-label="Export current score"
+                className="touch-hit"
+                aria-haspopup="menu"
+                aria-expanded={exportOpen}
+                disabled={!doc}
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  height: 32,
+                  width: 32,
+                  padding: 0,
+                  borderRadius: 7,
+                  cursor: doc ? "pointer" : "not-allowed",
+                  flexShrink: 0,
+                  background: doc
+                    ? "color-mix(in srgb, var(--color-accent) 14%, transparent)"
+                    : "var(--color-surface-2)",
+                  border: doc
+                    ? "1px solid color-mix(in srgb, var(--color-accent) 35%, transparent)"
+                    : "1px solid var(--color-border)",
+                  color: doc ? "var(--color-accent-text)" : "var(--color-text-muted)",
+                  opacity: doc ? 1 : 0.55,
+                  transition: "background 0.12s",
+                  fontFamily: "inherit",
+                }}
+                onMouseEnter={(e) => {
+                  if (doc)
+                    (e.currentTarget as HTMLElement).style.background =
+                      "color-mix(in srgb, var(--color-accent) 24%, transparent)";
+                }}
+                onMouseLeave={(e) => {
+                  if (doc)
+                    (e.currentTarget as HTMLElement).style.background =
+                      "color-mix(in srgb, var(--color-accent) 14%, transparent)";
+                }}
+              >
+                {isExportingPdf || isExportingMp3 || isExportingWav || isExportingMusicXml ? (
+                  <SpinnerIcon />
+                ) : (
+                  <DownloadIcon />
+                )}
+              </button>
+              {exportOpen && exportRect && (
                 <div
-                  data-testid="export-transposed"
+                  role="menu"
                   style={{
-                    padding: "4px 10px 6px",
-                    fontSize: 11,
-                    color: "var(--color-text-muted)",
-                    borderBottom: "1px solid var(--color-border)",
-                    marginBottom: 2,
+                    position: "fixed",
+                    bottom: exportRect.bottom,
+                    left: exportRect.left,
+                    zIndex: 1100,
+                    minWidth: 180,
+                    padding: 6,
+                    background: "var(--color-surface)",
+                    border: "1px solid var(--color-border)",
+                    borderRadius: 8,
+                    boxShadow: "0 8px 24px rgba(0,0,0,0.18)",
+                    display: "flex",
+                    flexDirection: "column",
+                    gap: 2,
                   }}
                 >
-                  {transposedLabel(
-                    doc?.keySignature,
-                    settings.transposeSemitones,
-                    settings.useFlats
+                  {settings.transposeSemitones !== 0 && (
+                    <div
+                      data-testid="export-transposed"
+                      style={{
+                        padding: "4px 10px 6px",
+                        fontSize: 11,
+                        color: "var(--color-text-muted)",
+                        borderBottom: "1px solid var(--color-border)",
+                        marginBottom: 2,
+                      }}
+                    >
+                      {transposedLabel(
+                        doc?.keySignature,
+                        settings.transposeSemitones,
+                        settings.useFlats
+                      )}
+                    </div>
                   )}
+                  <ExportMenuItem
+                    label="MIDI"
+                    sublabel=".midi"
+                    enabled={!!doc?.midiBuffer}
+                    onClick={() => {
+                      exportMidi();
+                      setExportOpen(false);
+                    }}
+                    disabledReason="No MIDI data in this document"
+                  />
+                  <ExportMenuItem
+                    label="MusicXML"
+                    sublabel={isExportingMusicXml ? "converting..." : ".musicxml"}
+                    enabled={!!doc?.musicXml && !isExportingMusicXml}
+                    onClick={() => {
+                      void exportMusicXml();
+                      setExportOpen(false);
+                    }}
+                    disabledReason={
+                      !doc?.musicXml
+                        ? "No MusicXML data in this document"
+                        : "Already converting the MusicXML"
+                    }
+                  />
+                  <ExportMenuItem
+                    label="PDF sheet music"
+                    sublabel={isExportingPdf ? "rendering..." : ".pdf"}
+                    enabled={!!doc?.musicXml && !isExportingPdf}
+                    onClick={() => {
+                      void exportPdf();
+                      setExportOpen(false);
+                    }}
+                    disabledReason={
+                      !doc?.musicXml
+                        ? "No MusicXML data in this document"
+                        : "Already rendering a PDF"
+                    }
+                  />
+                  <ExportMenuItem
+                    label="Print"
+                    sublabel="with annotations"
+                    title="Print the sheet music as it is on screen, with your annotations (or save it as a PDF from the print dialog)"
+                    enabled={!!(doc?.musicXml || doc?.mxlBuffer)}
+                    onClick={() => {
+                      setExportOpen(false);
+                      void printScore();
+                    }}
+                    disabledReason="No sheet music in this document"
+                  />
+                  <ExportMenuItem
+                    label="MP3 audio"
+                    sublabel={
+                      isExportingMp3
+                        ? "rendering..."
+                        : `.mp3 · ${INSTRUMENT_LABELS[settings.instrument] ?? INSTRUMENT_LABELS.grand}`
+                    }
+                    enabled={!!doc?.notes?.length && !isExportingMp3}
+                    onClick={() => {
+                      void exportMp3();
+                      setExportOpen(false);
+                    }}
+                    disabledReason={
+                      !doc?.notes?.length ? "No notes to render" : "Already rendering an MP3"
+                    }
+                  />
+                  <ExportMenuItem
+                    label="WAV audio"
+                    sublabel={
+                      isExportingWav
+                        ? "rendering..."
+                        : `.wav · ${INSTRUMENT_LABELS[settings.instrument] ?? INSTRUMENT_LABELS.grand}`
+                    }
+                    enabled={!!doc?.notes?.length && !isExportingWav}
+                    onClick={() => {
+                      void exportWav();
+                      setExportOpen(false);
+                    }}
+                    disabledReason={
+                      !doc?.notes?.length ? "No notes to render" : "Already rendering a WAV"
+                    }
+                  />
                 </div>
               )}
-              <ExportMenuItem
-                label="MIDI"
-                sublabel=".midi"
-                enabled={!!doc?.midiBuffer}
-                onClick={() => {
-                  exportMidi();
-                  setExportOpen(false);
-                }}
-                disabledReason="No MIDI data in this document"
-              />
-              <ExportMenuItem
-                label="MusicXML"
-                sublabel={isExportingMusicXml ? "converting..." : ".musicxml"}
-                enabled={!!doc?.musicXml && !isExportingMusicXml}
-                onClick={() => {
-                  void exportMusicXml();
-                  setExportOpen(false);
-                }}
-                disabledReason={
-                  !doc?.musicXml
-                    ? "No MusicXML data in this document"
-                    : "Already converting the MusicXML"
-                }
-              />
-              <ExportMenuItem
-                label="PDF sheet music"
-                sublabel={isExportingPdf ? "rendering..." : ".pdf"}
-                enabled={!!doc?.musicXml && !isExportingPdf}
-                onClick={() => {
-                  void exportPdf();
-                  setExportOpen(false);
-                }}
-                disabledReason={
-                  !doc?.musicXml ? "No MusicXML data in this document" : "Already rendering a PDF"
-                }
-              />
-              <ExportMenuItem
-                label="Print"
-                sublabel="with annotations"
-                title="Print the sheet music as it is on screen, with your annotations (or save it as a PDF from the print dialog)"
-                enabled={!!(doc?.musicXml || doc?.mxlBuffer)}
-                onClick={() => {
-                  setExportOpen(false);
-                  void printScore();
-                }}
-                disabledReason="No sheet music in this document"
-              />
-              <ExportMenuItem
-                label="MP3 audio"
-                sublabel={
-                  isExportingMp3
-                    ? "rendering..."
-                    : `.mp3 · ${INSTRUMENT_LABELS[settings.instrument] ?? INSTRUMENT_LABELS.grand}`
-                }
-                enabled={!!doc?.notes?.length && !isExportingMp3}
-                onClick={() => {
-                  void exportMp3();
-                  setExportOpen(false);
-                }}
-                disabledReason={
-                  !doc?.notes?.length ? "No notes to render" : "Already rendering an MP3"
-                }
-              />
-              <ExportMenuItem
-                label="WAV audio"
-                sublabel={
-                  isExportingWav
-                    ? "rendering..."
-                    : `.wav · ${INSTRUMENT_LABELS[settings.instrument] ?? INSTRUMENT_LABELS.grand}`
-                }
-                enabled={!!doc?.notes?.length && !isExportingWav}
-                onClick={() => {
-                  void exportWav();
-                  setExportOpen(false);
-                }}
-                disabledReason={
-                  !doc?.notes?.length ? "No notes to render" : "Already rendering a WAV"
-                }
-              />
             </div>
-          )}
-        </div>
 
-        <Divider />
+            <Divider />
+          </>
+        )}
 
         {/* ── Zone 2: Playback controls ───────────────────────── */}
         <div className="flex items-center shrink-0" style={{ gap: 4 }}>
           <Btn
             onClick={stop}
-            title="Stop and return to start"
-            aria-label="Stop"
+            title="Restart from the beginning"
+            aria-label="Restart"
             disabled={isStopped}
           >
             <StopIcon />
           </Btn>
-          <Btn
-            onClick={() => syncEngine.skipBy(-10)}
-            title="Skip back 10 seconds"
-            aria-label="Skip back 10 seconds"
-            disabled={!doc}
-          >
-            <SkipBackIcon />
-          </Btn>
+          {settings.advancedControls && (
+            <Btn
+              onClick={() => syncEngine.skipBy(-10)}
+              title="Skip back 10 seconds"
+              aria-label="Skip back 10 seconds"
+              disabled={!doc}
+            >
+              <SkipBackIcon />
+            </Btn>
+          )}
           <Btn
             primary
             onClick={isPlaying ? pause : () => play()}
@@ -544,62 +554,68 @@ export function TransportControls() {
           >
             {isPlaying ? <PauseIcon /> : <PlayIcon />}
           </Btn>
-          <Btn
-            onClick={() => syncEngine.skipBy(10)}
-            title="Skip forward 10 seconds"
-            aria-label="Skip forward 10 seconds"
-            disabled={!doc}
-          >
-            <SkipFwdIcon />
-          </Btn>
+          {settings.advancedControls && (
+            <Btn
+              onClick={() => syncEngine.skipBy(10)}
+              title="Skip forward 10 seconds"
+              aria-label="Skip forward 10 seconds"
+              disabled={!doc}
+            >
+              <SkipFwdIcon />
+            </Btn>
+          )}
         </div>
 
-        <Divider />
+        {settings.advancedControls && (
+          <>
+            <Divider />
 
-        {/* ── Zone 4: Hands ───────────────────────────────────── */}
-        <div className="flex items-center shrink-0" style={{ gap: 5 }}>
-          {(["left", "right"] as const).map((h) => {
-            const active = settings.activeHands.has(h);
-            const isLeft = h === "left";
-            return (
-              <button
-                key={h}
-                onClick={() => toggleHand(h)}
-                title={`${active ? "Mute" : "Unmute"} ${h} hand`}
-                aria-label={`${active ? "Mute" : "Unmute"} ${h} hand`}
-                aria-pressed={active}
-                className="text-xs font-bold transition-all touch-hit"
-                style={{
-                  width: 32,
-                  height: 32,
-                  borderRadius: 7,
-                  cursor: "pointer",
-                  fontFamily: "inherit",
-                  ...(active
-                    ? {
-                        background: isLeft
-                          ? "var(--color-left-hand-subtle)"
-                          : "var(--color-right-hand-subtle)",
-                        color: isLeft
-                          ? "var(--color-left-hand-text)"
-                          : "var(--color-right-hand-text)",
-                        border: isLeft
-                          ? "1px solid var(--color-left-hand-subtle-border)"
-                          : "1px solid var(--color-right-hand-subtle-border)",
-                      }
-                    : {
-                        background: "var(--color-surface-2)",
-                        color: "var(--color-text-muted)",
-                        border: "1px solid var(--color-border)",
-                        opacity: 0.5,
-                      }),
-                }}
-              >
-                {isLeft ? "L" : "R"}
-              </button>
-            );
-          })}
-        </div>
+            {/* ── Zone 4: Hands ───────────────────────────────────── */}
+            <div className="flex items-center shrink-0" style={{ gap: 5 }}>
+              {(["left", "right"] as const).map((h) => {
+                const active = settings.activeHands.has(h);
+                const isLeft = h === "left";
+                return (
+                  <button
+                    key={h}
+                    onClick={() => toggleHand(h)}
+                    title={`${active ? "Mute" : "Unmute"} ${h} hand`}
+                    aria-label={`${active ? "Mute" : "Unmute"} ${h} hand`}
+                    aria-pressed={active}
+                    className="text-xs font-bold transition-all touch-hit"
+                    style={{
+                      width: 32,
+                      height: 32,
+                      borderRadius: 7,
+                      cursor: "pointer",
+                      fontFamily: "inherit",
+                      ...(active
+                        ? {
+                            background: isLeft
+                              ? "var(--color-left-hand-subtle)"
+                              : "var(--color-right-hand-subtle)",
+                            color: isLeft
+                              ? "var(--color-left-hand-text)"
+                              : "var(--color-right-hand-text)",
+                            border: isLeft
+                              ? "1px solid var(--color-left-hand-subtle-border)"
+                              : "1px solid var(--color-right-hand-subtle-border)",
+                          }
+                        : {
+                            background: "var(--color-surface-2)",
+                            color: "var(--color-text-muted)",
+                            border: "1px solid var(--color-border)",
+                            opacity: 0.5,
+                          }),
+                    }}
+                  >
+                    {isLeft ? "L" : "R"}
+                  </button>
+                );
+              })}
+            </div>
+          </>
+        )}
 
         {/* Spacer */}
         <div className="flex-1 min-w-0" />
@@ -608,7 +624,7 @@ export function TransportControls() {
         <div className="flex items-center shrink-0" style={{ gap: 4 }}>
           {/* In the toolbar, not floating over the score, so it never covers
               the music; the drawing tools open on the sheet */}
-          {sheetShown && (
+          {sheetShown && settings.advancedControls && (
             <ChipBtn
               testId="ink-toggle"
               active={inkMode}
@@ -624,234 +640,241 @@ export function TransportControls() {
           )}
           {/* Guitar Hero audio: Jouer (your notes only when you play them) / Écoute */}
           <HeroModeToggle />
-          {/* A test is played straight through: Wait is switched off for the run
+          {settings.advancedControls && (
+            <>
+              {/* A test is played straight through: Wait is switched off for the run
               (and restored afterwards), so the button can't be used meanwhile. */}
-          <ChipBtn
-            active={waitMode}
-            onClick={() => setWaitMode(!waitMode)}
-            disabled={testRunning}
-            title={
-              testRunning ? "Wait is off during a test" : "Pause until you play the correct note"
-            }
-            aria-label="Wait mode"
-            aria-pressed={waitMode}
-          >
-            <WaitIcon /> <span className="bar-label">Wait</span>
-          </ChipBtn>
+              <ChipBtn
+                active={waitMode}
+                onClick={() => setWaitMode(!waitMode)}
+                disabled={testRunning}
+                title={
+                  testRunning
+                    ? "Wait is off during a test"
+                    : "Pause until you play the correct note"
+                }
+                aria-label="Wait mode"
+                aria-pressed={waitMode}
+              >
+                <WaitIcon /> <span className="bar-label">Wait</span>
+              </ChipBtn>
 
-          <ChipBtn
-            active={testRunning}
-            onClick={testRunning ? cancelTest : openTestSetup}
-            disabled={!doc || doc.notes.length === 0}
-            title={testRunning ? "Cancel the test" : "Play the piece once and get a score"}
-            aria-label={testRunning ? "Cancel test" : "Test"}
-            aria-pressed={testRunning}
-          >
-            <TestIcon /> <span className="bar-label">{testRunning ? "Testing…" : "Test"}</span>
-          </ChipBtn>
+              <ChipBtn
+                active={testRunning}
+                onClick={testRunning ? cancelTest : openTestSetup}
+                disabled={!doc || doc.notes.length === 0}
+                title={testRunning ? "Cancel the test" : "Play the piece once and get a score"}
+                aria-label={testRunning ? "Cancel test" : "Test"}
+                aria-pressed={testRunning}
+              >
+                <TestIcon /> <span className="bar-label">{testRunning ? "Testing…" : "Test"}</span>
+              </ChipBtn>
 
-          {/* ── A / Loop / B - single compound grouped control ── */}
-          <div
-            className="flex items-center shrink-0"
-            style={{
-              border: "1px solid var(--color-border)",
-              borderRadius: 7,
-              background: "var(--color-surface-2)",
-            }}
-          >
-            {/* A marker */}
-            <button
-              onClick={setLoopA}
-              disabled={!loopActive}
-              title="Set loop start (A) to current position"
-              aria-label="Set loop start to current position"
-              className="touch-hit loop-mark"
-              style={{
-                height: 30,
-                padding: "0 8px",
-                background: "transparent",
-                border: "none",
-                borderRight: "1px solid var(--color-border)",
-                color: loopActive ? "var(--color-accent-text)" : "var(--color-text-muted)",
-                fontSize: 11,
-                fontWeight: 700,
-                fontFamily: "inherit",
-                cursor: loopActive ? "pointer" : "default",
-                opacity: loopActive ? 1 : 0.5,
-                transition: "all 0.12s",
-              }}
-            >
-              A
-            </button>
-
-            {/* Loop toggle (middle) */}
-            <button
-              onClick={loopActive ? clearLoop : startLoop}
-              disabled={!doc}
-              title={loopActive ? "Clear loop" : "Start A/B loop from current position"}
-              aria-label={loopActive ? "Clear loop" : "Start loop"}
-              className="touch-hit hit-inner"
-              aria-pressed={loopActive}
-              style={{
-                height: 30,
-                padding: "0 9px",
-                background: loopActive ? "var(--color-accent-subtle)" : "transparent",
-                border: "none",
-                color: loopActive ? "var(--color-accent-text)" : "var(--color-text-muted)",
-                fontSize: 11,
-                fontWeight: 500,
-                fontFamily: "inherit",
-                cursor: doc ? "pointer" : "default",
-                display: "flex",
-                alignItems: "center",
-                gap: 4,
-                transition: "all 0.12s",
-              }}
-            >
-              <LoopIcon />
-              {loopActive ? (
-                `${formatTime(loopStart!)}-${formatTime(loopEnd!)}`
-              ) : (
-                <span className="bar-label">Loop</span>
-              )}
-            </button>
-
-            {/* B marker */}
-            <button
-              onClick={setLoopB}
-              disabled={!loopActive}
-              title="Set loop end (B) to current position"
-              aria-label="Set loop end to current position"
-              className="touch-hit loop-mark"
-              style={{
-                height: 30,
-                padding: "0 8px",
-                background: "transparent",
-                border: "none",
-                borderLeft: "1px solid var(--color-border)",
-                color: loopActive ? "var(--color-accent-text)" : "var(--color-text-muted)",
-                fontSize: 11,
-                fontWeight: 700,
-                fontFamily: "inherit",
-                cursor: loopActive ? "pointer" : "default",
-                opacity: loopActive ? 1 : 0.5,
-                transition: "all 0.12s",
-              }}
-            >
-              B
-            </button>
-          </div>
-
-          <ChipBtn
-            active={settings.metronomeEnabled}
-            onClick={() => setMetronome(!settings.metronomeEnabled)}
-            title="Metronome (auto-syncs to MIDI BPM)"
-            aria-label="Toggle metronome"
-            aria-pressed={settings.metronomeEnabled}
-          >
-            <MetronomeIcon /> <span className="bar-label hidden min-[900px]:inline">Metronome</span>
-          </ChipBtn>
-
-          {/* ── Speed chip with popover ─────────────────────────── */}
-          <div className="relative shrink-0" ref={speedContainerRef}>
-            <ChipBtn
-              active={tempoMultiplier !== 1.0 || speedOpen}
-              onClick={toggleSpeed}
-              title="Playback speed"
-              aria-label="Playback speed"
-              aria-pressed={speedOpen}
-            >
-              <SpeedIcon />
-              {tempoMultiplier !== 1.0 ? (
-                `${Math.round(tempoMultiplier * 100)}%`
-              ) : (
-                <span className="bar-label">Speed</span>
-              )}
-            </ChipBtn>
-
-            {speedOpen && speedRect && (
+              {/* ── A / Loop / B - single compound grouped control ── */}
               <div
+                className="flex items-center shrink-0"
                 style={{
-                  position: "fixed",
-                  bottom: speedRect.bottom,
-                  right: speedRect.right,
-                  width: 220,
-                  background: "var(--color-surface)",
                   border: "1px solid var(--color-border)",
-                  borderRadius: 10,
-                  boxShadow: "0 8px 24px rgba(0,0,0,0.4)",
-                  zIndex: 100,
-                  padding: "12px 14px",
+                  borderRadius: 7,
+                  background: "var(--color-surface-2)",
                 }}
               >
-                <div
+                {/* A marker */}
+                <button
+                  onClick={setLoopA}
+                  disabled={!loopActive}
+                  title="Set loop start (A) to current position"
+                  aria-label="Set loop start to current position"
+                  className="touch-hit loop-mark"
                   style={{
+                    height: 30,
+                    padding: "0 8px",
+                    background: "transparent",
+                    border: "none",
+                    borderRight: "1px solid var(--color-border)",
+                    color: loopActive ? "var(--color-accent-text)" : "var(--color-text-muted)",
+                    fontSize: 11,
+                    fontWeight: 700,
+                    fontFamily: "inherit",
+                    cursor: loopActive ? "pointer" : "default",
+                    opacity: loopActive ? 1 : 0.5,
+                    transition: "all 0.12s",
+                  }}
+                >
+                  A
+                </button>
+
+                {/* Loop toggle (middle) */}
+                <button
+                  onClick={loopActive ? clearLoop : startLoop}
+                  disabled={!doc}
+                  title={loopActive ? "Clear loop" : "Start A/B loop from current position"}
+                  aria-label={loopActive ? "Clear loop" : "Start loop"}
+                  className="touch-hit hit-inner"
+                  aria-pressed={loopActive}
+                  style={{
+                    height: 30,
+                    padding: "0 9px",
+                    background: loopActive ? "var(--color-accent-subtle)" : "transparent",
+                    border: "none",
+                    color: loopActive ? "var(--color-accent-text)" : "var(--color-text-muted)",
+                    fontSize: 11,
+                    fontWeight: 500,
+                    fontFamily: "inherit",
+                    cursor: doc ? "pointer" : "default",
                     display: "flex",
                     alignItems: "center",
-                    justifyContent: "space-between",
-                    marginBottom: 10,
+                    gap: 4,
+                    transition: "all 0.12s",
                   }}
                 >
-                  <span style={{ fontSize: 12, fontWeight: 600, color: "var(--color-text)" }}>
-                    Playback speed
-                  </span>
-                  <span
-                    style={{
-                      fontSize: 13,
-                      fontWeight: 700,
-                      color: "var(--color-accent-text)",
-                      fontVariantNumeric: "tabular-nums",
-                    }}
-                  >
-                    {Math.round(tempoMultiplier * 100)}%
-                  </span>
-                </div>
-                <input
-                  type="range"
-                  min={25}
-                  max={200}
-                  step={5}
-                  value={Math.round(tempoMultiplier * 100)}
-                  onChange={(e) => setTempoMultiplier(Number(e.target.value) / 100)}
-                  aria-label="Playback speed"
-                  style={{ width: "100%", accentColor: "var(--color-accent)" }}
-                />
-                <div
+                  <LoopIcon />
+                  {loopActive ? (
+                    `${formatTime(loopStart!)}-${formatTime(loopEnd!)}`
+                  ) : (
+                    <span className="bar-label">Loop</span>
+                  )}
+                </button>
+
+                {/* B marker */}
+                <button
+                  onClick={setLoopB}
+                  disabled={!loopActive}
+                  title="Set loop end (B) to current position"
+                  aria-label="Set loop end to current position"
+                  className="touch-hit loop-mark"
                   style={{
-                    display: "flex",
-                    justifyContent: "space-between",
-                    fontSize: 10,
-                    color: "var(--color-text-muted)",
-                    marginTop: 4,
+                    height: 30,
+                    padding: "0 8px",
+                    background: "transparent",
+                    border: "none",
+                    borderLeft: "1px solid var(--color-border)",
+                    color: loopActive ? "var(--color-accent-text)" : "var(--color-text-muted)",
+                    fontSize: 11,
+                    fontWeight: 700,
+                    fontFamily: "inherit",
+                    cursor: loopActive ? "pointer" : "default",
+                    opacity: loopActive ? 1 : 0.5,
+                    transition: "all 0.12s",
                   }}
                 >
-                  <span>25%</span>
-                  <span>100%</span>
-                  <span>200%</span>
-                </div>
-                {tempoMultiplier !== 1.0 && (
-                  <button
-                    onClick={() => setTempoMultiplier(1.0)}
+                  B
+                </button>
+              </div>
+
+              <ChipBtn
+                active={settings.metronomeEnabled}
+                onClick={() => setMetronome(!settings.metronomeEnabled)}
+                title="Metronome (auto-syncs to MIDI BPM)"
+                aria-label="Toggle metronome"
+                aria-pressed={settings.metronomeEnabled}
+              >
+                <MetronomeIcon />{" "}
+                <span className="bar-label hidden min-[900px]:inline">Metronome</span>
+              </ChipBtn>
+
+              {/* ── Speed chip with popover ─────────────────────────── */}
+              <div className="relative shrink-0" ref={speedContainerRef}>
+                <ChipBtn
+                  active={tempoMultiplier !== 1.0 || speedOpen}
+                  onClick={toggleSpeed}
+                  title="Playback speed"
+                  aria-label="Playback speed"
+                  aria-pressed={speedOpen}
+                >
+                  <SpeedIcon />
+                  {tempoMultiplier !== 1.0 ? (
+                    `${Math.round(tempoMultiplier * 100)}%`
+                  ) : (
+                    <span className="bar-label">Speed</span>
+                  )}
+                </ChipBtn>
+
+                {speedOpen && speedRect && (
+                  <div
                     style={{
-                      marginTop: 10,
-                      width: "100%",
-                      background: "var(--color-surface-2)",
+                      position: "fixed",
+                      bottom: speedRect.bottom,
+                      right: speedRect.right,
+                      width: 220,
+                      background: "var(--color-surface)",
                       border: "1px solid var(--color-border)",
-                      borderRadius: 6,
-                      color: "var(--color-accent-text)",
-                      fontSize: 11,
-                      fontWeight: 600,
-                      fontFamily: "inherit",
-                      padding: "5px 0",
-                      cursor: "pointer",
+                      borderRadius: 10,
+                      boxShadow: "0 8px 24px rgba(0,0,0,0.4)",
+                      zIndex: 100,
+                      padding: "12px 14px",
                     }}
                   >
-                    Reset to 100%
-                  </button>
+                    <div
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "space-between",
+                        marginBottom: 10,
+                      }}
+                    >
+                      <span style={{ fontSize: 12, fontWeight: 600, color: "var(--color-text)" }}>
+                        Playback speed
+                      </span>
+                      <span
+                        style={{
+                          fontSize: 13,
+                          fontWeight: 700,
+                          color: "var(--color-accent-text)",
+                          fontVariantNumeric: "tabular-nums",
+                        }}
+                      >
+                        {Math.round(tempoMultiplier * 100)}%
+                      </span>
+                    </div>
+                    <input
+                      type="range"
+                      min={25}
+                      max={200}
+                      step={5}
+                      value={Math.round(tempoMultiplier * 100)}
+                      onChange={(e) => setTempoMultiplier(Number(e.target.value) / 100)}
+                      aria-label="Playback speed"
+                      style={{ width: "100%", accentColor: "var(--color-accent)" }}
+                    />
+                    <div
+                      style={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                        fontSize: 10,
+                        color: "var(--color-text-muted)",
+                        marginTop: 4,
+                      }}
+                    >
+                      <span>25%</span>
+                      <span>100%</span>
+                      <span>200%</span>
+                    </div>
+                    {tempoMultiplier !== 1.0 && (
+                      <button
+                        onClick={() => setTempoMultiplier(1.0)}
+                        style={{
+                          marginTop: 10,
+                          width: "100%",
+                          background: "var(--color-surface-2)",
+                          border: "1px solid var(--color-border)",
+                          borderRadius: 6,
+                          color: "var(--color-accent-text)",
+                          fontSize: 11,
+                          fontWeight: 600,
+                          fontFamily: "inherit",
+                          padding: "5px 0",
+                          cursor: "pointer",
+                        }}
+                      >
+                        Reset to 100%
+                      </button>
+                    )}
+                  </div>
                 )}
               </div>
-            )}
-          </div>
+            </>
+          )}
         </div>
 
         {/* Waiting status pill */}

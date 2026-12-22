@@ -33,9 +33,9 @@ const T = {
     next: "Chanson suivante",
     close: "Fermer",
     play: "Jouer",
-    listen: "Écoute",
+    listen: "Démo",
     playTitle: "Mode Jouer : tes notes ne sonnent que si tu les joues (comme Guitar Hero)",
-    listenTitle: "Mode Écoute : la chanson se joue toute seule",
+    listenTitle: "Mode Démo : la chanson se joue toute seule, pour l’écouter avant de jouer",
   },
   en: {
     score: "Score",
@@ -53,9 +53,9 @@ const T = {
     next: "Next song",
     close: "Close",
     play: "Play",
-    listen: "Listen",
+    listen: "Demo",
     playTitle: "Play mode: your notes only sound when you play them (like Guitar Hero)",
-    listenTitle: "Listen mode: the song plays by itself",
+    listenTitle: "Demo mode: the song plays by itself, to hear it before you play",
   },
 };
 const txt = () => T[currentLang() === "fr" ? "fr" : "en"];

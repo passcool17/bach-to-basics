@@ -19,7 +19,9 @@ export function keyboardHeightForView(
   layoutMode: string
 ): number {
   const h = keyboardHeightFor(width);
-  if (layoutMode === "sheet" && viewportHeight <= 500 && width > viewportHeight) {
+  // Also on tablet landscape (Galaxy Tab A11+, up to ~800 px tall): a shorter
+  // keyboard leaves room for a whole grand-staff system above the keys.
+  if (layoutMode === "sheet" && viewportHeight <= 860 && width > viewportHeight) {
     return Math.max(56, Math.round(h * 0.5));
   }
   return h;
