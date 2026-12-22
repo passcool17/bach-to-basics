@@ -851,3 +851,67 @@ body:has(.is-fullscreen) #piano-hero-lang {
     font-size: 17px !important;
   }
 }
+
+/* Touch targets that stay at least 44 px wide too, in French and English.
+   Real touch screens (pointer: coarse) and tablet landscape. */
+@media (pointer: coarse), (min-width: 900px) and (min-height: 550px) {
+  header[data-app-header] button[aria-label="Open settings"],
+  header[data-app-header] button[aria-label="Ouvrir les réglages"],
+  header[data-app-header] button[aria-label="Full screen mode"],
+  header[data-app-header] button[aria-label="Mode plein écran"],
+  #piano-hero-lang,
+  .transport-row button {
+    min-width: 44px;
+  }
+}
+/* Phone landscape on a touch screen: buttons were ~26-32 px tall */
+@media (pointer: coarse) and (max-height: 500px) and (orientation: landscape) {
+  header[data-app-header] button,
+  header[data-app-header] [role="radio"],
+  .transport-row button,
+  [data-testid="song-switcher"] > button,
+  [data-testid="hero-mode"] button {
+    min-height: 40px;
+  }
+  #piano-hero-lang {
+    height: 40px !important;
+    min-width: 40px !important;
+  }
+}
+
+/* Phone landscape (short screens): bigger controls even when the browser
+   does not report a coarse pointer. */
+@media (max-height: 500px) and (orientation: landscape) {
+  header[data-app-header] button,
+  header[data-app-header] [role="radio"],
+  .transport-row button,
+  [data-testid="song-switcher"] > button,
+  [data-testid="hero-mode"] button {
+    min-height: 40px;
+  }
+  header[data-app-header] button[aria-label="Open settings"],
+  header[data-app-header] button[aria-label="Full screen mode"],
+  .transport-row button,
+  #piano-hero-lang {
+    min-width: 40px;
+  }
+  #piano-hero-lang {
+    height: 40px !important;
+  }
+}
+
+/* Play / Pause and the phone settings gear: 44 px wide on tablets, 40 px on phones */
+@media (min-width: 900px) and (min-height: 550px) {
+  .transport-row button[aria-label="Lecture"],
+  .transport-row button[aria-label="Pause"],
+  .transport-row button[aria-label="Reprendre la lecture"] {
+    min-width: 44px !important;
+    width: 44px !important;
+  }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  header[data-app-header] button[aria-label="Ouvrir les réglages"],
+  #piano-hero-lang {
+    min-width: 40px;
+  }
+}
