@@ -721,6 +721,10 @@ function EmptyState({ onImport }: { onImport: (file: File) => void }) {
         pointerEvents: "auto",
       }}
       data-short-screen={shortScreen ? "1" : undefined}
+      // Scrollable on short screens with 17 songs: keyboard users must be able to focus it
+      tabIndex={0}
+      role="region"
+      aria-label="Songs"
     >
       <BuiltinSongButtons />
 

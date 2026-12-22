@@ -62,7 +62,11 @@ export function BuiltinSongButtons() {
               letterSpacing: 0.8,
               color: "var(--color-text-muted)",
               whiteSpace: "nowrap",
+              maxWidth: "100%",
+              overflow: "hidden",
+              textOverflow: "ellipsis",
             }}
+            title={song.composer ?? "Easy"}
           >
             {song.order + " · " + (song.composer ?? "Easy")}
           </span>

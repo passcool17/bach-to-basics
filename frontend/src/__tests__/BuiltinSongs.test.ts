@@ -36,7 +36,7 @@ const readFileSync = (p: string, _enc?: string): ArrayBuffer | string => {
 const resolve = (_a: string, p: string) => p;
 
 describe("Piano Hero 37 built-in songs", () => {
-  it("has 12 songs in Pascal's order", () => {
+  it("has 17 songs in Pascal's order", () => {
     expect(BUILTIN_SONGS.map((s) => s.id)).toEqual([
       "eternia",
       "auld-lang-syne",
@@ -50,9 +50,16 @@ describe("Piano Hero 37 built-in songs", () => {
       "fur-elise",
       "je-te-laisserai-des-mots",
       "van-gogh",
+      "canon-in-d",
+      "minuet-in-g-major",
+      "clair-de-lune",
+      "moonlight-sonata",
+      "amazing-grace",
     ]);
-    expect(BUILTIN_SONGS.map((s) => s.order)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
-    expect(new Set(BUILTIN_SONGS.map((s) => s.title)).size).toBe(12);
+    expect(BUILTIN_SONGS.map((s) => s.order)).toEqual([
+      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17,
+    ]);
+    expect(new Set(BUILTIN_SONGS.map((s) => s.title)).size).toBe(17);
   });
 
   for (const song of BUILTIN_SONGS) {
