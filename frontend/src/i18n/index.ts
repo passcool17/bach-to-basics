@@ -102,10 +102,11 @@ function addLangButton(lang: Lang) {
   b.setAttribute("aria-label", b.title);
   Object.assign(b.style, {
     position: "fixed",
-    right: "6px",
-    bottom: "46px",
+    left: "4px",
+    bottom: "22px",
+    padding: "1px 6px",
+    opacity: "0.7",
     zIndex: "9999",
-    padding: "2px 7px",
     borderRadius: "999px",
     border: "1px solid var(--color-border)",
     background: "var(--color-surface)",
@@ -113,7 +114,6 @@ function addLangButton(lang: Lang) {
     fontSize: "11px",
     fontWeight: "700",
     cursor: "pointer",
-    opacity: "0.85",
   } as CSSStyleDeclaration);
   b.onclick = () => {
     try {
