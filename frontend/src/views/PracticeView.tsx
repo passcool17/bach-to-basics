@@ -918,30 +918,6 @@ function EmptyState({ onImport }: { onImport: (file: File) => void }) {
           }}
         />
       </div>
-      {/* More songs below: soft fade + hint, hidden once the bottom is reached (SongPicker toggles it) */}
-      <div
-        className="home-more-fade"
-        aria-hidden="true"
-        data-testid="home-more"
-        style={{ display: "none" }}
-      >
-        <span className="home-more-pill">
-          <svg
-            width="12"
-            height="12"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="3"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-          >
-            <path d="M6 9l6 6 6-6" />
-          </svg>
-          More songs
-        </span>
-      </div>
     </div>
   );
 }

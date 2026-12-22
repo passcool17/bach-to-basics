@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useAppStore } from "../store/useAppStore";
 import {
   BUILTIN_SONGS,
+  songCardCredit,
   DIFFICULTY_LABEL,
   currentBuiltinSong,
   openBuiltinSong,
@@ -147,16 +148,16 @@ export function BuiltinSongButtons() {
               style={{
                 fontSize: 10,
                 fontWeight: 700,
-                letterSpacing: 0.8,
+                letterSpacing: 0.4,
                 color: "var(--color-text-muted)",
                 whiteSpace: "nowrap",
                 maxWidth: "100%",
                 overflow: "hidden",
-                textOverflow: "ellipsis",
+                textOverflow: "clip",
               }}
-              title={song.composer ?? "Easy"}
+              title={songCardCredit(song)}
             >
-              {song.order + " · " + (song.composer ?? "Easy")}
+              {songCardCredit(song)}
             </span>
             <span
               style={{

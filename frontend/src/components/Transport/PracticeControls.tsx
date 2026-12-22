@@ -97,7 +97,8 @@ export function PracticeControls() {
                 ? "#f2d21b"
                 : "var(--color-accent)"
             : "transparent",
-          color: on ? "#111" : "var(--color-text-muted)",
+          // Selected: white on the hand / accent colour (>= 4.5:1; #111 on #9333ea was 3.5:1)
+          color: on ? (h === "both" ? "#ffffff" : "#111") : "var(--color-text-muted)",
         }}
       >
         {label}

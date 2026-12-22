@@ -1,6 +1,15 @@
 import { useEffect, useRef } from "react";
 import { useSkyWeather, applyLiveSkyToDocument } from "../../hooks/useSkyWeather";
 import type { SkyLook } from "../../utils/skyWeather";
+import { heroScore } from "../../engine/HeroScore";
+import {
+  SILHOUETTE_LAYERS,
+  comboGlowStrength,
+  easeTo,
+  farParticleKind,
+  layerDrift,
+  silhouetteTint,
+} from "../../utils/skyDepth";
 
 interface Drop {
   x: number;
@@ -49,6 +58,24 @@ export function SkyBackdrop() {
     let drops: Drop[] = [];
     let flakes: Drop[] = [];
     let clouds: Drop[] = [];
+    // Depth particles: far (soft) and near (fewer, crisper), fixed seeds
+    const seeded = (i: number, k: number) =>
+      ((((i * 9301 + k * 49297) % 233280) + 233280) % 233280) / 233280;
+    const farP = Array.from({ length: 46 }, (_, i) => ({
+      x: seeded(i, 1),
+      y: seeded(i, 2) * 0.92,
+      s: 1.2 + seeded(i, 3) * 1.6,
+      p: seeded(i, 4) * 6.28,
+      v: 0.004 + seeded(i, 5) * 0.006,
+    }));
+    const nearP = Array.from({ length: 12 }, (_, i) => ({
+      x: seeded(i, 7),
+      y: seeded(i, 8),
+      s: 1 + seeded(i, 9) * 0.9,
+      p: seeded(i, 10) * 6.28,
+      v: 0.012 + seeded(i, 11) * 0.01,
+    }));
+    let glow = 0;
     const stars = Array.from({ length: 90 }, (_, i) => {
       const r = ((i * 9301 + 49297) % 233280) / 233280;
       const r2 = ((i * 4099 + 12347) % 233280) / 233280;
@@ -196,7 +223,7 @@ export function SkyBackdrop() {
         ctx.fill();
       } else if (L.moon) {
         const halo = ctx.createRadialGradient(cx, cy, R * 0.6, cx, cy, R * 2.4);
-        halo.addColorStop(0, "rgba(216,190,140,0.18)");
+        halo.addColorStop(0, "rgba(226,214,190,0.34)");
         halo.addColorStop(1, "rgba(200,170,120,0)");
         ctx.globalAlpha = 1;
         ctx.fillStyle = halo;
@@ -301,6 +328,123 @@ export function SkyBackdrop() {
           ctx.arc(f.x, f.y, f.s, 0, Math.PI * 2);
           ctx.fill();
         }
+      }
+
+      // ── Depth: 3 soft parallax cloud / horizon silhouette layers ──
+      {
+        const { rgb, k } = silhouetteTint(L.band, L.mood);
+        SILHOUETTE_LAYERS.forEach((lay, li) => {
+          const drift = layerDrift(t, lay.speed, reduce);
+          const base = h * lay.y;
+          const amp = h * lay.amp;
+          ctx.beginPath();
+          ctx.moveTo(0, h);
+          for (let x = 0; x <= w + 8; x += 8) {
+            const u = (x + drift) / lay.wave;
+            const y =
+              base -
+              amp *
+                (0.55 * Math.sin(u * Math.PI * 2 + li * 1.7) +
+                  0.3 * Math.sin(u * Math.PI * 3.3 + li) +
+                  0.15 * Math.sin(u * Math.PI * 5.1));
+            ctx.lineTo(x, y);
+          }
+          ctx.lineTo(w, h);
+          ctx.closePath();
+          const sg = ctx.createLinearGradient(0, base - amp, 0, h);
+          const a = Math.min(0.34, lay.alpha * k);
+          sg.addColorStop(0, "rgba(" + rgb + "," + a.toFixed(3) + ")");
+          sg.addColorStop(1, "rgba(" + rgb + "," + (a * 0.45).toFixed(3) + ")");
+          ctx.globalAlpha = 1;
+          ctx.fillStyle = sg;
+          ctx.fill();
+        });
+      }
+
+      // ── Depth particles: far soft layer + near crisp layer ──
+      {
+        const kind = farParticleKind(L.band, L.mood);
+        const night = L.band === "night";
+        for (const f of farP) {
+          const x = ((((f.x + (reduce ? 0 : t * f.v)) % 1) + 1) % 1) * w;
+          let y = f.y * h;
+          if (kind === "snow") y = ((f.y + (reduce ? 0 : t * 0.012)) % 1) * h;
+          if (kind === "rain") {
+            y = ((f.y + (reduce ? 0 : t * 0.05)) % 1) * h;
+            ctx.globalAlpha = 0.12;
+            ctx.strokeStyle = night ? "#b4d2f0" : "#e6f0ff";
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(x, y);
+            ctx.lineTo(x - 1.5, y + 7);
+            ctx.stroke();
+            continue;
+          }
+          const tw = reduce ? 0.7 : 0.55 + 0.35 * Math.sin(t * 0.7 + f.p);
+          if (kind === "stars") {
+            ctx.globalAlpha = 0.35 * tw + 0.1;
+            ctx.fillStyle = "#fff4dc";
+            ctx.beginPath();
+            ctx.arc(x, y, f.s * 0.55, 0, Math.PI * 2);
+            ctx.fill();
+          } else if (kind === "snow") {
+            ctx.globalAlpha = 0.22 * tw + 0.06;
+            ctx.fillStyle = "#f5faff";
+            ctx.beginPath();
+            ctx.arc(x, y, f.s * 0.8, 0, Math.PI * 2);
+            ctx.fill();
+          } else {
+            // soft glowing dust: small radial gradient, no blur filter
+            const rr = f.s * 3.2;
+            const dg = ctx.createRadialGradient(x, y, 0, x, y, rr);
+            const col = night ? "255,240,210" : L.band === "day" ? "255,255,255" : "255,214,160";
+            dg.addColorStop(0, "rgba(" + col + "," + (0.26 * tw + 0.06).toFixed(3) + ")");
+            dg.addColorStop(1, "rgba(" + col + ",0)");
+            ctx.globalAlpha = 1;
+            ctx.fillStyle = dg;
+            ctx.fillRect(x - rr, y - rr, rr * 2, rr * 2);
+          }
+        }
+        // Near layer: a few small crisp motes, very faint so notes stay clear
+        ctx.fillStyle = night ? "rgba(255,244,220,1)" : "rgba(255,255,255,1)";
+        for (const n of nearP) {
+          const x = ((((n.x + (reduce ? 0 : t * n.v)) % 1) + 1) % 1) * w;
+          const y = ((((n.y - (reduce ? 0 : t * n.v * 0.35)) % 1) + 1) % 1) * h;
+          const tw = reduce ? 0.6 : 0.45 + 0.35 * Math.sin(t * 1.1 + n.p);
+          ctx.globalAlpha = 0.16 * tw + 0.04;
+          ctx.beginPath();
+          ctx.arc(x, y, n.s, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+      }
+
+      // ── Horizon glow right above the keys, follows the combo gently ──
+      {
+        const target = comboGlowStrength(heroScore.state.streak);
+        glow = easeTo(glow, target, dt, reduce);
+        const gh = h * (0.16 + 0.08 * glow);
+        const gg = ctx.createLinearGradient(0, h - gh, 0, h);
+        gg.addColorStop(0, L.horizon.replace(/,[\d.]+\)$/, ",0)"));
+        gg.addColorStop(1, L.horizon);
+        ctx.globalAlpha = 0.35 + 0.3 * glow;
+        ctx.fillStyle = gg;
+        ctx.fillRect(0, h - gh, w, gh);
+        if (glow > 0.01) {
+          ctx.save();
+          ctx.translate(w / 2, h);
+          ctx.scale(1, 0.3);
+          const rg = ctx.createRadialGradient(0, 0, 0, 0, 0, w * 0.45);
+          rg.addColorStop(0, L.accent);
+          rg.addColorStop(1, "rgba(255,255,255,0)");
+          ctx.globalAlpha = 0.32 * glow;
+          ctx.fillStyle = rg;
+          ctx.beginPath();
+          ctx.arc(0, 0, w * 0.45, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+        ctx.globalAlpha = 1;
       }
 
       // Distant storm: rare, soft flashes

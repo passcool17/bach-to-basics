@@ -38,6 +38,7 @@ export const BUILTIN_SONGS: BuiltinSong[] = [
     order: 1,
     difficulty: "very-easy",
     title: "Eternia",
+    composer: "PassCool",
     subtitle: "Masters of the Universe theme · easy · left hand blue, right hand yellow",
     file: "songs/eternia.mid",
     // Same hand colours as Auld Lang Syne (Eternia has separate LH and RH tracks)
@@ -50,6 +51,7 @@ export const BUILTIN_SONGS: BuiltinSong[] = [
     order: 2,
     difficulty: "very-easy",
     title: "Auld Lang Syne",
+    composer: "Traditional",
     subtitle: "Easy · left hand blue, right hand yellow",
     file: "songs/auld-lang-syne.mid",
     leftHand: "#4fc3dc",
@@ -547,4 +549,20 @@ export async function openBuiltinSong(song: BuiltinSong): Promise<void> {
 /** The built-in song an open document is, by its exact title (null for the player's own files) */
 export function builtinSongByTitle(title: string | undefined): BuiltinSong | null {
   return BUILTIN_SONGS.find((s) => s.title === title) ?? null;
+}
+
+/**
+ * Composer line of a home song card: "N · composer". No difficulty fallback (cards
+ * 1 and 2 used to say "Easy" / "Facile" while their pill said "Very easy"), and long
+ * composer names are shortened to the family name so phone-landscape cards never
+ * cut them with "…".
+ */
+const SHORT_COMPOSER: Record<string, string> = {
+  "Ludwig van Beethoven": "Beethoven",
+  "James Lord Pierpont": "J. L. Pierpont",
+};
+export function songCardCredit(song: { order: number; composer?: string }): string {
+  const c = song.composer?.trim();
+  if (!c) return String(song.order);
+  return song.order + " · " + (SHORT_COMPOSER[c] ?? c);
 }

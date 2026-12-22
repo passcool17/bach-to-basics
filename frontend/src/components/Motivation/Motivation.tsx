@@ -95,6 +95,32 @@ export function HomeBar({
           );
         })}
       </div>
+      {/* More songs below: small hint between the level filter and the stats, in the
+          bar's free space, so it never covers a song card (it used to float over the
+          bottom of the first row on phone landscape). Hidden once the bottom is reached. */}
+      <div
+        className="home-more-fade"
+        aria-hidden="true"
+        data-testid="home-more"
+        style={{ display: "none" }}
+      >
+        <span className="home-more-pill">
+          <svg
+            width="12"
+            height="12"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="3"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M6 9l6 6 6-6" />
+          </svg>
+          More songs
+        </span>
+      </div>
       <div className="home-stats">
         <span data-testid="star-total" title={t.stars}>
           <b aria-hidden="true">★</b> {stars} / {BUILTIN_SONGS.length * MAX_STARS_PER_SONG}

@@ -941,26 +941,20 @@ html[data-live-sky="1"][data-sky-band]
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
 }
 
-/* Home (20 songs): soft fade + "More songs" hint at the bottom while more cards are below */
+/* Home: "More songs" hint, docked in the home bar between the level filter and the
+   stats (never over a song card), hidden once the bottom is reached */
 .home-more-fade {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 46px;
-  align-items: flex-end;
+  display: flex;
+  align-items: center;
   justify-content: center;
-  padding-bottom: 4px;
+  flex: 1 1 auto;
+  min-width: 0;
   pointer-events: none;
-  background: linear-gradient(
-    to bottom,
-    transparent 0%,
-    color-mix(in srgb, var(--color-notes-bg, #0a0a0a) 70%, transparent) 60%,
-    var(--color-notes-bg, #0a0a0a) 100%
-  );
 }
 .home-more-pill {
   display: inline-flex;
+  max-width: 100%;
+  white-space: nowrap;
   align-items: center;
   gap: 4px;
   padding: 2px 9px;
