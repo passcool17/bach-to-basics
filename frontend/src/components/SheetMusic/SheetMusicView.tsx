@@ -55,7 +55,7 @@ function pageScale(s: { sheetNoteLabelMode: string }): number {
     window.innerWidth > window.innerHeight &&
     window.innerHeight <= 860
   ) {
-    return Math.min(base, window.innerHeight <= 500 ? 0.55 : 0.62);
+    return Math.min(base, window.innerHeight <= 500 ? 0.42 : 0.62);
   }
   return base;
 }
