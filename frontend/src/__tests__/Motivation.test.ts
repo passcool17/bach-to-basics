@@ -76,3 +76,58 @@ describe("tier completion", () => {
     expect(celebratedTiers(s)).toEqual(["very-easy"]);
   });
 });
+
+import { isAssistedRun, starsForRun } from "../utils/motivation";
+
+describe("wrong keys lower accuracy", () => {
+  it("counts wrong presses in the denominator", () => {
+    expect(accuracyFor(20, 20, 0)).toBe(100);
+    expect(accuracyFor(20, 20, 5)).toBe(80); // 20 / 25
+    expect(accuracyFor(10, 20, 10)).toBe(33); // 10 / 30
+    expect(accuracyFor(0, 0, 0)).toBe(0);
+    expect(accuracyFor(0, 0, 3)).toBe(0);
+  });
+  it("never gives 100 % when a wrong key was pressed", () => {
+    expect(accuracyFor(300, 300, 1)).toBe(99);
+    expect(starsFor(accuracyFor(300, 300, 1))).toBe(3);
+  });
+});
+
+describe("assisted mode caps stars and crown", () => {
+  const both = new Set(["left", "right"]);
+  it("detects each assisted condition", () => {
+    expect(isAssistedRun({ hands: both, tempoMultiplier: 1, waitMode: false })).toBe(false);
+    expect(isAssistedRun({ hands: new Set(["right"]), tempoMultiplier: 1, waitMode: false })).toBe(
+      true
+    );
+    expect(isAssistedRun({ hands: new Set(["left"]), tempoMultiplier: 1, waitMode: false })).toBe(
+      true
+    );
+    expect(isAssistedRun({ hands: both, tempoMultiplier: 0.75, waitMode: false })).toBe(true);
+    expect(isAssistedRun({ hands: both, tempoMultiplier: 0.5, waitMode: false })).toBe(true);
+    expect(isAssistedRun({ hands: both, tempoMultiplier: 1, waitMode: true })).toBe(true);
+  });
+  it("full play can earn 3 stars and the crown", () => {
+    expect(starsForRun(100, false)).toEqual({ stars: 3, crown: true, capped: false });
+    expect(starsForRun(95, false)).toEqual({ stars: 3, crown: false, capped: false });
+  });
+  it("assisted play stops at 2 stars and never gets the crown", () => {
+    expect(starsForRun(100, true)).toEqual({ stars: 2, crown: false, capped: true });
+    expect(starsForRun(95, true)).toEqual({ stars: 2, crown: false, capped: true });
+    expect(starsForRun(85, true)).toEqual({ stars: 2, crown: false, capped: false });
+    expect(starsForRun(65, true)).toEqual({ stars: 1, crown: false, capped: false });
+  });
+  it("stores the capped result and never lowers an earlier 3-star crown record", () => {
+    const s = memory();
+    recordCompletion(run("a", 100, 900), SONGS, s, day(1));
+    const assisted = recordCompletion({ ...run("a", 100, 500), assisted: true }, SONGS, s, day(1));
+    expect(assisted).toMatchObject({ stars: 2, crown: false });
+    expect(readRecords(s).a).toEqual({ stars: 3, crown: true, accuracy: 100, score: 900 });
+    const s2 = memory();
+    const first = recordCompletion({ ...run("b", 100, 400), assisted: true }, SONGS, s2, day(1));
+    expect(first).toMatchObject({ stars: 2, crown: false });
+    expect(readRecords(s2).b).toMatchObject({ stars: 2, crown: false });
+    recordCompletion(run("b", 100, 800), SONGS, s2, day(1));
+    expect(readRecords(s2).b).toMatchObject({ stars: 3, crown: true });
+  });
+});

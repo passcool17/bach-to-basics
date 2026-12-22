@@ -84,16 +84,58 @@ function bufferedResponse(status: number, buf: ArrayBuffer): SampleResponse {
   };
 }
 
+const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+
+/**
+ * Shared across every piano of the page (the player's piano and the song's
+ * quieter piano load the same set): one network request per sample file, and
+ * the decoded bytes are reused by the second piano instead of downloading again.
+ */
+const sampleCache = new Map<string, Promise<SampleResponse | null>>();
+
+/** Test helper: forget shared sample downloads */
+export function clearSampleCache(): void {
+  sampleCache.clear();
+}
+
 export function withSampleFallback(storage: SampleStorage): SampleStorage {
+  /**
+   * Fetch one file. A network failure (request cancelled or offline hiccup) is
+   * retried on the same file before giving up; an HTTP error is not retried.
+   */
   const usable = async (url: string): Promise<SampleResponse | null> => {
-    try {
-      const res = await storage.fetch(url);
-      if (res.status < 200 || res.status >= 300) return null;
-      const buf = await res.arrayBuffer();
-      return looksLikeAudio(buf, url) ? bufferedResponse(res.status, buf) : null;
-    } catch {
-      return null;
+    for (let attempt = 0; attempt < 3; attempt++) {
+      let res: SampleResponse;
+      try {
+        res = await storage.fetch(url);
+      } catch {
+        await sleep(250 * (attempt + 1));
+        continue;
+      }
+      try {
+        if (res.status < 200 || res.status >= 300) return null;
+        const buf = await res.arrayBuffer();
+        return looksLikeAudio(buf, url) ? bufferedResponse(res.status, buf) : null;
+      } catch {
+        // Body interrupted while reading: try again
+        await sleep(250 * (attempt + 1));
+      }
     }
+    return null;
+  };
+  const shared = (url: string): Promise<SampleResponse | null> => {
+    let p = sampleCache.get(url);
+    if (!p) {
+      p = usable(url).then((r) => {
+        if (!r) sampleCache.delete(url);
+        return r;
+      });
+      sampleCache.set(url, p);
+    }
+    // Each caller reads its own copy of the bytes
+    return p.then(async (r) =>
+      r ? bufferedResponse(r.status, (await r.arrayBuffer()).slice(0)) : null
+    );
   };
   return {
     fetch: async (url: string) => {
@@ -102,10 +144,10 @@ export function withSampleFallback(storage: SampleStorage): SampleStorage {
       // Local sharp samples are named with "s" (D#0 -> Ds0): a "#" in a file
       // name is not served reliably as a static file.
       if (url.includes("/piano-samples/")) url = url.replace(/%23|#/g, "s");
-      const first = await usable(url);
+      const first = await shared(url);
       if (first) return first;
       for (const alt of sampleAlternatives(url)) {
-        const res = await usable(alt);
+        const res = await shared(alt);
         if (res) return res;
       }
       return bufferedResponse(404, new ArrayBuffer(0));

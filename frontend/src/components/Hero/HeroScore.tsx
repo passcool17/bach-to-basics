@@ -37,6 +37,8 @@ const T = {
     home: "Accueil",
     combo: (n: number) => "Combo " + n + " !",
     tier: (level: string) => "Niveau « " + level + " » réussi !",
+    assisted:
+      "Mode assisté limité à 2 étoiles — joue à 2 mains à 100 % sans mode attente pour les 3 étoiles et la couronne.",
     play: "Jouer",
     listen: "Démo",
     playTitle: "Mode Jouer : tes notes ne sonnent que si tu les joues (comme Guitar Hero)",
@@ -60,6 +62,8 @@ const T = {
     home: "Home",
     combo: (n: number) => n + "x combo!",
     tier: (level: string) => level + " level complete!",
+    assisted:
+      "Assisted mode caps at 2 stars — play both hands at 100% without wait mode for 3 stars & crown.",
     play: "Play",
     listen: "Demo",
     playTitle: "Play mode: your notes only sound when you play them (like Guitar Hero)",
@@ -370,6 +374,11 @@ export function HeroResults() {
         {r.newBest && (
           <div className="victory-best" data-testid="new-best">
             {t.newBest}
+          </div>
+        )}
+        {r.assisted && (
+          <div className="victory-assisted" data-testid="victory-assisted" role="note">
+            {t.assisted}
           </div>
         )}
         <div className="victory-stats">

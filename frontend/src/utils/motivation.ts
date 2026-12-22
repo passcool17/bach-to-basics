@@ -27,10 +27,39 @@ export function starsFor(accuracy: number): number {
 }
 
 /** Whole percent of the song's notes that were hit; 100 only when every note was */
-export function accuracyFor(hits: number, total: number): number {
-  if (total <= 0) return 0;
-  if (hits >= total) return 100;
-  return Math.min(99, Math.max(0, Math.floor((hits / total) * 100)));
+export function accuracyFor(hits: number, total: number, wrong = 0): number {
+  const attempts = total + Math.max(0, wrong);
+  if (attempts <= 0) return 0;
+  if (hits >= attempts) return 100;
+  return Math.min(99, Math.max(0, Math.floor((hits / attempts) * 100)));
+}
+
+export const ASSISTED_MAX_STARS = 2;
+
+/**
+ * Assisted play: one hand only, speed below 100 %, or wait mode on.
+ * Assisted runs can earn 2 stars at most, never the 3rd star or the crown.
+ */
+export function isAssistedRun(run: {
+  hands?: { size: number } | readonly string[] | null;
+  tempoMultiplier?: number;
+  waitMode?: boolean;
+}): boolean {
+  const h = run.hands;
+  const handCount = !h ? 2 : "size" in h ? h.size : h.length;
+  const speed = run.tempoMultiplier ?? 1;
+  return handCount < 2 || speed < 0.999 || !!run.waitMode;
+}
+
+/** Stars and crown for one run, with the assisted-mode cap applied */
+export function starsForRun(
+  accuracy: number,
+  assisted: boolean
+): { stars: number; crown: boolean; capped: boolean } {
+  const raw = starsFor(accuracy);
+  const stars = assisted ? Math.min(ASSISTED_MAX_STARS, raw) : raw;
+  const crown = !assisted && accuracy >= 100;
+  return { stars, crown, capped: assisted && (raw > ASSISTED_MAX_STARS || accuracy >= 100) };
 }
 
 export function defaultStore(): KeyValueStore | null {
@@ -111,15 +140,20 @@ export interface Completion {
 
 /** Record one finished run of a built-in song (play mode only; never Demo). */
 export function recordCompletion(
-  run: { songId: string; accuracy: number; score: number; previousScore?: number },
+  run: {
+    songId: string;
+    accuracy: number;
+    score: number;
+    previousScore?: number;
+    assisted?: boolean;
+  },
   songs: { id: string; difficulty: string }[],
   store = defaultStore(),
   now = new Date()
 ): Completion {
   const records = readRecords(store);
   const prev = records[run.songId];
-  const stars = starsFor(run.accuracy);
-  const crown = run.accuracy >= 100;
+  const { stars, crown } = starsForRun(run.accuracy, !!run.assisted);
   const previousScore = Math.max(prev?.score ?? 0, run.previousScore ?? 0);
   const record: SongRecord = {
     stars: Math.max(prev?.stars ?? 0, stars),

@@ -17,7 +17,7 @@ import { syncEngine } from "./SyncEngine";
 import { useAppStore } from "../store/useAppStore";
 import { songFingerprint } from "../utils/bestScores";
 import { BUILTIN_SONGS, builtinSongByTitle } from "../songs/builtinSongs";
-import { accuracyFor, recordCompletion, starsFor } from "../utils/motivation";
+import { accuracyFor, isAssistedRun, recordCompletion, starsForRun } from "../utils/motivation";
 import type { NoteEvent } from "@bach-to-basics/shared";
 
 export type Judgement = "perfect" | "good" | "ok" | "miss";
@@ -42,6 +42,7 @@ export interface HeroResult {
   newBest: boolean;
   songId: string | null; // built-in song, else null
   newTier: string | null; // difficulty tier completed by this run
+  assisted: boolean; // one hand, speed < 100 %, or wait mode during the run
 }
 
 export interface HeroState {
@@ -88,6 +89,21 @@ class HeroScore {
   private docId: string | null = null;
   private lastSeconds = 0;
   private wasRunning = false;
+  /** Assisted at any moment of the current run (settings can change mid-song) */
+  private assistedRun = false;
+
+  private assistedNow(): boolean {
+    const st = useAppStore.getState();
+    return isAssistedRun({
+      hands: st.settings.activeHands,
+      tempoMultiplier: st.tempoMultiplier,
+      waitMode: st.waitMode || syncEngine.state.waitMode,
+    });
+  }
+
+  private noteAssistance() {
+    if (this.running() && this.assistedNow()) this.assistedRun = true;
+  }
   private judgeId = 0;
   private listeners = new Set<() => void>();
   state: HeroState = {
@@ -121,6 +137,7 @@ class HeroScore {
       if (s.document !== prev.document) this.loadSong();
       if (s.settings.transposeSemitones !== prev.settings.transposeSemitones) this.loadSong(true);
       if (s.settings.activeHands !== prev.settings.activeHands) this.loadSong(true);
+      this.noteAssistance();
     });
   }
 
@@ -171,6 +188,7 @@ class HeroScore {
       t.hit = false;
       t.missed = false;
     }
+    this.assistedRun = this.assistedNow();
     this.emit();
   }
 
@@ -235,6 +253,7 @@ class HeroScore {
 
   private onTick(seconds: number) {
     if (!this.running()) return;
+    this.noteAssistance();
     this.lastSeconds = Math.max(this.lastSeconds, seconds);
     if (syncEngine.state.status === "waiting" || syncEngine.state.waitMode) return;
     let changed = false;
@@ -253,6 +272,7 @@ class HeroScore {
 
   private onInput(midi: number) {
     if (!this.running() || !this.docId) return;
+    this.noteAssistance();
     this.state.played++;
     const status = syncEngine.state.status;
     const now = syncEngine.state.currentSeconds;
@@ -327,7 +347,10 @@ class HeroScore {
     const total = this.targets.length;
     // Count the notes themselves, so replaying a passage can't count a note twice
     const hits = this.targets.filter((t) => t.hit).length;
-    const accuracy = accuracyFor(hits, total);
+    this.noteAssistance();
+    const assisted = this.assistedRun || this.assistedNow();
+    // Wrong keys count against accuracy: hits / (hits + missed + wrong)
+    const accuracy = accuracyFor(hits, hits + this.state.missed, this.state.wrong);
     let previous = 0;
     try {
       previous = Number(localStorage.getItem(BEST_PREFIX + this.songKey) ?? 0) || 0;
@@ -336,15 +359,14 @@ class HeroScore {
     }
     const doc = useAppStore.getState().document;
     const song = builtinSongByTitle(doc?.title);
-    let stars = starsFor(accuracy);
-    let crown = accuracy === 100;
+    let { stars, crown } = starsForRun(accuracy, assisted);
     let best = Math.max(previous, this.state.score);
     let newBest = previous > 0 && this.state.score > previous;
     let newTier: string | null = null;
     // A run with no note hit is not a completed song (no streak, no daily goal)
     if (song && hits > 0) {
       const done = recordCompletion(
-        { songId: song.id, accuracy, score: this.state.score, previousScore: previous },
+        { songId: song.id, accuracy, score: this.state.score, previousScore: previous, assisted },
         BUILTIN_SONGS
       );
       ({ stars, crown, newBest, newTier } = done);
@@ -370,6 +392,7 @@ class HeroScore {
       newBest,
       songId: song?.id ?? null,
       newTier,
+      assisted,
     };
     this.emit();
   }

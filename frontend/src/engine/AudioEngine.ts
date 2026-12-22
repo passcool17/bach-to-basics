@@ -54,6 +54,54 @@ export type Player = {
 };
 
 /**
+ * Load the lazy smplr chunk. A download cancelled by the browser (seen on some
+ * first loads while the service worker starts) is retried instead of failing.
+ */
+async function importSmplr(): Promise<typeof import("smplr")> {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await import("smplr");
+    } catch (err) {
+      if (attempt >= 3) throw err;
+      await new Promise((r) => setTimeout(r, 400 * (attempt + 1)));
+    }
+  }
+}
+
+/**
+ * Wait until the page is loaded and the service worker has finished installing
+ * (or failed / is absent), at most `maxMs`. Starting the 226 sample downloads
+ * before that raced with the service worker start-up on some first loads, and
+ * the browser cancelled them.
+ */
+export async function waitForStartupSettled(maxMs = 6000): Promise<void> {
+  if (typeof window === "undefined") return;
+  const start = Date.now();
+  const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
+  if (document.readyState !== "complete") {
+    await Promise.race([
+      new Promise<void>((r) => window.addEventListener("load", () => r(), { once: true })),
+      pause(maxMs),
+    ]);
+  }
+  if (!("serviceWorker" in navigator)) return;
+  // registerSW.js registers on the load event: give it a moment to appear
+  await pause(300);
+  while (Date.now() - start < maxMs) {
+    let reg: ServiceWorkerRegistration | undefined;
+    try {
+      reg = await navigator.serviceWorker.getRegistration();
+    } catch {
+      return;
+    }
+    if (!reg) return;
+    if (reg.active && !reg.installing) return;
+    if (!reg.installing && !reg.waiting && !reg.active) return;
+    await pause(150);
+  }
+}
+
+/**
  * Build a smplr player for the given instrument against any AudioContext-like.
  *
  * smplr is imported DYNAMICALLY here (not at module top level) so it lands in
@@ -71,7 +119,7 @@ export async function createPlayer(
   ctx: BaseAudioContext,
   options: { scheduler?: Scheduler; destination?: AudioNode } = {}
 ): Promise<Player> {
-  const { SplendidGrandPiano, Soundfont, ElectricPiano, HttpStorage } = await import("smplr");
+  const { SplendidGrandPiano, Soundfont, ElectricPiano, HttpStorage } = await importSmplr();
   // Missing or broken sample files fall back to a neighbouring sample
   const common = { storage: withSampleFallback(HttpStorage), ...options };
   switch (id) {
@@ -118,6 +166,7 @@ export class AudioEngine {
   private _loaded = false;
   // Dedup: all callers await the same promise so we never create two AudioContexts
   private _loadPromise: Promise<void> | null = null;
+  private _startupWaited = false;
 
   async load() {
     if (this._loaded) return;
@@ -125,6 +174,10 @@ export class AudioEngine {
     this._loadPromise = (async () => {
       try {
         if (!this.ctx) this.ctx = new AudioContext();
+        if (!this._startupWaited) {
+          this._startupWaited = true;
+          await waitForStartupSettled();
+        }
         this.player = await createPlayer(this._currentId, this.ctx);
         await this.player.ready;
         try {
