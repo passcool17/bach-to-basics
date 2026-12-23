@@ -4,6 +4,12 @@
  * Song titles (Eternia, Auld Lang Syne) and note names are deliberately absent.
  */
 export const FR: Record<string, string> = {
+  // Computer keyboard option (Dec 22, 2026)
+  "Computer keyboard": "Clavier d'ordinateur",
+  "Play the piano with this computer's keys: Z-M = lower octave, Q-I = upper octave. - / = or down / up arrows shift the octave (C2-C4 or C3-C5).":
+    "Joue du piano avec les touches de cet ordinateur : Z-M = octave grave, Q-I = octave aiguë. - / = ou les flèches bas / haut décalent l'octave (C2-C4 ou C3-C5).",
+  Octave: "Octave",
+  "Which 2 octaves the keys play": "Les 2 octaves jouées par les touches",
   // Difficulty pills and home scroll hint (Dec 22, 2026)
   "Very Easy": "Très facile",
   Traditional: "Traditionnel",

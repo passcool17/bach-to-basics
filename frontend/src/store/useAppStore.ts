@@ -121,6 +121,10 @@ export interface AppSettings {
   /** Show the advanced controls (Library, Stats, import/export, loop, metronome,
    *  speed, hand mutes, wait mode, test, Piano/All views, theme). Off by default. */
   advancedControls: boolean;
+  /** Computer keyboard plays the piano: Z-M / Q-I rows, 2 stacked octaves (off by default) */
+  computerKeyboard: boolean;
+  /** Octave shift of the computer keyboard: 0 = C3-C5, -1 = C2-C4 */
+  computerKeyboardOctave: number;
   /** Live sky behind the falling notes: time of day + weather of the chosen place */
   liveSky: boolean;
   skyPlaceName: string;
@@ -389,6 +393,8 @@ export const DEFAULT_SETTINGS: AppSettings = {
   transposeSemitones: 0,
   advancedControls: false,
   liveSky: true,
+  computerKeyboard: false,
+  computerKeyboardOctave: 0,
   skyPlaceName: "Québec",
   skyPlaceLat: 46.8139,
   skyPlaceLon: -71.208,

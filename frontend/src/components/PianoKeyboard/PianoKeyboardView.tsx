@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import bus from "../../engine/EventBus";
 import { PianoKeyboard } from "./PianoKeyboard";
 import { useAppStore, COLOR_PRESET_VALUES } from "../../store/useAppStore";
@@ -7,6 +7,7 @@ import type { NoteEvent } from "@bach-to-basics/shared";
 import { capShortLandscapeKeyboard, keyboardHeightForView } from "../../utils/keyboardSize";
 import { computeFingerCues, cueSignature } from "../../utils/fingerCues";
 import { pitchPaletteFor } from "../../utils/pitchColors";
+import { computerKeyLabels, normalizeOctaveShift } from "../../utils/computerKeyboard";
 
 export function PianoKeyboardView() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -77,6 +78,9 @@ export function PianoKeyboardView() {
       useFlats: settings.useFlats,
       customColors: themeColors,
       pitchPalette: pitchPaletteFor(settings),
+      computerLabels: settings.computerKeyboard
+        ? computerKeyLabels(normalizeOctaveShift(settings.computerKeyboardOctave))
+        : null,
       onKeyPress: (midi) => {
         // playMidi loads audio if needed, plays sound, and emits input:note:on
         syncEngine.playMidi(midi, 90);
@@ -173,6 +177,22 @@ export function PianoKeyboardView() {
   }, [layoutMode]);
 
   const pitchPalette = pitchPaletteFor(settings);
+  const computerLabels = useMemo(
+    () =>
+      settings.computerKeyboard
+        ? computerKeyLabels(normalizeOctaveShift(settings.computerKeyboardOctave))
+        : null,
+    [settings.computerKeyboard, settings.computerKeyboardOctave]
+  );
+  useEffect(() => {
+    kbRef.current?.setOptions({ computerLabels });
+    const el = containerRef.current;
+    if (el) {
+      if (computerLabels)
+        el.dataset.computerKeys = [...computerLabels].map(([m, l]) => m + ":" + l).join(",");
+      else delete el.dataset.computerKeys;
+    }
+  }, [computerLabels]);
   useEffect(() => {
     kbRef.current?.setOptions({
       noteLabelMode: settings.noteLabelMode,

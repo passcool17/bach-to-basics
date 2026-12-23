@@ -118,6 +118,8 @@ export interface PianoKeyboardOptions {
   customColors?: CustomColors;
   /** Light pressed keys by pitch with this palette instead of by hand (null: off) */
   pitchPalette?: PitchPalette | null;
+  /** Computer-keyboard letters per MIDI key (null/empty: none shown) */
+  computerLabels?: ReadonlyMap<number, string> | null;
   onKeyPress?: (midi: number) => void;
   onKeyRelease?: (midi: number) => void;
 }
@@ -138,6 +140,11 @@ export class PianoKeyboard {
   private keyContainers = new Map<number, PIXI.Container>();
   private keys = new Map<number, PIXI.Graphics>();
   private keyLabels = new Map<number, PIXI.Text>();
+  /** Computer-keyboard letter badge per key (only visible when the option is on) */
+  private computerBadges = new Map<
+    number,
+    { box: PIXI.Container; bg: PIXI.Graphics; text: PIXI.Text }
+  >();
   /** Finger badge per key (circle + number), shown for the current finger cues */
   private fingerBadges = new Map<
     number,
@@ -264,6 +271,26 @@ export class PianoKeyboard {
         this.keyLabels.set(midi, label);
       }
 
+      // Computer-keyboard letter (top of the key; hidden unless the option is on)
+      {
+        const box = new PIXI.Container();
+        box.visible = false;
+        const bg = new PIXI.Graphics();
+        const text = new PIXI.Text({
+          text: "",
+          style: {
+            fontSize: 10,
+            fill: 0x111827,
+            fontFamily: "Space Grotesk, system-ui, sans-serif",
+            fontWeight: "700",
+          },
+        });
+        text.anchor.set(0.5, 0.5);
+        box.addChild(bg, text);
+        container.addChild(box);
+        this.computerBadges.set(midi, { box, bg, text });
+      }
+
       // Finger badge (filled in by updateBadge from the current finger cues).
       // Inside the key's container, so it moves with the key-press animation.
       {
@@ -338,6 +365,7 @@ export class PianoKeyboard {
     this.app.stage.addChild(root);
     // Rebuilt keys (e.g. after a resize) get the current cues back
     for (const midi of this.cues.keys()) this.updateBadge(midi);
+    for (const midi of this.computerBadges.keys()) this.updateComputerBadge(midi);
   }
 
   // ── Painting ──────────────────────────────────────────────────────────────
@@ -553,6 +581,33 @@ export class PianoKeyboard {
     badge.box.visible = true;
   }
 
+  /** Computer-keyboard letter at the top of the key (light badge, dark letter). */
+  private updateComputerBadge(midi: number) {
+    const badge = this.computerBadges.get(midi);
+    if (!badge) return;
+    const label = this.opts.computerLabels?.get(midi) ?? "";
+    this.wake();
+    if (!label) {
+      badge.box.visible = false;
+      return;
+    }
+    const white = isWhite(midi);
+    const bw = white ? this.whiteW : this.blackW;
+    const h = white ? this.whiteH : this.blackH;
+    const d = Math.max(8, Math.min(bw * 0.72, h * 0.3, 22));
+    badge.bg.clear();
+    badge.bg.roundRect(-d / 2, -d / 2, d, d, d * 0.28).fill(white ? 0xffffff : 0xf3f4f6);
+    badge.bg
+      .roundRect(-d / 2, -d / 2, d, d, d * 0.28)
+      .stroke({ width: 1, color: 0x111827, alpha: white ? 0.55 : 0.9 });
+    badge.text.text = label;
+    badge.text.style.fontSize = Math.max(7, d * 0.7);
+    badge.text.style.fill = 0x111827;
+    badge.box.x = bw / 2;
+    badge.box.y = d / 2 + (white ? 4 : 3);
+    badge.box.visible = true;
+  }
+
   private noteLabel(midi: number): string {
     const mode = this.opts.noteLabelMode ?? "none";
     if (mode === "none") return "";
@@ -653,6 +708,9 @@ export class PianoKeyboard {
         if (state.playbackActive || state.inputActive) this.redrawKey(midi);
       }
     }
+    if ("computerLabels" in opts) {
+      for (const midi of this.computerBadges.keys()) this.updateComputerBadge(midi);
+    }
     // Finger badges follow the fingering toggle and the hand colours
     if ("showFingering" in opts || "customColors" in opts || "showHandColors" in opts) {
       for (const midi of this.fingerBadges.keys()) this.updateBadge(midi);
@@ -674,6 +732,7 @@ export class PianoKeyboard {
     this.keys.clear();
     this.keyContainers.clear();
     this.keyLabels.clear();
+    this.computerBadges.clear();
     this.fingerBadges.clear();
     this.keyStates.clear();
     this.app.stage.removeChildren();

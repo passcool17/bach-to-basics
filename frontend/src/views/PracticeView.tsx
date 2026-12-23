@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, useMemo } from "react";
 import { FallingNotesView } from "../components/FallingNotes/FallingNotesView";
 import { PianoKeyboardView } from "../components/PianoKeyboard/PianoKeyboardView";
+import { useComputerKeyboard } from "../hooks/useComputerKeyboard";
 import { SheetMusicView } from "../components/SheetMusic/SheetMusicView";
 import { TransportControls } from "../components/Transport/TransportControls";
 import { SettingsPanel } from "../components/Transport/SettingsPanel";
@@ -69,6 +70,7 @@ const APP_MODES = [
 ] as const;
 
 export function PracticeView() {
+  useComputerKeyboard();
   const [settingsOpen, setSettingsOpen] = useState(false);
   usePracticeTracker();
   const [focus, setFocus] = useFocusMode();

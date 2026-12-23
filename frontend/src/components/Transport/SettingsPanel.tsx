@@ -1,4 +1,5 @@
 import { useAppStore } from "../../store/useAppStore";
+import { normalizeOctaveShift } from "../../utils/computerKeyboard";
 import { SkySettings } from "./SkySettings";
 import type {
   NoteFilter,
@@ -214,7 +215,7 @@ function Row({
         className="settings-row flex items-center justify-between gap-4"
         style={{ paddingTop: 7, paddingBottom: 7, borderRadius: 4 }}
       >
-        <div className="shrink-0" title={title}>
+        <div className="min-w-0 flex-1" title={title}>
           <span
             style={{
               fontSize: 13.5,
@@ -238,7 +239,7 @@ function Row({
             </span>
           )}
         </div>
-        <div className="flex items-center gap-1.5 flex-wrap justify-end">{children}</div>
+        <div className="flex items-center gap-1.5 flex-wrap justify-end shrink-0">{children}</div>
       </div>
     </RowLabelContext.Provider>
   );
@@ -878,6 +879,80 @@ export function SettingsPanel({ open, onClose }: { open: boolean; onClose: () =>
               <SkySettings />
             </Section>
           )}
+
+          {/* -- Computer keyboard piano (Piano Hero 37 option, off by default) -- */}
+          <Section title="Keyboard">
+            <Row
+              stacked
+              label="Computer keyboard"
+              sublabel="Play the piano with this computer's keys: Z-M = lower octave, Q-I = upper octave. - / = or down / up arrows shift the octave (C2-C4 or C3-C5)."
+            >
+              <Toggle
+                active={settings.computerKeyboard}
+                aria-label="Computer keyboard"
+                onClick={() => updateSettings({ computerKeyboard: !settings.computerKeyboard })}
+              />
+            </Row>
+            {settings.computerKeyboard && (
+              <Row stacked label="Octave" sublabel="Which 2 octaves the keys play">
+                <div
+                  role="group"
+                  aria-label="Octave"
+                  data-testid="computer-keyboard-octave"
+                  style={{ display: "flex", gap: 6 }}
+                >
+                  <button
+                    type="button"
+                    data-testid="computer-keyboard-octave-low"
+                    aria-pressed={normalizeOctaveShift(settings.computerKeyboardOctave) === -1}
+                    onClick={() => updateSettings({ computerKeyboardOctave: -1 })}
+                    style={{
+                      fontSize: 12,
+                      padding: "4px 10px",
+                      borderRadius: 6,
+                      cursor: "pointer",
+                      border: "1px solid var(--color-border)",
+                      background:
+                        normalizeOctaveShift(settings.computerKeyboardOctave) === -1
+                          ? "#9333ea"
+                          : "var(--color-surface-2)",
+                      color:
+                        normalizeOctaveShift(settings.computerKeyboardOctave) === -1
+                          ? "#fff"
+                          : "var(--color-text)",
+                      fontWeight: 600,
+                    }}
+                  >
+                    C2-C4
+                  </button>
+                  <button
+                    type="button"
+                    data-testid="computer-keyboard-octave-high"
+                    aria-pressed={normalizeOctaveShift(settings.computerKeyboardOctave) === 0}
+                    onClick={() => updateSettings({ computerKeyboardOctave: 0 })}
+                    style={{
+                      fontSize: 12,
+                      padding: "4px 10px",
+                      borderRadius: 6,
+                      cursor: "pointer",
+                      border: "1px solid var(--color-border)",
+                      background:
+                        normalizeOctaveShift(settings.computerKeyboardOctave) === 0
+                          ? "#9333ea"
+                          : "var(--color-surface-2)",
+                      color:
+                        normalizeOctaveShift(settings.computerKeyboardOctave) === 0
+                          ? "#fff"
+                          : "var(--color-text)",
+                      fontWeight: 600,
+                    }}
+                  >
+                    C3-C5
+                  </button>
+                </div>
+              </Row>
+            )}
+          </Section>
 
           {/* ── Appearance ─────────────────────────────────────────────────── */}
           <Section title="Appearance">
