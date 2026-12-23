@@ -2,7 +2,16 @@
  * Home level filter, star / streak / daily-goal pills, and the small star and
  * crown marks used on the song cards and the victory screen. EN + FR.
  */
-import { BUILTIN_SONGS, type Difficulty } from "../../songs/builtinSongs";
+import { BUILTIN_SONGS, WARMUP_SONGS, type Difficulty } from "../../songs/builtinSongs";
+import {
+  PROFILES,
+  PROFILE_EVENT,
+  PROFILE_LABEL,
+  activeProfile,
+  setActiveProfile,
+  type ProfileId,
+} from "../../utils/profiles";
+import { useEffect, useState } from "react";
 import {
   MAX_STARS_PER_SONG,
   celebratedTiers,
@@ -12,7 +21,47 @@ import {
 } from "../../utils/motivation";
 import { motivationText } from "./text";
 
-export type LevelFilter = "all" | Difficulty;
+export type LevelFilter = "all" | Difficulty | "warmup";
+
+/** Re-render when the player switches profile (Pascal / Camille) */
+function useProfile(): ProfileId {
+  const [p, setP] = useState<ProfileId>(() => activeProfile());
+  useEffect(() => {
+    const f = () => setP(activeProfile());
+    window.addEventListener(PROFILE_EVENT, f);
+    window.addEventListener("storage", f);
+    return () => {
+      window.removeEventListener(PROFILE_EVENT, f);
+      window.removeEventListener("storage", f);
+    };
+  }, []);
+  return p;
+}
+
+function ProfileSwitcher() {
+  const profile = useProfile();
+  return (
+    <div
+      className="profile-switch"
+      role="group"
+      aria-label="Player profile"
+      data-testid="profile-switch"
+    >
+      {PROFILES.map((p) => (
+        <button
+          key={p}
+          type="button"
+          data-profile={p}
+          aria-pressed={profile === p}
+          onClick={() => setActiveProfile(p)}
+          title={PROFILE_LABEL[p] + ": separate stars, records, streak and daily goal"}
+        >
+          {PROFILE_LABEL[p]}
+        </button>
+      ))}
+    </div>
+  );
+}
 
 export function Stars({ count, size }: { count: number; size?: number }) {
   return (
@@ -61,20 +110,22 @@ export function HomeBar({
   onFilter: (f: LevelFilter) => void;
 }) {
   const t = motivationText();
+  useProfile(); // refresh stars, streak and daily goal when the profile changes
   const done = celebratedTiers();
   const stars = totalStars(
     BUILTIN_SONGS.map((s) => s.id),
     readRecords()
   );
   const daily = dailyProgress();
-  const levels: LevelFilter[] = ["all", "very-easy", "easy", "intermediate"];
+  const levels: LevelFilter[] = ["all", "very-easy", "easy", "intermediate", "warmup"];
   return (
     <div className="home-bar" data-testid="home-bar">
       <div className="level-filter" role="group" aria-label={t.filter}>
         {levels.map((level) => {
-          const count = BUILTIN_SONGS.filter(
-            (s) => level === "all" || s.difficulty === level
-          ).length;
+          const count =
+            level === "warmup"
+              ? WARMUP_SONGS.length
+              : BUILTIN_SONGS.filter((s) => level === "all" || s.difficulty === level).length;
           const complete = level !== "all" && done.includes(level);
           return (
             <button
@@ -121,6 +172,7 @@ export function HomeBar({
           More songs
         </span>
       </div>
+      <ProfileSwitcher />
       <div className="home-stats">
         <span data-testid="star-total" title={t.stars}>
           <b aria-hidden="true">★</b> {stars} / {BUILTIN_SONGS.length * MAX_STARS_PER_SONG}

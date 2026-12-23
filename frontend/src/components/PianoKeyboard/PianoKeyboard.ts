@@ -154,6 +154,8 @@ export class PianoKeyboard {
   /** Key previewed from the sheet (Pencil/mouse hovering a note), tinted in its hand colour */
   private preview: { midi: number; hand: FingerCue["hand"] } | null = null;
   private keyStates = new Map<number, KeyState>();
+  /** Next key glow: keys of the upcoming notes (~0.5 s before), with their hand */
+  private nextGlow = new Map<number, "left" | "right" | "unknown">();
   private opts: PianoKeyboardOptions;
 
   private whiteW = 0;
@@ -518,6 +520,21 @@ export class PianoKeyboard {
 
     this.paintKey(g, w, h, white, active, color, state.hand, !active && state.hovered);
 
+    // Next key glow: soft hand-coloured wash + inner outline on a key that is not pressed
+    const glowHand = this.nextGlow.get(midi);
+    if (glowHand !== undefined && !active) {
+      const cc = this.opts.customColors;
+      const tint = hexToNum(
+        glowHand === "left" ? (cc?.leftHand ?? "#4fc3dc") : (cc?.rightHand ?? "#f2d21b")
+      );
+      g.roundRect(1.5, 1.5, w - 3, h - 3, 3);
+      g.fill({ color: tint, alpha: white ? 0.3 : 0.42 });
+      const band = Math.min(h * 0.22, 18);
+      g.rect(2, 1.5, w - 4, band);
+      g.fill({ color: tint, alpha: 0.35 });
+      g.roundRect(2.5, 2.5, w - 5, h - 5, 3);
+      g.stroke({ width: 2.5, color: tint, alpha: 0.95 });
+    }
     // Preview tint (a note hovered on the sheet): a clear hand-coloured wash
     if (this.preview?.midi === midi && !active) {
       const tint = hexToNum(this.badgeColor(this.preview.hand));
@@ -526,6 +543,16 @@ export class PianoKeyboard {
       g.roundRect(1, 1, w - 2, h - 2, 3);
       g.stroke({ width: 2, color: tint, alpha: 0.95 });
     }
+  }
+
+  /** Next key glow: set the upcoming keys (empty map clears). Repaints only changed keys. */
+  setNextGlow(next: Map<number, "left" | "right" | "unknown">) {
+    const changed = new Set<number>();
+    for (const [m, h] of this.nextGlow) if (next.get(m) !== h) changed.add(m);
+    for (const [m, h] of next) if (this.nextGlow.get(m) !== h) changed.add(m);
+    if (!changed.size) return;
+    this.nextGlow = new Map(next);
+    for (const m of changed) this.redrawKey(m);
   }
 
   /** Highlight the key of a note previewed on the sheet (null clears it). */

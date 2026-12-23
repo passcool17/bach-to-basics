@@ -1,5 +1,6 @@
 import { useAppStore } from "../../store/useAppStore";
 import { currentLang } from "../../i18n";
+import { SectionPicker } from "./SectionPicker";
 
 /**
  * Beginner practice shortcuts in the transport row (simple UI, always visible while a song is open):
@@ -163,6 +164,7 @@ export function PracticeControls() {
         {seg("right", t.right, t.rightTitle)}
         {seg("left", t.left, t.leftTitle)}
       </div>
+      <SectionPicker />
     </div>
   );
 }

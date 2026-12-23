@@ -18,6 +18,7 @@ import { useAppStore } from "../store/useAppStore";
 import { songFingerprint } from "../utils/bestScores";
 import { BUILTIN_SONGS, builtinSongByTitle } from "../songs/builtinSongs";
 import { accuracyFor, isAssistedRun, recordCompletion, starsForRun } from "../utils/motivation";
+import { profileKey } from "../utils/profiles";
 import type { NoteEvent } from "@bach-to-basics/shared";
 
 export type Judgement = "perfect" | "good" | "ok" | "miss";
@@ -353,7 +354,7 @@ class HeroScore {
     const accuracy = accuracyFor(hits, hits + this.state.missed, this.state.wrong);
     let previous = 0;
     try {
-      previous = Number(localStorage.getItem(BEST_PREFIX + this.songKey) ?? 0) || 0;
+      previous = Number(localStorage.getItem(profileKey(BEST_PREFIX + this.songKey)) ?? 0) || 0;
     } catch {
       /* ignore */
     }
@@ -374,7 +375,7 @@ class HeroScore {
     }
     try {
       localStorage.setItem(
-        BEST_PREFIX + this.songKey,
+        profileKey(BEST_PREFIX + this.songKey),
         String(Math.max(previous, this.state.score))
       );
     } catch {

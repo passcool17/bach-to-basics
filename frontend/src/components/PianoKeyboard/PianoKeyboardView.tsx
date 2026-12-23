@@ -8,6 +8,7 @@ import { capShortLandscapeKeyboard, keyboardHeightForView } from "../../utils/ke
 import { computeFingerCues, cueSignature } from "../../utils/fingerCues";
 import { pitchPaletteFor } from "../../utils/pitchColors";
 import { computerKeyLabels, normalizeOctaveShift } from "../../utils/computerKeyboard";
+import { glowSignature, upcomingKeys } from "../../utils/nextKeyGlow";
 
 export function PianoKeyboardView() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -41,6 +42,25 @@ export function PianoKeyboardView() {
   const cueTime = useRef(0);
   // null = unknown, so the next update always repaints (even with no badges)
   const cueSig = useRef<string | null>(null);
+  // Next key glow (Settings option, off by default): upcoming keys ~0.5 s ahead
+  const glowOn = useRef(false);
+  const glowSig = useRef<string | null>(null);
+  const updateGlow = useCallback(() => {
+    const kb = kbRef.current;
+    if (!kb) return;
+    const i = cueInputs.current;
+    const next = glowOn.current
+      ? upcomingKeys(i.notes, cueTime.current, {
+          transpose: i.transpose,
+          activeHands: i.activeHands,
+        })
+      : new Map<number, "left" | "right" | "unknown">();
+    const sig = glowSignature(next);
+    if (sig === glowSig.current) return;
+    glowSig.current = sig;
+    kb.setNextGlow(next);
+  }, []);
+
   const updateCues = useCallback(() => {
     const kb = kbRef.current;
     if (!kb) return;
@@ -102,9 +122,17 @@ export function PianoKeyboardView() {
     const onInputOn = ({ midi }: { midi: number; velocity: number }) => kb.inputNoteOn(midi);
     const onInputOff = ({ midi }: { midi: number }) => kb.inputNoteOff(midi);
     const onStateChange = ({ status }: { status: string; seconds: number }) => {
-      if (status === "stopped") kb.reset();
+      if (status === "stopped") {
+        kb.reset();
+        glowSig.current = null; // reset repaints every key: re-apply the glow
+        updateGlow();
+      }
     };
-    const onSeek = () => kb.reset();
+    const onSeek = () => {
+      kb.reset();
+      glowSig.current = null;
+      updateGlow();
+    };
     const onPreview = ({
       midi,
       hand,
@@ -115,6 +143,7 @@ export function PianoKeyboardView() {
     const onTick = ({ seconds }: { seconds: number }) => {
       cueTime.current = seconds;
       updateCues();
+      updateGlow();
     };
 
     bus.on("note:on", onNoteOn as never);
@@ -160,7 +189,26 @@ export function PianoKeyboardView() {
     };
     cueSig.current = null; // force a refresh
     updateCues();
-  }, [doc, settings.transposeSemitones, settings.activeHands, settings.showFingering, updateCues]);
+    updateGlow();
+  }, [
+    doc,
+    settings.transposeSemitones,
+    settings.activeHands,
+    settings.showFingering,
+    updateCues,
+    updateGlow,
+  ]);
+  const nextKeyGlow = settings.nextKeyGlow;
+  useEffect(() => {
+    glowOn.current = !!nextKeyGlow;
+    glowSig.current = null;
+    updateGlow();
+    const el = containerRef.current;
+    if (el) {
+      if (nextKeyGlow) el.dataset.nextKeyGlow = "on";
+      else delete el.dataset.nextKeyGlow;
+    }
+  }, [nextKeyGlow, updateGlow]);
 
   // Compact keyboard in the sheet view on short landscape screens
   useEffect(() => {

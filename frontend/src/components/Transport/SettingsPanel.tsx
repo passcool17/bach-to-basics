@@ -1,6 +1,7 @@
 import { useAppStore } from "../../store/useAppStore";
 import { normalizeOctaveShift } from "../../utils/computerKeyboard";
 import { SkySettings } from "./SkySettings";
+import { PssTesterDialog } from "./PssTesterDialog";
 import type {
   NoteFilter,
   ColorTheme,
@@ -737,6 +738,11 @@ export function SettingsPanel({ open, onClose }: { open: boolean; onClose: () =>
     generateFingering,
   } = useAppStore();
   const fingerEdits = countFingerEdits(doc);
+  const [pssTester, setPssTester] = useState(false);
+  const pssTesterRef = useRef(pssTester);
+  useEffect(() => {
+    pssTesterRef.current = pssTester;
+  }, [pssTester]);
 
   // Computes the inline style for range inputs.
   // Sets --fill-pct so the CSS gradient draws the correct filled/unfilled split.
@@ -771,6 +777,8 @@ export function SettingsPanel({ open, onClose }: { open: boolean; onClose: () =>
     closeRef.current?.focus();
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
+        // The PSS-A50 tester sits on top: Escape closes it first
+        if (pssTesterRef.current) return;
         e.stopPropagation();
         onCloseRef.current();
       }
@@ -881,9 +889,8 @@ export function SettingsPanel({ open, onClose }: { open: boolean; onClose: () =>
           )}
 
           {/* -- Computer keyboard piano (Piano Hero 37 option, off by default) -- */}
-          <Section title="Keyboard">
+          <Section title="Computer keyboard">
             <Row
-              stacked
               label="Computer keyboard"
               sublabel="Play the piano with this computer's keys: Z-M = lower octave, Q-I = upper octave. - / = or down / up arrows shift the octave (C2-C4 or C3-C5)."
             >
@@ -952,6 +959,44 @@ export function SettingsPanel({ open, onClose }: { open: boolean; onClose: () =>
                 </div>
               </Row>
             )}
+          </Section>
+
+          {/* ── Beginner helpers (Piano Hero 37) ───────────────────────────── */}
+          <Section title="Beginner helpers">
+            <Row
+              label="Next key glow"
+              sublabel="Softly lights the upcoming key about half a second before the note lands."
+            >
+              <Toggle
+                active={!!settings.nextKeyGlow}
+                aria-label="Next key glow"
+                onClick={() => updateSettings({ nextKeyGlow: !settings.nextKeyGlow })}
+              />
+            </Row>
+            <Row
+              label="Test my PSS-A50"
+              sublabel="Check the USB-MIDI connection and the 37 keys (C2-C5)."
+            >
+              <button
+                type="button"
+                data-testid="pss-tester-open"
+                onClick={() => setPssTester(true)}
+                style={{
+                  padding: "6px 12px",
+                  borderRadius: 8,
+                  border: "1px solid var(--color-border)",
+                  background: "var(--color-surface-2)",
+                  color: "var(--color-text)",
+                  fontWeight: 700,
+                  fontSize: 12.5,
+                  fontFamily: "inherit",
+                  cursor: "pointer",
+                  whiteSpace: "nowrap",
+                }}
+              >
+                Open
+              </button>
+            </Row>
           </Section>
 
           {/* ── Appearance ─────────────────────────────────────────────────── */}
@@ -2289,6 +2334,7 @@ export function SettingsPanel({ open, onClose }: { open: boolean; onClose: () =>
           <ResetButton />
         </div>
       </div>
+      {pssTester && <PssTesterDialog onClose={() => setPssTester(false)} />}
     </>
   );
 }

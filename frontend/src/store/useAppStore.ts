@@ -125,6 +125,8 @@ export interface AppSettings {
   computerKeyboard: boolean;
   /** Octave shift of the computer keyboard: 0 = C3-C5, -1 = C2-C4 */
   computerKeyboardOctave: number;
+  /** Next key glow: softly light the upcoming key ~0.5 s before the note lands (off by default) */
+  nextKeyGlow: boolean;
   /** Live sky behind the falling notes: time of day + weather of the chosen place */
   liveSky: boolean;
   skyPlaceName: string;
@@ -395,6 +397,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   liveSky: true,
   computerKeyboard: false,
   computerKeyboardOctave: 0,
+  nextKeyGlow: false,
   skyPlaceName: "Québec",
   skyPlaceLat: 46.8139,
   skyPlaceLon: -71.208,

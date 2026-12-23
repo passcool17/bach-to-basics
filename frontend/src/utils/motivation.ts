@@ -15,6 +15,8 @@ export interface SongRecord {
   score: number;
 }
 
+import { profileKey } from "./profiles";
+
 export const RECORDS_KEY = "piano-hero-records";
 export const DAYS_KEY = "piano-hero-days";
 export const TIERS_KEY = "piano-hero-tiers";
@@ -90,7 +92,7 @@ function writeJson(store: KeyValueStore | null, key: string, value: unknown): vo
 }
 
 export function readRecords(store = defaultStore()): Record<string, SongRecord> {
-  return readJson<Record<string, SongRecord>>(store, RECORDS_KEY, {});
+  return readJson<Record<string, SongRecord>>(store, profileKey(RECORDS_KEY, store), {});
 }
 
 export function totalStars(ids: string[], records: Record<string, SongRecord>): number {
@@ -113,7 +115,7 @@ type Days = Record<string, number>;
 
 /** Days in a row with a completed song, ending today (or yesterday: not lost yet) */
 export function dailyProgress(store = defaultStore(), now = new Date()) {
-  const days = readJson<Days>(store, DAYS_KEY, {});
+  const days = readJson<Days>(store, profileKey(DAYS_KEY, store), {});
   const today = localDate(now);
   let d = days[today] ? today : dayBefore(today);
   let streak = 0;
@@ -125,7 +127,7 @@ export function dailyProgress(store = defaultStore(), now = new Date()) {
 }
 
 export function celebratedTiers(store = defaultStore()): string[] {
-  return readJson<string[]>(store, TIERS_KEY, []);
+  return readJson<string[]>(store, profileKey(TIERS_KEY, store), []);
 }
 
 export interface Completion {
@@ -162,12 +164,12 @@ export function recordCompletion(
     score: Math.max(previousScore, run.score),
   };
   records[run.songId] = record;
-  writeJson(store, RECORDS_KEY, records);
+  writeJson(store, profileKey(RECORDS_KEY, store), records);
 
-  const days = readJson<Days>(store, DAYS_KEY, {});
+  const days = readJson<Days>(store, profileKey(DAYS_KEY, store), {});
   const today = localDate(now);
   days[today] = (days[today] ?? 0) + 1;
-  writeJson(store, DAYS_KEY, days);
+  writeJson(store, profileKey(DAYS_KEY, store), days);
 
   let newTier: string | null = null;
   const tier = songs.find((s) => s.id === run.songId)?.difficulty;
@@ -178,7 +180,7 @@ export function recordCompletion(
     songs.filter((s) => s.difficulty === tier).every((s) => (records[s.id]?.stars ?? 0) >= 1)
   ) {
     newTier = tier;
-    writeJson(store, TIERS_KEY, [...done, tier]);
+    writeJson(store, profileKey(TIERS_KEY, store), [...done, tier]);
   }
   return {
     record,

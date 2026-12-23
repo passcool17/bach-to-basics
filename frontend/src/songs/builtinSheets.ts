@@ -40,4 +40,8 @@ export const BUILTIN_SHEETS: [string, string][] = [
   ["Prelude in E Minor, Op. 28 No. 4", "songs/chopin-prelude-e-minor.musicxml"],
   ["Air on the G String", "songs/air-on-the-g-string.musicxml"],
   ["Spring — Four Seasons", "songs/spring-four-seasons.musicxml"],
+  ["C Major Scale (1 octave)", "songs/warmup-c-major-scale.musicxml"],
+  ["5-Finger Warm-up", "songs/warmup-five-finger.musicxml"],
+  ["Basic Chords (C-F-G-C)", "songs/warmup-basic-chords.musicxml"],
+  ["Two-Hand Independence", "songs/warmup-two-hands.musicxml"],
 ];

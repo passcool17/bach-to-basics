@@ -4,6 +4,36 @@
  * Song titles (Eternia, Auld Lang Syne) and note names are deliberately absent.
  */
 export const FR: Record<string, string> = {
+  "Player profile": "Profil du joueur",
+  "Pascal: separate stars, records, streak and daily goal":
+    "Pascal : étoiles, records, série et objectif du jour séparés",
+  "Camille: separate stars, records, streak and daily goal":
+    "Camille : étoiles, records, série et objectif du jour séparés",
+  "Beginner helpers": "Aides pour débuter",
+  "BEGINNER HELPERS": "AIDES POUR DÉBUTER",
+  "Next key glow": "Touche lumineuse",
+  "Softly lights the upcoming key about half a second before the note lands.":
+    "Illumine doucement la prochaine touche environ une demi-seconde avant l'arrivée de la note.",
+  "Test my PSS-A50": "Tester mon PSS-A50",
+  "Check the USB-MIDI connection and the 37 keys (C2-C5).":
+    "Vérifie la connexion USB-MIDI et les 37 touches (Do2 à Do5).",
+  "No MIDI keyboard connected: plug the USB-C → Micro-B cable, turn on the PSS-A50 and allow MIDI in the browser.":
+    "Aucun clavier MIDI connecté : branche le câble USB-C → Micro-B, allume le PSS-A50 et autorise le MIDI dans le navigateur.",
+  "37 keys, C2 to C5": "37 touches, Do2 à Do5",
+  Reset: "Réinitialiser",
+  "Play each key on the PSS-A50, or tap the keys here.":
+    "Joue chaque touche sur le PSS-A50, ou touche les touches ici.",
+  "All 37 keys work!": "Les 37 touches fonctionnent !",
+  "PSS-A50 tuning: Function → Tuning → 432.0 Hz":
+    "Accordage PSS-A50 : Function → Tuning → 432,0 Hz",
+  Section: "Section",
+  "Practise one section in a loop": "Travailler une section en boucle",
+  "C Major Scale (1 octave)": "Gamme de Do (1 octave)",
+  "5-Finger Warm-up": "Échauffement 5 doigts",
+  "Basic Chords (C-F-G-C)": "Accords de base (Do-Fa-Sol-Do)",
+  "Two-Hand Independence": "Indépendance 2 mains",
+  "COMPUTER KEYBOARD": "CLAVIER D'ORDINATEUR",
+
   // Computer keyboard option (Dec 22, 2026)
   "Computer keyboard": "Clavier d'ordinateur",
   "Play the piano with this computer's keys: Z-M = lower octave, Q-I = upper octave. - / = or down / up arrows shift the octave (C2-C4 or C3-C5).":
@@ -539,6 +569,10 @@ export const FR: Record<string, string> = {
 };
 
 export const FR_PATTERNS: Array<[RegExp, (m: RegExpMatchArray) => string]> = [
+  [/^Connected: (.+)$/, (m) => "Connecté : " + m[1]],
+  [/^([0-9]+) \/ 37 keys tested$/, (m) => m[1] + " / 37 touches testées"],
+  [/^Section ([0-9]+)$/, (m) => "Section " + m[1]],
+  [/^([0-9]+) · Warm-up$/, (m) => m[1] + " · Échauffement"],
   // Home song cards: "number · composer"
   [/^(\d+) · Traditional$/, (m) => `${m[1]} · Traditionnel`],
   [/^(\d+) · Tchaikovsky$/, (m) => `${m[1]} · Tchaïkovski`],

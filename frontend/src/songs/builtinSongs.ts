@@ -480,6 +480,68 @@ export const BUILTIN_SONGS: BuiltinSong[] = [
   },
 ];
 
+/**
+ * 4 short warm-ups (1-2 min), shown only under the "Warm-ups" filter on Home, so the
+ * 37 songs stay 37. Completing one counts toward the active profile's daily goal.
+ */
+export const WARMUP_SONGS: BuiltinSong[] = [
+  {
+    id: "warmup-c-major-scale",
+    order: 1,
+    difficulty: "very-easy",
+    title: "C Major Scale (1 octave)",
+    composer: "Warm-up",
+    subtitle: "Warm-up · very easy · left hand blue, right hand yellow",
+    file: "songs/warmup-c-major-scale.mid",
+    sheet: "songs/warmup-c-major-scale.musicxml",
+    leftHand: "#4fc3dc",
+    rightHand: "#f2d21b",
+  },
+  {
+    id: "warmup-five-finger",
+    order: 2,
+    difficulty: "very-easy",
+    title: "5-Finger Warm-up",
+    composer: "Warm-up",
+    subtitle: "Warm-up · very easy · left hand blue, right hand yellow",
+    file: "songs/warmup-five-finger.mid",
+    sheet: "songs/warmup-five-finger.musicxml",
+    leftHand: "#4fc3dc",
+    rightHand: "#f2d21b",
+  },
+  {
+    id: "warmup-basic-chords",
+    order: 3,
+    difficulty: "easy",
+    title: "Basic Chords (C-F-G-C)",
+    composer: "Warm-up",
+    subtitle: "Warm-up · easy · left hand blue, right hand yellow",
+    file: "songs/warmup-basic-chords.mid",
+    sheet: "songs/warmup-basic-chords.musicxml",
+    leftHand: "#4fc3dc",
+    rightHand: "#f2d21b",
+  },
+  {
+    id: "warmup-two-hands",
+    order: 4,
+    difficulty: "easy",
+    title: "Two-Hand Independence",
+    composer: "Warm-up",
+    subtitle: "Warm-up · easy · left hand blue, right hand yellow",
+    file: "songs/warmup-two-hands.mid",
+    sheet: "songs/warmup-two-hands.musicxml",
+    leftHand: "#4fc3dc",
+    rightHand: "#f2d21b",
+  },
+];
+
+/** The 37 songs followed by the 4 warm-ups */
+export const ALL_BUILTIN: BuiltinSong[] = [...BUILTIN_SONGS, ...WARMUP_SONGS];
+
+export function isWarmup(song: { id: string } | null | undefined): boolean {
+  return !!song && WARMUP_SONGS.some((w) => w.id === song.id);
+}
+
 const KEY = "piano-hero-song";
 
 function applyLook(song: BuiltinSong): void {
@@ -523,7 +585,7 @@ export function syncBuiltinFromDocument(): void {
 export function currentBuiltinSong(): BuiltinSong | null {
   try {
     const id = localStorage.getItem(KEY);
-    return BUILTIN_SONGS.find((s) => s.id === id) ?? null;
+    return ALL_BUILTIN.find((s) => s.id === id) ?? null;
   } catch {
     return null;
   }
@@ -548,7 +610,7 @@ export async function openBuiltinSong(song: BuiltinSong): Promise<void> {
 
 /** The built-in song an open document is, by its exact title (null for the player's own files) */
 export function builtinSongByTitle(title: string | undefined): BuiltinSong | null {
-  return BUILTIN_SONGS.find((s) => s.title === title) ?? null;
+  return ALL_BUILTIN.find((s) => s.title === title) ?? null;
 }
 
 /**

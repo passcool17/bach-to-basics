@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useAppStore } from "../store/useAppStore";
 import {
   BUILTIN_SONGS,
+  WARMUP_SONGS,
   songCardCredit,
   DIFFICULTY_LABEL,
   currentBuiltinSong,
@@ -13,12 +14,13 @@ import {
 import { Crown, HomeBar, Stars, type LevelFilter } from "../components/Motivation/Motivation";
 import { readRecords } from "../utils/motivation";
 import { currentLang } from "../i18n";
+import { PROFILE_EVENT } from "../utils/profiles";
 
 const FILTER_KEY = "piano-hero-level";
 function readFilter(): LevelFilter {
   try {
     const v = localStorage.getItem(FILTER_KEY);
-    return v === "very-easy" || v === "easy" || v === "intermediate" ? v : "all";
+    return v === "very-easy" || v === "easy" || v === "intermediate" || v === "warmup" ? v : "all";
   } catch {
     return "all";
   }
@@ -73,6 +75,12 @@ export function BuiltinSongButtons() {
   // soft fade and a small "More songs" hint until the player reaches the bottom.
   const gridRef = useRef<HTMLDivElement>(null);
   const [filter, setFilter] = useState<LevelFilter>(readFilter);
+  const [, setProfileTick] = useState(0);
+  useEffect(() => {
+    const f = () => setProfileTick((n) => n + 1);
+    window.addEventListener(PROFILE_EVENT, f);
+    return () => window.removeEventListener(PROFILE_EVENT, f);
+  }, []); // re-read the records of the newly chosen profile
   const records = readRecords();
   const pickFilter = (f: LevelFilter) => {
     setFilter(f);
@@ -122,7 +130,10 @@ export function BuiltinSongButtons() {
           pointerEvents: "all",
         }}
       >
-        {BUILTIN_SONGS.filter((s) => filter === "all" || s.difficulty === filter).map((song) => (
+        {(filter === "warmup"
+          ? WARMUP_SONGS
+          : BUILTIN_SONGS.filter((s) => filter === "all" || s.difficulty === filter)
+        ).map((song) => (
           <button
             key={song.id}
             data-song-id={song.id}
