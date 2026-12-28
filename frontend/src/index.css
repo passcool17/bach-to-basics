@@ -1318,3 +1318,70 @@ html[data-live-sky="1"][data-sky-band]
   min-height: 32px;
   padding: 0 8px;
 }
+
+/* ── QA P2 + P3 fixes (Dec 28, 2026) ─────────────────────────────────────── */
+/* P3: segmented controls in Settings wrap instead of pushing the last button
+   (« Tout » in French) past the right edge of the panel. */
+.settings-row [role="radiogroup"] {
+  flex-wrap: wrap;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+.settings-row [role="radiogroup"] > button {
+  min-width: max-content;
+}
+
+/* P3: touch targets at least 44 x 44 px (Pascal / Camille, Ouvrir, Réinitialiser, Fermer) */
+.profile-switch button,
+[data-short-screen] .profile-switch button {
+  min-height: 44px;
+  min-width: 44px;
+}
+button[data-testid="pss-tester-open"],
+button[data-testid="reset-settings"],
+button[data-testid="clear-all-data"],
+button[aria-label="Close settings"],
+button[aria-label="Fermer les réglages"] {
+  min-height: 44px;
+  min-width: 44px;
+}
+
+/* P2: phone landscape home bar on one row (filters, profiles, stats), so the first
+   row of song cards is fully visible above the keyboard. The "More songs" hint is
+   hidden there because it does not fit on that single row. */
+@media (max-height: 500px) and (orientation: landscape) {
+  [data-short-screen] .home-bar {
+    flex-wrap: nowrap;
+    gap: 4px 8px;
+    padding-top: 1px;
+    padding-bottom: 1px;
+  }
+  [data-short-screen] .level-filter {
+    flex-wrap: nowrap;
+    gap: 4px;
+  }
+  [data-short-screen] .level-filter button {
+    padding: 0 8px;
+    font-size: 12px;
+    gap: 4px;
+  }
+  [data-short-screen] .home-stats {
+    flex-wrap: nowrap;
+    gap: 4px;
+    margin-left: auto;
+  }
+  [data-short-screen] .home-stats > span {
+    font-size: 11px;
+    padding: 3px 6px;
+  }
+  [data-short-screen] .home-more-fade {
+    display: none !important;
+  }
+  [data-short-screen] .profile-switch button {
+    padding: 0 10px;
+  }
+  [data-short-screen] .builtin-songs {
+    margin-top: -4px;
+  }
+}
