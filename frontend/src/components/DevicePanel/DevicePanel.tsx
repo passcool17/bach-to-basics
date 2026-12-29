@@ -5,27 +5,44 @@ import { useAppStore } from "../../store/useAppStore";
 import bus from "../../engine/EventBus";
 import { shortDeviceName } from "../../utils/deviceName";
 import { noWebMidiHelp } from "../../utils/midiHelp";
+import { pickMidiInput, type RememberedDevice } from "../../utils/midiAutoSelect";
 
-/** Remembered so the app reconnects by itself (e.g. after a Bluetooth drop). */
+/**
+ * Remembered so the app reconnects by itself (e.g. after a Bluetooth drop).
+ * Stored as JSON { id, name }; older versions stored just the name.
+ */
 const LAST_DEVICE_KEY = "b2b-midi-device";
-const rememberDevice = (name: string | null) => {
+const rememberDevice = (dev: RememberedDevice | null) => {
   try {
-    if (name) window.localStorage.setItem(LAST_DEVICE_KEY, name);
+    if (dev) window.localStorage.setItem(LAST_DEVICE_KEY, JSON.stringify(dev));
     else window.localStorage.removeItem(LAST_DEVICE_KEY);
   } catch {
     /* storage unavailable */
   }
 };
-const lastDevice = (): string | null => {
+const lastDevice = (): RememberedDevice | null => {
   try {
-    return window.localStorage.getItem(LAST_DEVICE_KEY);
+    const raw = window.localStorage.getItem(LAST_DEVICE_KEY);
+    if (!raw) return null;
+    if (raw.startsWith("{")) {
+      const v = JSON.parse(raw) as Partial<RememberedDevice>;
+      return {
+        id: typeof v.id === "string" ? v.id : null,
+        name: typeof v.name === "string" ? v.name : null,
+      };
+    }
+    return { id: null, name: raw };
   } catch {
     return null;
   }
 };
 
+/** Shown when the browser refuses MIDI (blocked, denied) or has no Web MIDI. */
+export const MIDI_BLOCKED_HELP =
+  "MIDI is blocked in this browser. In Brave, open brave://settings/content/midiDevices, allow MIDI for this site, then reload the page.";
+
 export function DevicePanel() {
-  const [inputs, setInputs] = useState<string[]>([]);
+  const [inputs, setInputs] = useState<{ id: string; name: string }[]>([]);
   const [midiStatus, setMidiStatus] = useState<"idle" | "enabled" | "error">("idle");
   const [retrying, setRetrying] = useState(false);
   const [open, setOpen] = useState(false);
@@ -33,7 +50,11 @@ export function DevicePanel() {
   const popoverRef = useRef<HTMLDivElement>(null);
   const { midiDeviceName, setMidiDevice, midiProblem, setMidiProblem } = useAppStore();
   // Latest connectDevice, for the WebMidi listeners registered once on mount
-  const connectRef = useRef<(name: string) => void>(() => {});
+  const connectRef = useRef<(id: string, manual?: boolean) => void>(() => {});
+  // Set by "Disconnect": no automatic pick until a device is plugged in again
+  const userDisconnected = useRef(false);
+
+  const listInputs = () => WebMidi.inputs.map((i) => ({ id: i.id, name: i.name, state: i.state }));
 
   // Ask the browser for MIDI: on start-up, and again from "Try again"
   const enableMidi = () =>
@@ -41,44 +62,49 @@ export function DevicePanel() {
       .then(() => {
         setMidiProblem(null);
         setMidiStatus("enabled");
-        setInputs(WebMidi.inputs.map((i) => i.name));
-        tryAutoConnect();
+        setInputs(listInputs());
+        autoSelect();
         // Once only, also after a retry
         WebMidi.removeListener("connected");
         WebMidi.removeListener("disconnected");
         WebMidi.addListener("connected", () => {
-          setInputs(WebMidi.inputs.map((i) => i.name));
-          tryAutoConnect();
+          setInputs(listInputs());
+          // A newly plugged device may be picked, even after "Disconnect"
+          userDisconnected.current = false;
+          autoSelect();
         });
         WebMidi.addListener("disconnected", (e) => {
-          setInputs(WebMidi.inputs.map((i) => i.name));
+          setInputs(listInputs());
           // Read the CURRENT device from the store: this listener lives on,
-          // so a `midiDeviceName` captured here would go stale.
-          if (e.port.name === useAppStore.getState().midiDeviceName) {
+          // so a midiDeviceName captured here would go stale.
+          const current = useAppStore.getState().midiDeviceName;
+          const stillThere = WebMidi.inputs.some((i) => i.name === current);
+          if (e.port.name === current && !stillThere) {
             syncEngine.resetLiveInput();
             setMidiDevice(null);
           }
+          // The chosen device is gone: fall back to the remembered one or auto-pick
+          autoSelect();
         });
       })
-      .catch((err: unknown) => {
-        const msg = err instanceof Error ? err.message : String(err);
+      .catch(() => {
         setMidiProblem(
           !navigator.requestMIDIAccess
             ? { kind: "unsupported", message: noWebMidiHelp() }
-            : {
-                kind: "blocked",
-                message: `The browser blocked MIDI access. Allow MIDI for this site in the browser's site settings, then try again. (${msg})`,
-              }
+            : { kind: "blocked", message: MIDI_BLOCKED_HELP }
         );
         setMidiStatus("error");
       });
 
-  // Reconnect the last used device when it's available and nothing is connected
-  // (on start-up, and when it comes back after a Bluetooth drop or unplug).
-  const tryAutoConnect = () => {
-    const last = lastDevice();
-    if (!last || useAppStore.getState().midiDeviceName) return;
-    if (WebMidi.inputs.some((i) => i.name === last)) connectRef.current(last);
+  // Pick an input when nothing is connected: the remembered one (by id, then
+  // name) if it is still there, otherwise the best real input (never "Midi
+  // Through" or a virtual port; a Yamaha / PSS / "Digital Keyboard" first).
+  // Runs on start-up and on every plug/unplug (WebMidi connected/disconnected,
+  // which come from the MIDIAccess statechange events).
+  const autoSelect = () => {
+    if (useAppStore.getState().midiDeviceName || userDisconnected.current) return;
+    const pick = pickMidiInput(listInputs(), lastDevice());
+    if (pick) connectRef.current(pick.id, false);
   };
 
   useEffect(() => {
@@ -123,14 +149,14 @@ export function DevicePanel() {
     };
   }, [open]);
 
-  const connectDevice = (name: string) => {
+  const connectDevice = (id: string, manual = true) => {
     if (midiDeviceName) {
       try {
-        WebMidi.getInputByName(midiDeviceName)?.removeListener();
+        WebMidi.inputs.find((i) => i.name === midiDeviceName)?.removeListener();
       } catch {}
     }
     syncEngine.resetLiveInput();
-    const input = WebMidi.getInputByName(name);
+    const input = WebMidi.inputs.find((i) => i.id === id);
     if (!input) return;
     // A device that comes back is often the same Input object, still holding
     // the listeners from before: clear them, or every note would arrive twice.
@@ -144,8 +170,13 @@ export function DevicePanel() {
     input.addListener("controlchange", (e) =>
       syncEngine.onControlChange(e.controller.number, e.rawValue ?? 0)
     );
-    setMidiDevice(name);
-    rememberDevice(name);
+    setMidiDevice(input.name);
+    // Only a choice made by hand becomes the remembered device; an automatic
+    // pick must not overwrite what the player chose earlier.
+    if (manual) {
+      userDisconnected.current = false;
+      rememberDevice({ id: input.id, name: input.name });
+    }
     setOpen(false);
   };
   useEffect(() => {
@@ -161,6 +192,7 @@ export function DevicePanel() {
     syncEngine.resetLiveInput();
     setMidiDevice(null);
     rememberDevice(null); // chosen by the user: don't reconnect by itself
+    userDisconnected.current = true;
     setOpen(false);
   };
 
@@ -213,6 +245,20 @@ export function DevicePanel() {
             >
               {midiProblem?.message ?? "MIDI isn't available."}
             </div>
+            {midiProblem?.kind === "unsupported" && (
+              <div
+                data-testid="midi-brave-help"
+                style={{
+                  fontSize: 12,
+                  lineHeight: 1.5,
+                  color: "var(--color-text-muted)",
+                  marginTop: 6,
+                  overflowWrap: "anywhere",
+                }}
+              >
+                {MIDI_BLOCKED_HELP}
+              </div>
+            )}
             <div style={{ fontSize: 12, color: "var(--color-text-muted)", marginTop: 6 }}>
               You can still play along on the on-screen keys.
             </div>
@@ -319,12 +365,12 @@ export function DevicePanel() {
             </div>
           ) : (
             <ul style={{ listStyle: "none", margin: 0, padding: "4px 0" }}>
-              {inputs.map((name) => {
+              {inputs.map(({ id, name }) => {
                 const isActive = name === midiDeviceName;
                 return (
-                  <li key={name}>
+                  <li key={id}>
                     <button
-                      onClick={() => connectDevice(name)}
+                      onClick={() => connectDevice(id)}
                       className="w-full text-left text-xs transition-colors flex items-center gap-2"
                       style={{
                         padding: "8px 12px",

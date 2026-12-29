@@ -237,6 +237,9 @@ export const FR: Record<string, string> = {
   "Live accuracy": "Précision en direct",
   "Loop from here: tap the last bar": "Boucle à partir d'ici : touche la dernière mesure",
   "MIDI Input": "Entrée MIDI",
+  "MIDI is blocked in this browser. In Brave, open brave://settings/content/midiDevices, allow MIDI for this site, then reload the page.":
+    "Le MIDI est bloqué dans ce navigateur. Dans Brave, ouvre brave://settings/content/midiDevices, autorise le MIDI pour ce site, puis recharge la page.",
+  "MIDI is blocked": "Le MIDI est bloqué",
   "MIDI unavailable": "MIDI indisponible",
   "MP3 audio": "Audio MP3",
   "Make it easier": "Rendre plus facile",
