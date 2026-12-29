@@ -7,6 +7,7 @@ import { renderOnDemand } from "../../utils/renderOnDemand";
 import { textColorOn } from "../../utils/sheetNoteLabels";
 import type { FingerCue } from "../../utils/fingerCues";
 import { pitchColorNum, type PitchPalette } from "../../utils/pitchColors";
+import { keySticker } from "../../utils/keyStickers";
 
 // ── Layout constants ──────────────────────────────────────────────────────────
 // Yamaha PSS-A50: 37 keys, C2 to C5 by default (owner's manual, keyboard diagram p.12)
@@ -120,6 +121,8 @@ export interface PianoKeyboardOptions {
   pitchPalette?: PitchPalette | null;
   /** Computer-keyboard letters per MIDI key (null/empty: none shown) */
   computerLabels?: ReadonlyMap<number, string> | null;
+  /** Coloured note stickers at the bottom of the keys (PSS-A50 stickers), default on */
+  stickers?: boolean;
   onKeyPress?: (midi: number) => void;
   onKeyRelease?: (midi: number) => void;
 }
@@ -149,6 +152,18 @@ export class PianoKeyboard {
   private fingerBadges = new Map<
     number,
     { box: PIXI.Container; bg: PIXI.Graphics; text: PIXI.Text }
+  >();
+  /** Note sticker per key (rounded sticker + big letter) */
+  private stickers = new Map<
+    number,
+    {
+      box: PIXI.Container;
+      bg: PIXI.Graphics;
+      text: PIXI.Text;
+      w: number;
+      h: number;
+      fontPx: number;
+    }
   >();
   private cues = new Map<number, FingerCue>();
   /** Key previewed from the sheet (Pencil/mouse hovering a note), tinted in its hand colour */
@@ -273,6 +288,26 @@ export class PianoKeyboard {
         this.keyLabels.set(midi, label);
       }
 
+      // Note sticker at the bottom of the key (Piano Hero 37)
+      {
+        const box = new PIXI.Container();
+        const bg = new PIXI.Graphics();
+        const text = new PIXI.Text({
+          text: "",
+          style: {
+            fontSize: 12,
+            fill: 0x000000,
+            fontFamily: "Space Grotesk, system-ui, sans-serif",
+            fontWeight: "700",
+          },
+        });
+        text.anchor.set(0.5, 0.5);
+        box.addChild(bg, text);
+        box.eventMode = "none";
+        container.addChild(box);
+        this.stickers.set(midi, { box, bg, text, w: 0, h: 0, fontPx: 0 });
+      }
+
       // Computer-keyboard letter (top of the key; hidden unless the option is on)
       {
         const box = new PIXI.Container();
@@ -368,6 +403,92 @@ export class PianoKeyboard {
     // Rebuilt keys (e.g. after a resize) get the current cues back
     for (const midi of this.cues.keys()) this.updateBadge(midi);
     for (const midi of this.computerBadges.keys()) this.updateComputerBadge(midi);
+    this.updateStickers();
+  }
+
+  private stickersOn(): boolean {
+    return this.opts.stickers !== false;
+  }
+
+  /** Draw (or hide) the note stickers and keep the plain note labels from overlapping them. */
+  private updateStickers() {
+    const on = this.stickersOn();
+    for (const [midi, st] of this.stickers) {
+      const white = isWhite(midi);
+      const kw = white ? this.whiteW : this.blackW;
+      const kh = white ? this.whiteH : this.blackH;
+      if (!on) {
+        st.box.visible = false;
+        continue;
+      }
+      const info = keySticker(midi);
+      let w: number, h: number, font: number, bottom: number;
+      if (white) {
+        w = Math.min(kw * 0.8, 44);
+        h = Math.min(w * 1.08, kh * 0.36);
+        font = Math.max(9, Math.min(w * 0.66, h * 0.66));
+        bottom = 5;
+      } else {
+        w = Math.min(kw * 0.86, 32);
+        h = Math.min(w * 1.0, kh * 0.34);
+        font = Math.max(8, Math.min(w * 0.56, h * 0.62));
+        bottom = 3;
+      }
+      const r = Math.min(w, h) * 0.24;
+      st.bg.clear();
+      // small shadow under the sticker
+      st.bg
+        .roundRect(-w / 2, -h / 2 + 1.5, w, h, r)
+        .fill({ color: 0x000000, alpha: white ? 0.22 : 0.45 });
+      if (white) {
+        st.bg.roundRect(-w / 2, -h / 2, w, h, r).fill(0xffffff);
+        st.bg.roundRect(-w / 2, -h / 2, w, h, r).stroke({ width: 1, color: 0x000000, alpha: 0.18 });
+      } else {
+        st.bg.roundRect(-w / 2, -h / 2, w, h, r).fill(0x1c1c1c);
+        st.bg.roundRect(-w / 2, -h / 2, w, h, r).stroke({ width: 1, color: 0xffffff, alpha: 0.38 });
+      }
+      st.text.text = info.label;
+      st.text.style.fontSize = font;
+      st.text.style.fill = hexToNum(info.textColor);
+      st.box.x = kw / 2;
+      st.box.y = kh - bottom - h / 2;
+      st.box.visible = true;
+      st.w = w;
+      st.h = h;
+      st.fontPx = font;
+    }
+    // Plain note labels sit at the bottom too: hide them while stickers are shown
+    for (const [midi, label] of this.keyLabels) {
+      const text = this.noteLabel(midi);
+      label.text = text;
+      label.visible = !on && text.length > 0;
+    }
+  }
+
+  /** Sticker layout for tests and debugging (CSS px, relative to the keyboard). */
+  stickerReport() {
+    const on = this.stickersOn();
+    const keys: unknown[] = [];
+    if (on) {
+      for (const [midi, st] of this.stickers) {
+        const white = isWhite(midi);
+        const kw = white ? this.whiteW : this.blackW;
+        const kh = white ? this.whiteH : this.blackH;
+        const x = this.keyX.get(midi) ?? 0;
+        const info = keySticker(midi);
+        keys.push({
+          midi,
+          label: info.label,
+          color: info.color,
+          textColor: info.textColor,
+          background: info.background,
+          fontPx: Math.round(st.fontPx * 10) / 10,
+          box: { x: st.box.x - st.w / 2, y: st.box.y - st.h / 2, w: st.w, h: st.h },
+          key: { x, y: 0, w: kw, h: kh },
+        });
+      }
+    }
+    return { on, keys };
   }
 
   // ── Painting ──────────────────────────────────────────────────────────────
@@ -738,6 +859,7 @@ export class PianoKeyboard {
     if ("computerLabels" in opts) {
       for (const midi of this.computerBadges.keys()) this.updateComputerBadge(midi);
     }
+    if ("stickers" in opts) this.updateStickers();
     // Finger badges follow the fingering toggle and the hand colours
     if ("showFingering" in opts || "customColors" in opts || "showHandColors" in opts) {
       for (const midi of this.fingerBadges.keys()) this.updateBadge(midi);
@@ -761,6 +883,7 @@ export class PianoKeyboard {
     this.keyLabels.clear();
     this.computerBadges.clear();
     this.fingerBadges.clear();
+    this.stickers.clear();
     this.keyStates.clear();
     this.app.stage.removeChildren();
     this.computeLayout();

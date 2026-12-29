@@ -101,6 +101,7 @@ export function PianoKeyboardView() {
       computerLabels: settings.computerKeyboard
         ? computerKeyLabels(normalizeOctaveShift(settings.computerKeyboardOctave))
         : null,
+      stickers: settings.keyStickers !== false,
       onKeyPress: (midi) => {
         // playMidi loads audio if needed, plays sound, and emits input:note:on
         syncEngine.playMidi(midi, 90);
@@ -225,6 +226,24 @@ export function PianoKeyboardView() {
   }, [layoutMode]);
 
   const pitchPalette = pitchPaletteFor(settings);
+  const keyStickers = settings.keyStickers !== false;
+  useEffect(() => {
+    const kb = kbRef.current;
+    if (!kb) return;
+    kb.setOptions({ stickers: keyStickers });
+    const el = containerRef.current;
+    if (el) el.dataset.stickers = JSON.stringify(kb.stickerReport());
+  }, [keyStickers, pianoReady, height]);
+  useEffect(() => {
+    // Layout can settle after the first draw: refresh the report shortly after
+    const t = window.setTimeout(() => {
+      const kb = kbRef.current;
+      const el = containerRef.current;
+      if (kb && el) el.dataset.stickers = JSON.stringify(kb.stickerReport());
+    }, 400);
+    return () => window.clearTimeout(t);
+  }, [keyStickers, pianoReady, height]);
+
   const computerLabels = useMemo(
     () =>
       settings.computerKeyboard

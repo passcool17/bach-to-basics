@@ -123,6 +123,8 @@ export interface AppSettings {
   advancedControls: boolean;
   /** Computer keyboard plays the piano: Z-M / Q-I rows, 2 stacked octaves (off by default) */
   computerKeyboard: boolean;
+  /** Coloured note stickers on the on-screen keys, like those on the PSS-A50 (on by default) */
+  keyStickers: boolean;
   /** Octave shift of the computer keyboard: 0 = C3-C5, -1 = C2-C4 */
   computerKeyboardOctave: number;
   /** Next key glow: softly light the upcoming key ~0.5 s before the note lands (off by default) */
@@ -396,6 +398,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   advancedControls: false,
   liveSky: true,
   computerKeyboard: false,
+  keyStickers: true,
   computerKeyboardOctave: 0,
   nextKeyGlow: false,
   skyPlaceName: "Québec",

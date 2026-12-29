@@ -237,6 +237,9 @@ export const FR: Record<string, string> = {
   "Live accuracy": "Précision en direct",
   "Loop from here: tap the last bar": "Boucle à partir d'ici : touche la dernière mesure",
   "MIDI Input": "Entrée MIDI",
+  Stickers: "Autocollants",
+  "Coloured note stickers on the keys, like those on the PSS-A50: big letter only.":
+    "Autocollants de notes colorés sur les touches, comme ceux du PSS-A50 : la grosse lettre seulement.",
   "MIDI is blocked in this browser. In Brave, open brave://settings/content/midiDevices, allow MIDI for this site, then reload the page.":
     "Le MIDI est bloqué dans ce navigateur. Dans Brave, ouvre brave://settings/content/midiDevices, autorise le MIDI pour ce site, puis recharge la page.",
   "MIDI is blocked": "Le MIDI est bloqué",

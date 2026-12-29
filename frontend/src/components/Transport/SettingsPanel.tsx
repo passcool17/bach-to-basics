@@ -974,6 +974,16 @@ export function SettingsPanel({ open, onClose }: { open: boolean; onClose: () =>
               />
             </Row>
             <Row
+              label="Stickers"
+              sublabel="Coloured note stickers on the keys, like those on the PSS-A50: big letter only."
+            >
+              <Toggle
+                active={settings.keyStickers !== false}
+                aria-label="Stickers"
+                onClick={() => updateSettings({ keyStickers: settings.keyStickers === false })}
+              />
+            </Row>
+            <Row
               label="Test my PSS-A50"
               sublabel="Check the USB-MIDI connection and the 37 keys (C2-C5)."
             >
