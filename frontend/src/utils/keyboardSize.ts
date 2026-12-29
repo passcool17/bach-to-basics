@@ -46,3 +46,31 @@ export function capShortLandscapeKeyboard(
     return Math.min(height, SHORT_LANDSCAPE_KEYBOARD);
   return height;
 }
+
+/**
+ * Fit the keyboard into the space actually visible above the playback bar.
+ * `visible` is the height of the keyboard's parent column (which ends at the bar)
+ * minus the minimum heights of its other children. A fixed phone-landscape cap
+ * could not follow the real viewport: with browser bars the S20 FE landscape
+ * viewport is shorter than 412 px (e.g. 851x393), and the 56 px keyboard slid
+ * under the bar. Returns `desired` when the space is unknown.
+ */
+export function fitKeyboardToVisible(desired: number, visible: number): number {
+  if (!Number.isFinite(visible) || visible <= 0) return desired;
+  return Math.min(desired, Math.floor(visible));
+}
+
+/** Height the keyboard may use inside its parent without going under the bar. */
+export function visibleKeyboardSpace(container: HTMLElement): number {
+  const parent = container.parentElement;
+  if (!parent) return Infinity;
+  let reserved = 0;
+  for (const child of Array.from(parent.children)) {
+    if (child === container) continue;
+    const cs = getComputedStyle(child);
+    if (cs.position === "absolute" || cs.position === "fixed" || cs.display === "none") continue;
+    const min = parseFloat(cs.minHeight);
+    if (Number.isFinite(min)) reserved += min;
+  }
+  return parent.getBoundingClientRect().height - reserved;
+}

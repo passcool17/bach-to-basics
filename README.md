@@ -184,6 +184,8 @@ backend/        routers (omr, transcribe, export, fingering, youtube) and servic
 shared/         TypeScript types used by both
 ```
 
+Piano Hero 37 key stickers, second QA pass (2026-12-29): the keyboard height is now limited to the space really visible above the playback bar (parent column height), and the falling-notes pane no longer keeps a 200 px minimum that pushed the keyboard under the bar on short landscape phones such as 851x393. A pressed black key keeps its sharp sticker where it sat at rest, so it no longer covers the neighbouring white stickers. `tests/verify-stickers.mjs` sweeps short landscape viewports (heights 340-430), idle and pressed.
+
 ## Contributing
 
 Bug reports, ideas and pull requests are welcome: open an [issue](https://github.com/gigliof/bach-to-basics/issues), and see [CONTRIBUTING.md](CONTRIBUTING.md).

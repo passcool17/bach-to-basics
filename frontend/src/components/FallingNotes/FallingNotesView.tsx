@@ -226,7 +226,10 @@ export function FallingNotesView() {
       className="w-full flex-1 relative"
       onWheel={handleWheel}
       style={{
-        minHeight: 200,
+        // No minimum: on a short landscape phone (browser bars make the S20 FE
+        // shorter than 412 px) a 200 px minimum pushed the keyboard down under
+        // the playback bar. The pane still takes all the space left above the keys.
+        minHeight: 0,
         // In "all" the parent column carries one continuous glow (so sheet +
         // falling read as one surface, no seam). Other modes paint their own.
         background:

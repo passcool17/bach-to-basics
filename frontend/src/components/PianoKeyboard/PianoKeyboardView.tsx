@@ -4,7 +4,12 @@ import { PianoKeyboard } from "./PianoKeyboard";
 import { useAppStore, COLOR_PRESET_VALUES } from "../../store/useAppStore";
 import { syncEngine } from "../../engine/SyncEngine";
 import type { NoteEvent } from "@bach-to-basics/shared";
-import { capShortLandscapeKeyboard, keyboardHeightForView } from "../../utils/keyboardSize";
+import {
+  capShortLandscapeKeyboard,
+  fitKeyboardToVisible,
+  keyboardHeightForView,
+  visibleKeyboardSpace,
+} from "../../utils/keyboardSize";
 import { computeFingerCues, cueSignature } from "../../utils/fingerCues";
 import { pitchPaletteFor } from "../../utils/pitchColors";
 import { computerKeyLabels, normalizeOctaveShift } from "../../utils/computerKeyboard";
@@ -26,6 +31,12 @@ export function PianoKeyboardView() {
       useAppStore.getState().settings.layoutMode,
       !!document.fullscreenElement || !!document.querySelector(".is-fullscreen")
     );
+  /** Desired height, lowered to the space really visible above the playback bar. */
+  const fitHeight = (w: number) => {
+    const desired = kbHeight(w);
+    const el = containerRef.current;
+    return el ? fitKeyboardToVisible(desired, visibleKeyboardSpace(el)) : desired;
+  };
   const [height, setHeight] = useState(() => kbHeight(window.innerWidth));
   const { settings } = useAppStore();
   const doc = useAppStore((s) => s.document);
@@ -90,7 +101,7 @@ export function PianoKeyboardView() {
 
     const kb = new PianoKeyboard(canvasRef.current, {
       width,
-      height: kbHeight(width),
+      height: fitHeight(width),
       noteLabelMode: settings.noteLabelMode,
       pianoTheme: settings.pianoTheme,
       showFingering: settings.showFingering,
@@ -156,14 +167,22 @@ export function PianoKeyboardView() {
     bus.on("transport:tick", onTick as never);
     bus.on("preview:note", onPreview as never);
 
-    const ro = new ResizeObserver(() => {
+    const applyFit = () => {
       const w = container.clientWidth;
       if (w <= 0) return;
-      const h = kbHeight(w);
+      const h = fitHeight(w);
       setHeight(h);
       kbRef.current?.resize(w, h);
-    });
+    };
+    const ro = new ResizeObserver(applyFit);
     ro.observe(container);
+    // The parent column ends at the playback bar: its height is the real space.
+    if (container.parentElement) ro.observe(container.parentElement);
+    window.addEventListener("resize", applyFit);
+    window.addEventListener("orientationchange", applyFit);
+    // Layout can settle after mount (fonts, bars): fit once more shortly after.
+    const fitTimer = window.setTimeout(applyFit, 300);
+    applyFit();
 
     return () => {
       bus.off("note:on", onNoteOn as never);
@@ -175,6 +194,9 @@ export function PianoKeyboardView() {
       bus.off("transport:tick", onTick as never);
       bus.off("preview:note", onPreview as never);
       ro.disconnect();
+      window.removeEventListener("resize", applyFit);
+      window.removeEventListener("orientationchange", applyFit);
+      window.clearTimeout(fitTimer);
       kb.destroy();
       kbRef.current = null;
     };
@@ -216,13 +238,14 @@ export function PianoKeyboardView() {
     const apply = () => {
       const w = containerRef.current?.clientWidth ?? 0;
       if (w <= 0) return;
-      const h = kbHeight(w);
+      const h = fitHeight(w);
       setHeight(h);
       kbRef.current?.resize(w, h);
     };
     apply();
     window.addEventListener("resize", apply);
     return () => window.removeEventListener("resize", apply);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [layoutMode]);
 
   const pitchPalette = pitchPaletteFor(settings);

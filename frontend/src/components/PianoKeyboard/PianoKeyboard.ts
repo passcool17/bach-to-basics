@@ -461,6 +461,12 @@ export class PianoKeyboard {
         : { color: 0x1c1c1c, width: 0 };
       st.box.x = kw / 2;
       st.box.y = kh - bottom - h / 2;
+      // Black key: cancel the 3 px press shift so the sticker stays where it sat
+      // at rest (0.24 px above the white stickers) instead of covering their corners.
+      if (!white) {
+        const state = this.keyStates.get(midi);
+        if (state && (state.playbackActive || state.inputActive)) st.box.y -= 3;
+      }
       st.box.visible = true;
       st.w = w;
       st.h = h;
@@ -474,6 +480,19 @@ export class PianoKeyboard {
     }
   }
 
+  private placeBlackSticker(midi: number, pressOffset: number) {
+    const st = this.stickers.get(midi);
+    if (!st || isWhite(midi)) return;
+    st.box.y = this.blackH - 3 - st.h / 2 - pressOffset;
+  }
+
+  /** Write the sticker layout on the keyboard element (read by tests). */
+  publishStickers() {
+    const el = (this.app.canvas as HTMLCanvasElement | undefined)?.parentElement;
+    if (el?.hasAttribute("data-piano-keyboard"))
+      el.setAttribute("data-stickers", JSON.stringify(this.stickerReport()));
+  }
+
   /** Sticker layout for tests and debugging (CSS px, relative to the keyboard). */
   stickerReport() {
     const on = this.stickersOn();
@@ -485,6 +504,9 @@ export class PianoKeyboard {
         const kh = white ? this.whiteH : this.blackH;
         const x = this.keyX.get(midi) ?? 0;
         const info = keySticker(midi);
+        // Real press offset from the rendered key container (0 when idle).
+        const pressY = this.keyContainers.get(midi)?.y ?? 0;
+        const state = this.keyStates.get(midi);
         keys.push({
           midi,
           label: info.label,
@@ -492,8 +514,10 @@ export class PianoKeyboard {
           textColor: info.textColor,
           background: info.background,
           fontPx: Math.round(st.fontPx * 10) / 10,
-          box: { x: st.box.x - st.w / 2, y: st.box.y - st.h / 2, w: st.w, h: st.h },
-          key: { x, y: 0, w: kw, h: kh },
+          pressed: !!(state && (state.playbackActive || state.inputActive)),
+          pressY,
+          box: { x: st.box.x - st.w / 2, y: st.box.y - st.h / 2 + pressY, w: st.w, h: st.h },
+          key: { x, y: pressY, w: kw, h: kh },
         });
       }
     }
@@ -626,6 +650,8 @@ export class PianoKeyboard {
     // 3D press: shift container down when active
     const pressOffset = active ? (white ? 5 : 3) : 0;
     cont.y = pressOffset;
+    if (!white && this.stickersOn()) this.placeBlackSticker(midi, pressOffset);
+    this.publishStickers();
 
     let color: number | null = null;
     if (active) {
