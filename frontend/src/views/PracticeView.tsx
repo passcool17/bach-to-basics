@@ -21,7 +21,13 @@ import { keyboardHeightFor } from "../utils/keyboardSize";
 import { LibraryView } from "../components/Library/LibraryView";
 import { BuiltinSongButtons } from "../songs/SongPicker";
 import { SongSwitcher } from "../songs/SongPicker";
-import { HeroCombo, HeroFeedback, HeroHud, HeroResults } from "../components/Hero/HeroScore";
+import {
+  HeroCombo,
+  HeroFeedback,
+  HeroHud,
+  HeroPops,
+  HeroResults,
+} from "../components/Hero/HeroScore";
 import "../engine/HeroScore";
 import { ImportFileButton } from "../components/ImportFileButton/ImportFileButton";
 import { StatsView } from "../components/Stats/StatsView";
@@ -604,6 +610,7 @@ export function PracticeView() {
         <SongSwitcher />
         <HeroHud focus={focus} />
         {layoutMode !== "sheet" && <HeroFeedback />}
+        {layoutMode !== "sheet" && <HeroPops />}
         {doc && layoutMode !== "sheet" && <HeroCombo />}
       </main>
 

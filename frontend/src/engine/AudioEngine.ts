@@ -330,6 +330,67 @@ export class AudioEngine {
     }
   }
 
+  /**
+   * Quiet score sounds (hit sparkle, multiplier level-up, combo break, tally tick).
+   * Kept well below the piano notes and silent while the audio is muted/suspended.
+   */
+  playScoreSound(kind: "sparkle" | "levelup" | "break" | "tick" | "record") {
+    const ctx = this.ctx;
+    if (!ctx || ctx.state !== "running") return;
+    try {
+      const t = ctx.currentTime;
+      const tone = (
+        freq: number,
+        at: number,
+        dur: number,
+        peak: number,
+        type: OscillatorType = "sine"
+      ) => {
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, t + at);
+        g.gain.setValueAtTime(0.0001, t + at);
+        g.gain.exponentialRampToValueAtTime(peak, t + at + 0.006);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + at + dur);
+        osc.connect(g);
+        g.connect(ctx.destination);
+        osc.start(t + at);
+        osc.stop(t + at + dur + 0.02);
+      };
+      if (kind === "sparkle") {
+        tone(2093, 0, 0.09, 0.025);
+        tone(3136, 0.03, 0.08, 0.015);
+      } else if (kind === "levelup") {
+        tone(784, 0, 0.12, 0.035, "triangle");
+        tone(988, 0.07, 0.12, 0.035, "triangle");
+        tone(1319, 0.14, 0.2, 0.035, "triangle");
+      } else if (kind === "break") {
+        // soft falling sigh, gentler than the miss thud
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(392, t);
+        osc.frequency.exponentialRampToValueAtTime(262, t + 0.22);
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(0.03, t + 0.03);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.26);
+        osc.connect(g);
+        g.connect(ctx.destination);
+        osc.start(t);
+        osc.stop(t + 0.28);
+      } else if (kind === "tick") {
+        tone(1568, 0, 0.035, 0.014);
+      } else {
+        tone(1047, 0, 0.16, 0.035, "triangle");
+        tone(1319, 0.1, 0.16, 0.035, "triangle");
+        tone(1568, 0.2, 0.3, 0.035, "triangle");
+      }
+    } catch {
+      /* ignore */
+    }
+  }
+
   stopNote(midi: number) {
     if (!this.player || !this._loaded) return;
     this.player.stop({ stopId: midi });

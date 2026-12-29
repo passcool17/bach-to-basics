@@ -43,6 +43,7 @@ export interface HeroResult {
   newBest: boolean;
   songId: string | null; // built-in song, else null
   newTier: string | null; // difficulty tier completed by this run
+  grades: Record<Judgement, number>; // hits per grade (miss includes wrong keys)
   assisted: boolean; // one hand, speed < 100 %, or wait mode during the run
 }
 
@@ -56,8 +57,24 @@ export interface HeroState {
   missed: number;
   played: number;
   listen: boolean;
-  lastJudge: { kind: Judgement; at: number; id: number } | null;
+  lastJudge: {
+    kind: Judgement;
+    at: number;
+    id: number;
+    /** Key played (transposed MIDI), null for a note that went by unplayed */
+    midi: number | null;
+    /** Points earned by this hit (0 for a miss) */
+    points: number;
+    /** The streak was above 0 and this miss broke it */
+    broke: boolean;
+    /** This hit raised the multiplier */
+    levelUp: boolean;
+  } | null;
   multBump: number;
+  /** Hits per grade in the current run */
+  grades: Record<Judgement, number>;
+  /** Increments on each miss that breaks a streak above 0 */
+  breakId: number;
   result: HeroResult | null;
 }
 
@@ -119,6 +136,8 @@ class HeroScore {
     listen: readListen(),
     lastJudge: null,
     multBump: 0,
+    grades: { perfect: 0, good: 0, ok: 0, miss: 0 },
+    breakId: 0,
     result: null,
   };
 
@@ -184,6 +203,7 @@ class HeroScore {
       played: 0,
       lastJudge: null,
       result: null,
+      grades: { perfect: 0, good: 0, ok: 0, miss: 0 },
     });
     for (const t of this.targets) {
       t.hit = false;
@@ -263,8 +283,9 @@ class HeroScore {
       if (!t.hit && !t.missed) {
         t.missed = true;
         this.state.missed++;
+        const broke = this.state.streak > 0;
         this.breakStreak();
-        this.judge("miss");
+        this.judge("miss", null, 0, broke);
         changed = true;
       }
     }
@@ -304,8 +325,9 @@ class HeroScore {
     if (!best) {
       // In wait mode, extra presses of a note already counted (same chord key held) are ignored
       this.state.wrong++;
+      const broke = this.state.streak > 0;
       this.breakStreak();
-      this.judge("miss");
+      this.judge("miss", midi, 0, broke);
       syncEngine.audio.playMissThud();
       this.emit();
       return;
@@ -320,11 +342,13 @@ class HeroScore {
     this.state.hits++;
     this.state.streak++;
     this.state.bestStreak = Math.max(this.state.bestStreak, this.state.streak);
+    const before = this.state.multiplier;
     const m = multiplierFor(this.state.streak);
     if (m > this.state.multiplier) this.state.multBump++;
     this.state.multiplier = m;
-    this.state.score += HERO_POINTS[kind] * m;
-    this.judge(kind);
+    const points = HERO_POINTS[kind] * m;
+    this.state.score += points;
+    this.judge(kind, midi, points, false, m > before);
     this.emit();
   }
 
@@ -333,8 +357,24 @@ class HeroScore {
     this.state.multiplier = 1;
   }
 
-  private judge(kind: Judgement) {
-    this.state.lastJudge = { kind, at: performance.now(), id: ++this.judgeId };
+  private judge(
+    kind: Judgement,
+    midi: number | null = null,
+    points = 0,
+    broke = false,
+    levelUp = false
+  ) {
+    this.state.grades[kind]++;
+    if (broke) this.state.breakId++;
+    this.state.lastJudge = {
+      kind,
+      at: performance.now(),
+      id: ++this.judgeId,
+      midi,
+      points,
+      broke,
+      levelUp,
+    };
   }
 
   private finish() {
@@ -343,6 +383,7 @@ class HeroScore {
       if (!t.hit && !t.missed) {
         t.missed = true;
         this.state.missed++;
+        this.state.grades.miss++;
       }
     }
     const total = this.targets.length;
@@ -394,6 +435,7 @@ class HeroScore {
       songId: song?.id ?? null,
       newTier,
       assisted,
+      grades: { ...this.state.grades },
     };
     this.emit();
   }

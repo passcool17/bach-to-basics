@@ -10,6 +10,8 @@ import { currentLang } from "../../i18n";
 import { BUILTIN_SONGS, openBuiltinSong } from "../../songs/builtinSongs";
 import { Crown } from "../Motivation/Motivation";
 import { motivationText } from "../Motivation/text";
+import { keySticker } from "../../utils/keyStickers";
+import { syncEngine } from "../../engine/SyncEngine";
 
 function useHero(): HeroState {
   return useSyncExternalStore(
@@ -23,8 +25,8 @@ const T = {
     score: "Score",
     streak: "Série",
     perfect: "Parfait !",
-    good: "Bien !",
-    ok: "OK",
+    good: "Super !",
+    ok: "Bien",
     miss: "Raté",
     results: "Bravo !",
     keepGoing: "Continue !",
@@ -48,15 +50,15 @@ const T = {
     score: "Score",
     streak: "Streak",
     perfect: "Perfect!",
-    good: "Good!",
-    ok: "OK",
+    good: "Great!",
+    ok: "Good",
     miss: "Miss",
     results: "Well done!",
     keepGoing: "Keep going!",
     bestStreak: "Max combo",
     accuracy: "Accuracy",
     best: "Best score",
-    newBest: "New best!",
+    newBest: "New record!",
     replay: "Replay",
     next: "Next song",
     home: "Home",
@@ -87,6 +89,50 @@ export function HeroHud({ focus }: { focus: boolean }) {
   const layoutMode = useAppStore((s) => s.settings.layoutMode);
   const [bump, setBump] = useState(false);
   const lastBump = useRef(h.multBump);
+  // Animated score roll-up: the displayed score ticks up to the real value.
+  const [shownScore, setShownScore] = useState(h.score);
+  const shownRef = useRef(h.score);
+  const [pulse, setPulse] = useState(false);
+  const lastBreak = useRef(h.breakId);
+  const [broken, setBroken] = useState(false);
+  useEffect(() => {
+    const target = h.score;
+    const reduce =
+      typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduce || target <= shownRef.current) {
+      shownRef.current = target;
+      setShownScore(target);
+      return;
+    }
+    const from = shownRef.current;
+    const gain = target - from;
+    if (gain >= 300) {
+      setPulse(true);
+      window.setTimeout(() => setPulse(false), 450);
+    }
+    const start = performance.now();
+    const dur = Math.min(600, 180 + gain);
+    let raf = 0;
+    const step = (now: number) => {
+      const k = Math.min(1, (now - start) / dur);
+      const v = Math.round(from + (target - from) * (1 - Math.pow(1 - k, 3)));
+      if (v !== shownRef.current) {
+        shownRef.current = v;
+        setShownScore(v);
+      }
+      if (k < 1) raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [h.score]);
+  useEffect(() => {
+    if (h.breakId !== lastBreak.current) {
+      lastBreak.current = h.breakId;
+      setBroken(true);
+      const id = window.setTimeout(() => setBroken(false), 500);
+      return () => window.clearTimeout(id);
+    }
+  }, [h.breakId]);
   useEffect(() => {
     if (h.multBump !== lastBump.current) {
       lastBump.current = h.multBump;
@@ -101,7 +147,10 @@ export function HeroHud({ focus }: { focus: boolean }) {
     <div
       data-testid="hero-hud"
       data-mult={h.multiplier}
-      className={"hero-hud mult-" + h.multiplier + (bump ? " is-tierup" : "")}
+      className={
+        "hero-hud mult-" + h.multiplier + (bump ? " is-tierup" : "") + (broken ? " is-break" : "")
+      }
+      data-break={broken ? "1" : "0"}
       style={{
         position: "absolute",
         top: focus ? 8 : 48,
@@ -132,8 +181,13 @@ export function HeroHud({ focus }: { focus: boolean }) {
         >
           {t.score}
         </span>
-        <span data-testid="hero-score" style={{ fontSize: 17, fontWeight: 800 }}>
-          {h.score.toLocaleString(currentLang() === "fr" ? "fr-CA" : "en-CA")}
+        <span
+          data-testid="hero-score"
+          data-score={h.score}
+          className={pulse ? "hero-score-pulse" : undefined}
+          style={{ fontSize: 17, fontWeight: 800 }}
+        >
+          {shownScore.toLocaleString(currentLang() === "fr" ? "fr-CA" : "en-CA")}
         </span>
       </div>
       <div style={{ display: "flex", flexDirection: "column", lineHeight: 1.05 }}>
@@ -152,7 +206,12 @@ export function HeroHud({ focus }: { focus: boolean }) {
           {h.streak}
         </span>
       </div>
-      <span className="hero-pips" aria-hidden="true" data-testid="hero-pips">
+      <span
+        className="hero-pips"
+        aria-hidden="true"
+        data-testid="hero-pips"
+        data-fill={h.multiplier >= 4 ? 10 : h.streak % 10}
+      >
         {Array.from({ length: 10 }, (_, i) => (
           <i key={i} className={h.multiplier >= 4 || h.streak % 10 > i ? "on" : ""} />
         ))}
@@ -174,6 +233,83 @@ export function HeroHud({ focus }: { focus: boolean }) {
       >
         ×{h.multiplier}
       </span>
+    </div>
+  );
+}
+
+const POP_POOL = 8;
+
+/**
+ * Floating "+points" rising from the key that was hit, colour-matched to that
+ * key's sticker letter (white on black keys). Fixed pool of elements reused in
+ * turn: no element is created per hit. Hidden with prefers-reduced-motion.
+ */
+export function HeroPops() {
+  const h = useHero();
+  const layer = useRef<HTMLDivElement>(null);
+  const next = useRef(0);
+  const lastId = useRef(h.lastJudge?.id ?? 0);
+  const lastBump = useRef(h.multBump);
+  const lastBreak = useRef(h.breakId);
+  const j = h.lastJudge;
+  useEffect(() => {
+    if (!j || j.id === lastId.current) return;
+    lastId.current = j.id;
+    if (h.listen) return;
+    const reduce =
+      typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (j.levelUp && h.multBump !== lastBump.current) {
+      lastBump.current = h.multBump;
+      syncEngine.audio.playScoreSound("levelup");
+    } else if (j.broke && h.breakId !== lastBreak.current) {
+      lastBreak.current = h.breakId;
+      syncEngine.audio.playScoreSound("break");
+    } else if (j.kind !== "miss") {
+      syncEngine.audio.playScoreSound("sparkle");
+    }
+    if (j.broke) lastBreak.current = h.breakId;
+    if (reduce || j.kind === "miss" || j.midi === null || !layer.current) return;
+    const kb = document.querySelector("[data-piano-keyboard]");
+    const host = layer.current.parentElement;
+    if (!kb || !host) return;
+    const kr = kb.getBoundingClientRect();
+    const hr = host.getBoundingClientRect();
+    let cx = kr.width / 2;
+    try {
+      const st = JSON.parse(kb.getAttribute("data-stickers") || "null");
+      const k = st?.keys?.find((q: { midi: number }) => q.midi === j.midi);
+      if (k) cx = k.key.x + k.key.w / 2;
+      else {
+        // stickers off: spread keys evenly (22 white keys C2-C5)
+        const whites = [0, 2, 4, 5, 7, 9, 11];
+        let wi = 0;
+        for (let m = 36; m < j.midi; m++) if (whites.includes(m % 12)) wi++;
+        const ww = kr.width / 22;
+        cx = whites.includes(j.midi % 12) ? (wi + 0.5) * ww : wi * ww;
+      }
+    } catch {
+      /* keep centre */
+    }
+    const el = layer.current.children[next.current % POP_POOL] as HTMLElement;
+    next.current++;
+    const sticker = keySticker(j.midi);
+    el.style.left = kr.left - hr.left + cx + "px";
+    // start in the upper part of the key, above the sticker, and rise a little
+    // inside the upper part of the key, above its sticker and below the hit line
+    el.style.top = kr.top - hr.top + Math.max(2, kr.height * 0.06) + "px";
+    el.style.color = sticker.white ? sticker.textColor : "#ffffff";
+    el.dataset.color = sticker.white ? sticker.textColor : "#ffffff";
+    el.dataset.midi = String(j.midi);
+    el.textContent = "+" + j.points;
+    el.classList.remove("is-on");
+    void el.offsetWidth;
+    el.classList.add("is-on");
+  }, [j, h.listen, h.multBump, h.breakId]);
+  return (
+    <div ref={layer} className="hero-pops" data-testid="hero-pops" aria-hidden="true">
+      {Array.from({ length: POP_POOL }, (_, i) => (
+        <span key={i} className="hero-pop" />
+      ))}
     </div>
   );
 }
@@ -201,9 +337,9 @@ export function HeroFeedback() {
       aria-live="polite"
       style={{
         position: "absolute",
-        left: "50%",
-        bottom: "30%",
-        transform: "translateX(-50%)",
+        left: 40,
+        top: 92,
+        transform: "none",
         zIndex: 26,
         pointerEvents: "none",
         fontWeight: 900,
@@ -300,6 +436,43 @@ export function HeroResults() {
   const r = h.result;
   const replayRef = useRef<HTMLButtonElement>(null);
   const open = !!r;
+  // End tally: the score counts up, with quiet ticks, then the record flash.
+  const target = r?.score ?? 0;
+  const [tally, setTally] = useState(0);
+  const [tallyDone, setTallyDone] = useState(false);
+  useEffect(() => {
+    if (!open) return;
+    const reduce =
+      typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduce || target <= 0) {
+      const id = requestAnimationFrame(() => {
+        setTally(target);
+        setTallyDone(true);
+      });
+      return () => cancelAnimationFrame(id);
+    }
+    const start = performance.now();
+    const dur = 1100;
+    let raf = 0;
+    let lastTick = 0;
+    const step = (now: number) => {
+      const k = Math.min(1, (now - start) / dur);
+      setTally(Math.round(target * (1 - Math.pow(1 - k, 2))));
+      if (now - lastTick > 90) {
+        lastTick = now;
+        syncEngine.audio.playScoreSound("tick");
+      }
+      if (k < 1) raf = requestAnimationFrame(step);
+      else {
+        setTallyDone(true);
+        if (r?.newBest) syncEngine.audio.playScoreSound("record");
+      }
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, target]);
+
   useEffect(() => {
     if (!open) return;
     replayRef.current?.focus();
@@ -327,7 +500,9 @@ export function HeroResults() {
   const stat = (label: string, value: string, testId: string) => (
     <div className="victory-stat">
       <span>{label}</span>
-      <b data-testid={testId}>{value}</b>
+      <b data-testid={testId} data-target={testId === "hero-results-score" ? r.score : undefined}>
+        {value}
+      </b>
     </div>
   );
   return (
@@ -371,8 +546,8 @@ export function HeroResults() {
             </span>
           )}
         </div>
-        {r.newBest && (
-          <div className="victory-best" data-testid="new-best">
+        {r.newBest && tallyDone && (
+          <div className="victory-best is-flash" data-testid="new-best">
             {t.newBest}
           </div>
         )}
@@ -384,8 +559,22 @@ export function HeroResults() {
         <div className="victory-stats">
           {stat(t.accuracy, r.accuracy + " %", "victory-accuracy")}
           {stat(t.bestStreak, String(r.bestStreak), "victory-combo")}
-          {stat(t.score, num(r.score), "hero-results-score")}
+          {stat(t.score, num(tally), "hero-results-score")}
           {stat(t.best, num(r.best), "victory-best-score")}
+        </div>
+        <div className="victory-grades" data-testid="victory-grades">
+          {(
+            [
+              ["perfect", r.grades?.perfect ?? 0],
+              ["good", r.grades?.good ?? 0],
+              ["ok", r.grades?.ok ?? 0],
+              ["miss", r.grades?.miss ?? 0],
+            ] as [Judgement, number][]
+          ).map(([k, n]) => (
+            <span key={k} data-testid={"grade-" + k} style={{ color: JUDGE_COLOR[k] }}>
+              {t[k]} <b>{n}</b>
+            </span>
+          ))}
         </div>
         <div className="victory-actions">
           <button
