@@ -33,6 +33,21 @@ const WHITE_LETTER: Record<number, string> = {
 };
 const BLACK_SHARP: Record<number, string> = { 1: "C#", 3: "D#", 6: "F#", 8: "G#", 10: "A#" };
 
+/**
+ * Thin outline around a white-key letter: a darker shade of the same hue
+ * (colour x 0.38), so the sampled colours stay exact but A, F, E and B read
+ * clearly on the white sticker.
+ */
+export function stickerOutline(hex: string): string {
+  const n = parseInt(hex.slice(1), 16);
+  const ch = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((c) =>
+    Math.round(c * 0.38)
+      .toString(16)
+      .padStart(2, "0")
+  );
+  return "#" + ch.join("");
+}
+
 export interface KeySticker {
   /** Big letter shown: "C".."B" on white keys, "C#".."A#" on black keys */
   label: string;

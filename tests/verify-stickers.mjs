@@ -172,6 +172,47 @@ for (const vp of VIEWPORTS) {
     }
     check(tag + ": pressing a key changes its look (pressed state)", pressedOk === true, String(pressedOk));
 
+    // Geometry: every sticker (idle, and pressed = key moved down 5 px white / 3 px black)
+    // stays above the playback bar and inside the visible keyboard area.
+    {
+      const geo = await page.evaluate(() => {
+        const kbEl = document.querySelector("[data-piano-keyboard]");
+        const kb = kbEl.getBoundingClientRect();
+        const slider = document.querySelector('[role="slider"]');
+        let bar = slider;
+        while (bar && bar.parentElement && !(bar.className || "").toString().includes("flex-col")) bar = bar.parentElement;
+        const br = bar ? bar.getBoundingClientRect() : null;
+        const st = JSON.parse(kbEl.getAttribute("data-stickers") || "null");
+        return {
+          kb: { top: kb.top, bottom: kb.bottom, left: kb.left, right: kb.right },
+          bar: br ? { top: br.top, bottom: br.bottom, left: br.left, right: br.right } : null,
+          keys: st?.keys ?? [],
+        };
+      });
+      const checkGeo = (state) => {
+        const bad = [];
+        const limit = Math.min(geo.kb.bottom, geo.bar ? geo.bar.top : Infinity);
+        for (const k of geo.keys) {
+          const white = !k.label.includes("#");
+          const press = state === "pressed" ? (white ? 5 : 3) : 0;
+          const top = geo.kb.top + k.box.y + press;
+          const bottom = top + k.box.h;
+          const left = geo.kb.left + k.key.x + k.box.x;
+          const right = left + k.box.w;
+          const hitsBar =
+            geo.bar && bottom > geo.bar.top + 0.01 && top < geo.bar.bottom && right > geo.bar.left && left < geo.bar.right;
+          if (hitsBar || bottom > limit + 0.01 || top < geo.kb.top - 0.01)
+            bad.push(k.midi + " bottom=" + bottom.toFixed(1) + " limit=" + limit.toFixed(1));
+        }
+        return bad;
+      };
+      const idleBad = checkGeo("idle");
+      const pressBad = checkGeo("pressed");
+      const barTop = geo.bar ? geo.bar.top.toFixed(1) : "none";
+      check(tag + ": geometry idle: stickers above the playback bar (bar top " + barTop + ", keyboard bottom " + geo.kb.bottom.toFixed(1) + ")", geo.keys.length === 37 && idleBad.length === 0, idleBad.join(" ") || "37/37");
+      check(tag + ": geometry pressed: stickers above the playback bar", geo.keys.length === 37 && pressBad.length === 0, pressBad.join(" ") || "37/37");
+    }
+
     // toggle
     await openSettings(page);
     const sw = stickerSwitch(page);

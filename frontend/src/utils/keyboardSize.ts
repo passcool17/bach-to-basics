@@ -30,9 +30,10 @@ export function keyboardHeightForView(
 /**
  * Phone held sideways (landscape, height <= 500 px), home and Notes views:
  * the keyboard is capped so it ends above the transport bar and the C2-C5
- * labels stay visible (at 915x412 it was 113 px and slid under the bar).
+ * labels stay visible (at 915x412 it was 113 px and slid under the bar; 72 px still
+ * left the bottom ~11 px under the bar, which hid the note stickers, so 56).
  */
-export const SHORT_LANDSCAPE_KEYBOARD = 72;
+export const SHORT_LANDSCAPE_KEYBOARD = 56;
 export function capShortLandscapeKeyboard(
   height: number,
   viewportHeight: number,

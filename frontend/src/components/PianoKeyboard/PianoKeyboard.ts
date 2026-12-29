@@ -7,7 +7,7 @@ import { renderOnDemand } from "../../utils/renderOnDemand";
 import { textColorOn } from "../../utils/sheetNoteLabels";
 import type { FingerCue } from "../../utils/fingerCues";
 import { pitchColorNum, type PitchPalette } from "../../utils/pitchColors";
-import { keySticker } from "../../utils/keyStickers";
+import { keySticker, stickerOutline } from "../../utils/keyStickers";
 
 // ── Layout constants ──────────────────────────────────────────────────────────
 // Yamaha PSS-A50: 37 keys, C2 to C5 by default (owner's manual, keyboard diagram p.12)
@@ -429,9 +429,10 @@ export class PianoKeyboard {
         font = Math.max(9, Math.min(w * 0.66, h * 0.66));
         bottom = 5;
       } else {
-        w = Math.min(kw * 0.86, 32);
-        h = Math.min(w * 1.0, kh * 0.34);
-        font = Math.max(8, Math.min(w * 0.56, h * 0.62));
+        // Sharps as large as the black key allows (about 11 px or more on a phone)
+        w = Math.min(kw * 0.94, 34);
+        h = Math.min(w * 1.05, kh * 0.56);
+        font = Math.max(8, Math.min(w * 0.64, h * 0.7));
         bottom = 3;
       }
       const r = Math.min(w, h) * 0.24;
@@ -450,6 +451,14 @@ export class PianoKeyboard {
       st.text.text = info.label;
       st.text.style.fontSize = font;
       st.text.style.fill = hexToNum(info.textColor);
+      // Thin dark outline of the same hue on white-key letters (low-contrast A, F, E, B)
+      st.text.style.stroke = white
+        ? {
+            color: hexToNum(stickerOutline(info.textColor)),
+            width: Math.max(1, font * 0.07),
+            join: "round",
+          }
+        : { color: 0x1c1c1c, width: 0 };
       st.box.x = kw / 2;
       st.box.y = kh - bottom - h / 2;
       st.box.visible = true;
