@@ -1,5 +1,6 @@
 import { useEffect, useRef, useMemo } from "react";
 import bus from "../../engine/EventBus";
+import { syncEngine } from "../../engine/SyncEngine";
 import { FallingNotesRenderer } from "./FallingNotesRenderer";
 import { useAppStore } from "../../store/useAppStore";
 import { computeMeasureSeconds, computeBeatSeconds } from "@bach-to-basics/shared";
@@ -115,10 +116,27 @@ export function FallingNotesView() {
       else showStill(seconds);
     };
 
+    // During the countdown, keep a still view of the notes that are about to fall
+    let shownCountdown = -1;
+    const onCountdown = () => {
+      const c = syncEngine.countdown;
+      if (!c) return;
+      if (c.phase === "go") return;
+      if (shownCountdown !== c.id) {
+        shownCountdown = c.id;
+        showStill(syncEngine.state.currentSeconds, "paused");
+      }
+    };
+    const offCountdown = syncEngine.subscribeCountdown(onCountdown);
+
     bus.on("note:upcoming", onUpcoming as never);
     bus.on("transport:tick", onTick as never);
     bus.on("transport:stateChange", onStateChange as never);
-    bus.on("transport:seek", onSeek as never);
+    const onSeekOrCountdown = (e: { seconds: number }) => {
+      if (syncEngine.countingDown) showStill(e.seconds, "paused");
+      else onSeek(e);
+    };
+    bus.on("transport:seek", onSeekOrCountdown as never);
 
     const ro = new ResizeObserver(() => {
       const w = container.clientWidth;
@@ -132,11 +150,12 @@ export function FallingNotesView() {
 
     return () => {
       alive = false;
+      offCountdown();
       showStillRef.current = null;
       bus.off("note:upcoming", onUpcoming as never);
       bus.off("transport:tick", onTick as never);
       bus.off("transport:stateChange", onStateChange as never);
-      bus.off("transport:seek", onSeek as never);
+      bus.off("transport:seek", onSeekOrCountdown as never);
       ro.disconnect();
       renderer.destroy();
       rendererRef.current = null;

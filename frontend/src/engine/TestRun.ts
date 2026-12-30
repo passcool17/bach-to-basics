@@ -36,7 +36,7 @@ export function startTestRun(opts: TestRunOptions): () => void {
     push();
   };
   const onInput = ({ midi, audition }: { midi: number; audition?: boolean }) => {
-    if (audition) return; // a note clicked on the sheet to hear it, not played
+    if (audition || syncEngine.countingDown) return; // a note clicked on the sheet to hear it, not played
     scorer.input(midi, now());
     push();
   };

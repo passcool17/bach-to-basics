@@ -157,8 +157,13 @@ class HeroScore {
       this.rearm();
     });
     bus.on("transport:stateChange", ({ status, seconds }) => this.onState(status, seconds));
-    bus.on("input:note:on", ({ midi, audition }) => {
-      if (!audition) this.onInput(midi);
+    bus.on("transport:ended", () => {
+      if (this.wasRunning && this.state.played > 0 && !this.state.listen) this.finish();
+      this.wasRunning = false;
+      this.lastSeconds = 0;
+    });
+    bus.on("input:note:on", ({ midi, audition, seconds }) => {
+      if (!audition) this.onInput(midi, seconds);
     });
     useAppStore.subscribe((s, prev) => {
       if (s.document !== prev.document) this.loadSong();
@@ -256,6 +261,7 @@ class HeroScore {
   }
 
   private running() {
+    if (syncEngine.countingDown) return false;
     const st = syncEngine.state.status;
     return st === "playing" || st === "waiting";
   }
@@ -300,18 +306,28 @@ class HeroScore {
     if (changed) this.emit();
   }
 
-  private onInput(midi: number) {
+  private onInput(midi: number, inputSeconds?: number) {
     if (!this.running() || !this.docId) return;
     this.noteAssistance();
     this.state.played++;
     const status = syncEngine.state.status;
-    const now = syncEngine.state.currentSeconds;
+    const now =
+      inputSeconds ??
+      (status === "playing" ? syncEngine.inputSeconds() : undefined) ??
+      syncEngine.state.currentSeconds;
     const wait = syncEngine.state.waitMode;
 
     let best: Target | null = null;
     let bestDelta = Infinity;
+    // A delayed input event may arrive after ticks have already marked its note missed.
+    const delayed =
+      inputSeconds !== undefined &&
+      !wait &&
+      status === "playing" &&
+      (syncEngine.inputSeconds() ?? now) - now > 0.001;
     for (const t of this.targets) {
-      if (t.hit || t.missed || t.midi !== midi) continue;
+      const recoverable = delayed && t.missed && !t.hit && Math.abs(now - t.start) <= OK_S;
+      if (t.hit || (t.missed && !recoverable) || t.midi !== midi) continue;
       const delta = now - t.start; // > 0: late
       if (wait) {
         // Waiting: the requested note is due now (or was hit a bit early)
@@ -345,6 +361,11 @@ class HeroScore {
       return;
     }
 
+    if (best.missed) {
+      best.missed = false;
+      this.state.missed--;
+      this.state.grades.miss--;
+    }
     best.hit = true;
     let kind: Judgement;
     if (wait) kind = bestDelta <= GOOD_S ? "perfect" : "good";

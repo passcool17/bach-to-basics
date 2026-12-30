@@ -12,6 +12,7 @@
  */
 
 import bus from "./EventBus";
+import { syncEngine } from "./SyncEngine";
 import type { NoteEvent } from "@bach-to-basics/shared";
 
 /** How many milliseconds before/after note start counts as a "hit" */
@@ -85,7 +86,7 @@ class AccuracyTracker {
   }
 
   private onInput(midi: number) {
-    if (!this.enabled || !this.transportRunning) return;
+    if (!this.enabled || !this.transportRunning || syncEngine.countingDown) return;
     const now = performance.now();
 
     // Find the closest pending note matching this MIDI within the hit window

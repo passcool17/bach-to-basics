@@ -984,6 +984,18 @@ export function SettingsPanel({ open, onClose }: { open: boolean; onClose: () =>
               />
             </Row>
             <Row
+              label="Countdown click"
+              sublabel="A soft click on each beat of the countdown before a song starts."
+            >
+              <Toggle
+                active={settings.countdownClick !== false}
+                aria-label="Countdown click"
+                onClick={() =>
+                  updateSettings({ countdownClick: settings.countdownClick === false })
+                }
+              />
+            </Row>
+            <Row
               label="Test my PSS-A50"
               sublabel="Check the USB-MIDI connection and the 37 keys (C2-C5)."
             >
@@ -2121,25 +2133,6 @@ export function SettingsPanel({ open, onClose }: { open: boolean; onClose: () =>
                   {Math.round((settings.backingTrackVolume ?? 0.57) * 100)}%
                 </span>
               </div>
-            </Row>
-
-            <Row
-              label="Count-in bars"
-              sublabel="silent bars before playback starts"
-              title="Number of metronome bars to count before playback begins. Useful for getting your hands ready."
-              stacked
-            >
-              <BtnGroup
-                aria-label="Count-in bars"
-                options={[
-                  { value: 0 as const, label: "0 bars", title: "No count-in - start immediately" },
-                  { value: 1 as const, label: "1 bar", title: "One bar count-in" },
-                  { value: 2 as const, label: "2 bars", title: "Two bars count-in" },
-                ]}
-                value={settings.countInBars}
-                onChange={(v) => updateSettings({ countInBars: v as 0 | 1 | 2 })}
-                fullWidth
-              />
             </Row>
 
             <Row

@@ -16,6 +16,7 @@
 //   - 0 console errors
 // Exit code 0 = all PASS, 1 = at least one FAIL.
 import { createRequire } from "node:module";
+import { waitForCountdown } from "./countdown-sync.mjs";
 import { existsSync, mkdirSync, readFileSync, writeSync } from "node:fs";
 
 const require = createRequire(import.meta.url);
@@ -252,6 +253,7 @@ async function shot(page, name) {
 /** Play notes[from..to) in time on the song clock; returns observations. */
 async function playRange(page, pos, from, to, obs, tag, shotAt) {
   await page.locator("button.t-btn.primary[aria-label=Lecture], button.t-btn.primary[aria-label=Play]").first().click();
+  await waitForCountdown(page);
   const steps = [];
   for (let i = from; i < to; i++) steps.push({ t: NOTES[i].t, midi: NOTES[i].midi });
   const samples = await playInPage(page, pos, steps);

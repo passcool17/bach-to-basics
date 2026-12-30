@@ -161,6 +161,8 @@ export interface AppSettings {
   transposeSemitones: number; // -6..+6
   speedTrainer: SpeedTrainerSettings;
   countInBars: 0 | 1 | 2;
+  /** Soft click on each beat of the countdown before a song */
+  countdownClick: boolean;
   /** Which visual effect plays when a note reaches the hit line */
   impactStyle: ImpactStyle;
   sheetMusicWhiteBackground: boolean;
@@ -407,6 +409,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   skyPlaceLon: -71.208,
   speedTrainer: { enabled: false, startPct: 60, endPct: 100, stepPct: 5, currentPct: 60 },
   countInBars: 0,
+  countdownClick: true,
   impactStyle: "bloom" as ImpactStyle,
   sheetMusicWhiteBackground: false,
   // ── MIDIano-inspired additions ────────────────────────────────────────────
@@ -445,7 +448,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
 /** Push every engine-relevant setting to the SyncEngine (startup and reset). */
 function applySettingsToEngine(st: AppSettings) {
   syncEngine.setTranspose(st.transposeSemitones);
-  syncEngine.setCountInBars(st.countInBars);
+  syncEngine.setCountdownClick(st.countdownClick !== false);
   syncEngine.setSpeedTrainer(st.speedTrainer);
   syncEngine.setActiveHands(st.activeHands);
   syncEngine.setHandVolume(st.handVolume);
@@ -1106,8 +1109,8 @@ export const useAppStore = create<AppState>((set, get) => {
       // Sync practice settings to the engine immediately
       if ("transposeSemitones" in patch && patch.transposeSemitones !== undefined)
         syncEngine.setTranspose(patch.transposeSemitones);
-      if ("countInBars" in patch && patch.countInBars !== undefined)
-        syncEngine.setCountInBars(patch.countInBars);
+      if ("countdownClick" in patch && patch.countdownClick !== undefined)
+        syncEngine.setCountdownClick(patch.countdownClick);
       if ("speedTrainer" in patch && patch.speedTrainer !== undefined)
         syncEngine.setSpeedTrainer(patch.speedTrainer);
       if ("handVolume" in patch && patch.handVolume !== undefined)
@@ -1223,14 +1226,12 @@ export const useAppStore = create<AppState>((set, get) => {
       if (waitMode) get().setWaitMode(false);
       const active = settings.activeHands;
       if (hands.some((h) => !active.has(h))) get().setActiveHands(new Set([...active, ...hands]));
-      syncEngine.setCountInBars(Math.max(1, settings.countInBars) as 1 | 2);
       if (syncEngine.state.metronomeEnabled !== settings.metronomeEnabled)
         syncEngine.setMetronome(settings.metronomeEnabled);
 
       const isLoop = loopStart !== null && loopEnd !== null && loopEnd > loopStart;
       const restore = () => {
         cancelTestRun = null;
-        syncEngine.setCountInBars(get().settings.countInBars);
         if (restoreWait) get().setWaitMode(true);
       };
 

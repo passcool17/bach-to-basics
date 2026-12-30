@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useAppStore } from "../../store/useAppStore";
+import { syncEngine } from "../../engine/SyncEngine";
 import { splitSections } from "../../utils/sections";
 
 /**
@@ -71,7 +72,7 @@ export function SectionPicker() {
     } else {
       const s = sections[i];
       st.setLoopPoints(s.start, s.end);
-      st.seek(s.start);
+      syncEngine.startSection(s.start);
       setChosen({ docId, index: i });
     }
     setOpen(false);

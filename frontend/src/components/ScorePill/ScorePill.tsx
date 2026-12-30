@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useAppStore } from "../../store/useAppStore";
 import { useAccuracy } from "../../hooks/useAccuracy";
 import bus from "../../engine/EventBus";
+import { syncEngine } from "../../engine/SyncEngine";
 
 function scoreColor(score: number): string {
   if (score >= 80) return "var(--color-success-text)";
@@ -30,7 +31,8 @@ export function ScorePill() {
     // Only keys played along with the music: noodling while paused (or before
     // Play) mustn't start scoring, or the next run counts every note as missed
     const onKey = ({ audition }: { audition?: boolean }) => {
-      if (!audition && useAppStore.getState().status === "playing") setPlayed(true);
+      if (!audition && useAppStore.getState().status === "playing" && !syncEngine.countingDown)
+        setPlayed(true);
     };
     bus.on("input:note:on", onKey);
     return () => bus.off("input:note:on", onKey);

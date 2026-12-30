@@ -123,7 +123,7 @@ export interface PianoKeyboardOptions {
   computerLabels?: ReadonlyMap<number, string> | null;
   /** Coloured note stickers at the bottom of the keys (PSS-A50 stickers), default on */
   stickers?: boolean;
-  onKeyPress?: (midi: number) => void;
+  onKeyPress?: (midi: number, timeStamp?: number) => void;
   onKeyRelease?: (midi: number) => void;
 }
 
@@ -352,16 +352,22 @@ export class PianoKeyboard {
       }
 
       // Click + drag-to-play handlers
-      container.on("pointerdown", () => {
+      container.on("pointerdown", (e: PIXI.FederatedPointerEvent) => {
         this.isPointerDown = true;
         if (!this.dragKeys.has(midi)) {
-          this.opts.onKeyPress?.(midi);
+          this.opts.onKeyPress?.(
+            midi,
+            (e?.nativeEvent as { timeStamp?: number } | undefined)?.timeStamp ?? e?.timeStamp
+          );
           this.dragKeys.add(midi);
         }
       });
-      container.on("pointerover", () => {
+      container.on("pointerover", (e: PIXI.FederatedPointerEvent) => {
         if (this.isPointerDown && !this.dragKeys.has(midi)) {
-          this.opts.onKeyPress?.(midi);
+          this.opts.onKeyPress?.(
+            midi,
+            (e?.nativeEvent as { timeStamp?: number } | undefined)?.timeStamp ?? e?.timeStamp
+          );
           this.dragKeys.add(midi);
         }
         // Hover highlight

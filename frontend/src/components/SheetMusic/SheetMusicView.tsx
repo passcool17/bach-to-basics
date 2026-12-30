@@ -67,6 +67,53 @@ function sanitizeMusicXml(xml: string): string {
   );
 }
 
+const originalHeading = new WeakMap<SVGTextElement, string | null>();
+
+/** On short landscape screens, move a covered sheet heading into the free space on the left. */
+function keepSheetTitleClear(host: HTMLElement | null, title: string | undefined) {
+  if (!host || !title) return;
+  const norm = (s: string) => s.replace(/\s+/g, " ").trim();
+  const sw = document.querySelector('[data-testid="song-switcher"]')?.getBoundingClientRect();
+  const short = window.innerWidth > window.innerHeight && window.innerHeight <= 500;
+  for (const svg of host.querySelectorAll<SVGSVGElement>(".at-surface svg")) {
+    const texts = [...svg.querySelectorAll<SVGTextElement>(":scope > text")];
+    if (!texts.length || texts.length !== svg.children.length) continue;
+    const main = texts.find((t) => norm(t.textContent ?? "") === norm(title));
+    if (!main || main.getAttribute("text-anchor") !== "middle") continue;
+    for (const t of texts) {
+      if (originalHeading.has(t)) {
+        const original = originalHeading.get(t);
+        if (original == null) t.removeAttribute("style");
+        else t.setAttribute("style", original);
+        t.removeAttribute("textLength");
+        t.removeAttribute("lengthAdjust");
+        originalHeading.delete(t);
+      }
+    }
+    if (short && sw && sw.width > 0) {
+      const box = svg.getBoundingClientRect();
+      const r = main.getBoundingClientRect();
+      if (r.right > sw.left - 8) {
+        const left = box.left + 12;
+        const available = Math.max(80, sw.left - 12 - left);
+        for (const t of texts) {
+          if (t.getAttribute("text-anchor") !== "middle") continue;
+          originalHeading.set(t, t.getAttribute("style"));
+          const width = t.getBoundingClientRect().width;
+          if (width > available) {
+            const units = t.getComputedTextLength();
+            t.setAttribute("textLength", String((units * available) / width));
+            t.setAttribute("lengthAdjust", "spacingAndGlyphs");
+          }
+          const w = Math.min(width, available);
+          t.style.transform = `translateX(${left + w / 2 - (box.left + box.width / 2)}px)`;
+        }
+      }
+    }
+    break;
+  }
+}
+
 /** Load score data into alphaTab; report data it can't read instead of showing a blank sheet. */
 function loadScore(api: { load(data: Uint8Array): boolean }, data: Uint8Array) {
   if (!api.load(data)) {
@@ -252,6 +299,7 @@ export function SheetMusicView() {
       //    including the re-renders alphaTab does on resize) ─────────────────
       try {
         api.postRenderFinished.on(() => {
+          if (!horizontal) keepSheetTitleClear(containerRef.current, api.score?.title);
           setNoteBoxes(collectNoteBoxes(api.boundsLookup));
           setChordLayout(collectChordLayout(api.boundsLookup));
           setBarBoxes(collectBarBoxes(api.boundsLookup));
@@ -361,7 +409,12 @@ export function SheetMusicView() {
       };
 
       bus.on("transport:tick", onTick as never);
-      cleanupBus = () => bus.off("transport:tick", onTick as never);
+      const onHeadingResize = () => keepSheetTitleClear(containerRef.current, api.score?.title);
+      if (!horizontal) window.addEventListener("resize", onHeadingResize);
+      cleanupBus = () => {
+        bus.off("transport:tick", onTick as never);
+        window.removeEventListener("resize", onHeadingResize);
+      };
     });
 
     return () => {

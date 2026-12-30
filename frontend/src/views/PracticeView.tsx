@@ -30,6 +30,7 @@ import {
   HeroResults,
 } from "../components/Hero/HeroScore";
 import "../engine/HeroScore";
+import { SongCountdown } from "../components/Hero/SongCountdown";
 import { ImportFileButton } from "../components/ImportFileButton/ImportFileButton";
 import { StatsView } from "../components/Stats/StatsView";
 import { usePracticeTracker } from "../hooks/usePracticeTracker";
@@ -609,6 +610,7 @@ export function PracticeView() {
         {/* ── Empty state overlay (above the keyboard) ───────────────────── */}
         {!doc && !isLoadingDocument && <EmptyState onImport={loadFile} />}
         <SongSwitcher />
+        {doc && appMode === "practice" && <SongCountdown />}
         <HeroHud focus={focus} />
         {layoutMode !== "sheet" && <HeroFeedback />}
         {layoutMode !== "sheet" && <HeroPops />}

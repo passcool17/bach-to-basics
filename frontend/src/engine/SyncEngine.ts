@@ -5,6 +5,7 @@ import { AudioEngine } from "./AudioEngine";
 import type { InstrumentId } from "./AudioEngine";
 import type { MusicDocument, NoteEvent, PlaybackStatus } from "@bach-to-basics/shared";
 import { pedalReleaseTimes } from "../utils/sustainPlayback";
+import { countdownBeatMs, type CountdownState } from "./countdown";
 
 interface YTPlayer {
   getCurrentTime(): number;
@@ -123,8 +124,44 @@ class SyncEngine {
   // ── Practice features ───────────────────────────────────────────────────────
   private renderOffsetMs = 0;
   private transposeSemitones = 0;
-  private countInBars: 0 | 1 | 2 = 0;
-  private countInTimeouts: ReturnType<typeof setTimeout>[] = [];
+  private _countdown: CountdownState | null = null;
+  private countdownListeners = new Set<() => void>();
+  private countdownTimer: ReturnType<typeof setTimeout> | null = null;
+  private countdownFrom = 0;
+  private countdownId = 0;
+  private countdownDeadline = 0;
+  private countdownGeneration = 0;
+  private playGeneration = 0;
+  /** Paused or moved to another section before starting: count down on the next play */
+  private pendingCountdown = false;
+  private countdownClick = true;
+
+  /** True during 3, 2, 1: the song clock is held and nothing is scored. */
+  get countingDown(): boolean {
+    return this._countdown !== null && this._countdown.phase !== "go";
+  }
+
+  get countdown(): CountdownState | null {
+    return this._countdown;
+  }
+
+  subscribeCountdown = (cb: () => void) => {
+    this.countdownListeners.add(cb);
+    return () => {
+      this.countdownListeners.delete(cb);
+    };
+  };
+
+  getCountdown = () => this._countdown;
+
+  private setCountdown(state: CountdownState | null) {
+    this._countdown = state;
+    for (const cb of this.countdownListeners) cb();
+  }
+
+  setCountdownClick(on: boolean) {
+    this.countdownClick = on;
+  }
   private speedTrainer: SpeedTrainerOpts = {
     enabled: false,
     startPct: 60,
@@ -225,12 +262,20 @@ class SyncEngine {
 
   async play(fromSeconds?: number) {
     if (!this.doc) return;
+    if (this.countingDown && fromSeconds === undefined) return;
+    const generation = ++this.playGeneration;
     // Resume audio first, while still inside the click that started playback
     const woke = this.wakeAudio();
     await this.audio.load();
     await woke;
+    if (generation !== this.playGeneration || !this.doc) return;
 
     const startFrom = fromSeconds ?? this._state.currentSeconds;
+    const resumeMidSong =
+      fromSeconds === undefined &&
+      this._state.status === "paused" &&
+      !this.pendingCountdown &&
+      startFrom > 0.02;
 
     // Speed trainer: reset currentPct when starting from the very beginning
     if (this.speedTrainer.enabled && startFrom === 0) {
@@ -240,65 +285,96 @@ class SyncEngine {
       bus.emit("speedTrainer:stepped", { currentPct: this.speedTrainer.startPct });
     }
 
-    if (this.countInBars > 0) {
-      await this._playWithCountIn(startFrom);
+    if (resumeMidSong) {
+      this._cancelCountIn();
+      await this._startPlayback(startFrom);
     } else {
-      this.seekTo(startFrom);
-      await this.clock.start(startFrom);
-      this.startAnimLoop();
-      this.emitState("playing");
+      this._beginCountdown(startFrom);
     }
   }
 
-  private async _playWithCountIn(startFrom: number) {
-    const bpm = this.doc!.tempoMap[0]?.bpm ?? 120;
-    const timeSig = this.doc!.timeSignatures[0] ?? { numerator: 4, denominator: 4 };
-    const beatsPerBar = timeSig.numerator;
-    // Beat duration respects current tempo multiplier so count-in matches playback speed
-    const beatDurMs = (60 / bpm / this._state.tempoMultiplier) * 1000;
-    const totalBeats = this.countInBars * beatsPerBar;
+  private async _startPlayback(startFrom: number) {
+    this.seekTo(startFrom);
+    await this.clock.start(startFrom);
+    this.startAnimLoop();
+    this.emitState("playing");
+  }
 
-    // Ensure metronome synth exists
-    if (!this.metronome) {
-      this.metronome = new Tone.Synth({
-        oscillator: { type: "triangle" },
-        envelope: { attack: 0.001, decay: 0.08, sustain: 0, release: 0.02 },
-        volume: -8,
-      }).toDestination();
+  private _beatMs(): number {
+    const doc = this.doc!;
+    let bpm = doc.tempoMap[0]?.bpm ?? 120;
+    if (doc.tempoMap.length > 1) {
+      let elapsed = 0;
+      for (let i = 1; i < doc.tempoMap.length; i++) {
+        const prev = doc.tempoMap[i - 1];
+        const next = doc.tempoMap[i];
+        elapsed += ((next.tick - prev.tick) / (doc.ppq || 480)) * (60 / prev.bpm);
+        if (elapsed > this.countdownFrom + 0.02) break;
+        bpm = next.bpm;
+      }
     }
+    return countdownBeatMs(bpm, this._state.tempoMultiplier);
+  }
 
-    this.emitState("playing"); // Show as playing during count-in
+  /** Move to a section's start; if the song is running, count down before that section. */
+  startSection(seconds: number) {
+    const running = this._state.status === "playing" || this._state.status === "waiting";
+    this.seek(seconds);
+    if (running) this._beginCountdown(seconds);
+    else this.pendingCountdown = true;
+  }
 
-    // Schedule one click per beat
-    for (let b = 0; b < totalBeats; b++) {
-      const isAccent = b % beatsPerBar === 0;
-      const id = setTimeout(() => {
-        try {
-          this.metronome!.triggerAttackRelease(isAccent ? "C6" : "G5", "32n");
-        } catch {
-          /* AudioContext not ready */
-        }
-      }, b * beatDurMs);
-      this.countInTimeouts.push(id);
-    }
+  private _beginCountdown(startFrom: number) {
+    this._cancelCountIn();
+    this.clock.stop();
+    this.stopAnimLoop();
+    this.pendingCountdown = false;
+    this.countdownFrom = startFrom;
+    this.countdownId++;
+    this.seekTo(startFrom);
+    bus.emit("transport:tick", { seconds: startFrom, tick: 0 });
+    this.emitState("playing"); // The transport shows Pause during the countdown
+    this._showCountdownBeat(0);
+  }
 
-    // After count-in, start actual playback
-    const startId = setTimeout(async () => {
-      this.countInTimeouts = [];
-      this.seekTo(startFrom);
-      await this.clock.start(startFrom);
-      this.startAnimLoop();
-      // status stays "playing"
-    }, totalBeats * beatDurMs);
-    this.countInTimeouts.push(startId);
+  private _showCountdownBeat(beat: number) {
+    const beatMs = this._beatMs();
+    const phases = ["3", "2", "1", "go"] as const;
+    this.setCountdown({ phase: phases[beat], beatMs, id: this.countdownId });
+    if (this.countdownClick) this.audio.playCountdownClick?.(beat === 3);
+    this.countdownDeadline = performance.now() + beatMs;
+    const generation = this.countdownGeneration;
+    this._armCountdownTimer(beat, generation, beatMs);
+  }
+
+  private _armCountdownTimer(beat: number, generation: number, delay: number) {
+    if (this.countdownTimer !== null) clearTimeout(this.countdownTimer);
+    this.countdownTimer = setTimeout(() => {
+      this.countdownTimer = null;
+      if (generation !== this.countdownGeneration) return;
+      if (!this.doc) return;
+      if (beat < 2) {
+        this._showCountdownBeat(beat + 1);
+      } else if (beat === 2) {
+        // On the fourth beat the song starts and "Go!" is shown over it.
+        this._showCountdownBeat(3);
+        void this._startPlayback(this.countdownFrom);
+      } else {
+        this.setCountdown(null);
+      }
+    }, delay);
   }
 
   private _cancelCountIn() {
-    for (const id of this.countInTimeouts) clearTimeout(id);
-    this.countInTimeouts = [];
+    this.countdownGeneration++;
+    if (this.countdownTimer !== null) clearTimeout(this.countdownTimer);
+    this.countdownTimer = null;
+    if (this._countdown) this.setCountdown(null);
   }
 
   pause() {
+    this.playGeneration++;
+    if (this.countingDown) this.pendingCountdown = true;
     this._cancelCountIn();
     this.clock.pause();
     this.stopAnimLoop();
@@ -307,6 +383,8 @@ class SyncEngine {
 
   stop() {
     this.endTest(); // a stop always ends a test run
+    this.playGeneration++;
+    this.pendingCountdown = false;
     this._cancelCountIn();
     this.clock.stop();
     this.audio.stopAll();
@@ -323,6 +401,16 @@ class SyncEngine {
   }
 
   seek(seconds: number) {
+    if (this.countingDown) {
+      // Stay in the countdown, now waiting at the new position
+      bus.emit("transport:seek", { seconds });
+      this.audio.stopAll();
+      this.seekTo(seconds);
+      this.countdownFrom = seconds;
+      bus.emit("transport:tick", { seconds, tick: 0 });
+      this.emitState(this._state.status);
+      return;
+    }
     const wasPlaying = this._state.status === "playing" || this._state.status === "waiting";
     if (wasPlaying) this.clock.pause();
 
@@ -361,6 +449,16 @@ class SyncEngine {
     // stays the same despite the new multiplier.
     this.clock.tempoMultiplier = clamped;
 
+    if (this.countingDown && this._countdown && this.doc) {
+      const old = this._countdown;
+      const beatMs = this._beatMs();
+      const remaining = Math.max(0, this.countdownDeadline - performance.now());
+      const delay = (remaining * beatMs) / old.beatMs;
+      this.countdownDeadline = performance.now() + delay;
+      this.setCountdown({ ...old, beatMs });
+      this._armCountdownTimer(3 - Number(old.phase), this.countdownGeneration, delay);
+    }
+
     // If playing, all Tone.js note:on/note:off callbacks were scheduled at the
     // OLD tempo rate and will now fire at the wrong wall-clock time.
     this.rescheduleIfActive();
@@ -375,6 +473,10 @@ class SyncEngine {
    * instead of seconds later.
    */
   private rescheduleIfActive() {
+    if (this.countingDown) {
+      this.audio.stopAll();
+      return;
+    }
     const isActive = this._state.status === "playing" || this._state.status === "waiting";
     if (!isActive) return;
     const currentSec = this._state.currentSeconds;
@@ -479,10 +581,6 @@ class SyncEngine {
     this.emitState(this._state.status);
   }
 
-  setCountInBars(n: 0 | 1 | 2) {
-    this.countInBars = n;
-  }
-
   setSpeedTrainer(opts: SpeedTrainerOpts) {
     this.speedTrainer = { ...opts };
   }
@@ -494,9 +592,34 @@ class SyncEngine {
   // ── MIDI input ──────────────────────────────────────────────────────────────
 
   /** Called by WebMidi.js, virtual keyboard click, etc. */
-  onMidiInput(midi: number, velocity: number, audition = false) {
-    bus.emit("input:note:on", { midi, velocity, audition });
+  /** Song time at an input event (performance.now() time base), independent of rendered frames. */
+  inputSeconds(timeStamp?: number): number | undefined {
+    if (this._state.status !== "playing" || this.countingDown) return undefined;
+    if (this.clock.state !== "started") return undefined;
+    const current = this.clock.currentSeconds;
+    const perf = performance.now();
+    if (typeof timeStamp !== "number" || !Number.isFinite(timeStamp) || timeStamp <= 0)
+      return Math.max(0, current);
+    const lag = perf - timeStamp;
+    // Ignore timestamps from another time base or implausibly old ones.
+    if (lag <= 0 || lag > 5000) return Math.max(0, current);
+    return Math.max(0, current - (lag / 1000) * this.clock.tempoMultiplier);
+  }
+
+  onMidiInput(midi: number, velocity: number, audition = false, timeStamp?: number) {
+    const seconds = audition ? undefined : this.inputSeconds(timeStamp);
+    bus.emit("input:note:on", {
+      midi,
+      velocity,
+      audition,
+      ...(seconds !== undefined ? { seconds } : {}),
+    });
     if (audition) return; // only heard: not a key the player played
+    if (this.countingDown) {
+      // Can still be heard, but doesn't count for scoring or wait mode
+      this.heldKeys.add(midi);
+      return;
+    }
     this.recentInputs.set(midi, performance.now());
     this.heldKeys.add(midi);
 
@@ -514,14 +637,18 @@ class SyncEngine {
    * Play a note through the audio engine immediately: on-screen keys, or
    * (with audition) a note clicked on the sheet just to hear it.
    */
-  async playMidi(midi: number, velocity = 90, { audition = false } = {}) {
+  async playMidi(
+    midi: number,
+    velocity = 90,
+    { audition = false, timeStamp }: { audition?: boolean; timeStamp?: number } = {}
+  ) {
     // Resume audio synchronously, inside the key press (iOS needs a gesture)
     void this.audio.wake();
     if (this._state.status === "paused" || this._state.status === "stopped") {
       this.scheduleAudioSleep(); // keep it awake a while after on-screen playing
     }
     // Emit input:note:on synchronously so the key lights up with no delay.
-    this.onMidiInput(midi, velocity, audition);
+    this.onMidiInput(midi, velocity, audition, timeStamp);
     // Register this MIDI as pending. If stopMidi() fires before audio loads
     // (user tapped quickly), the entry is removed and we skip the play call -
     // preventing the "echo" where a note sustains after the key was released.
@@ -674,7 +801,7 @@ class SyncEngine {
    *   realDelay = docTimeDiff / tempoMultiplier
    */
   private onTick(docSeconds: number) {
-    if (!this.doc) return;
+    if (!this.doc || this.countingDown) return;
     this._state.currentSeconds = docSeconds;
 
     // ── Metronome ─────────────────────────────────────────────────────────────
@@ -718,12 +845,15 @@ class SyncEngine {
         }
       }
       this.seek(loopStart);
+      this._beginCountdown(loopStart);
       return;
     }
 
     // ── End of song auto-stop ─────────────────────────────────────────────────
     // When no loop is active and playback reaches the end, stop and reset to 0.
     if ((loopStart === null || loopEnd === null) && docSeconds >= this.doc.totalDuration - 0.05) {
+      // Tell scoring directly: slow frames may not have delivered a recent tick.
+      bus.emit("transport:ended", { seconds: docSeconds });
       this.stop();
       return;
     }

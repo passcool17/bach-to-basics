@@ -22,16 +22,8 @@ export function TestDialogs() {
 // ── Setup ─────────────────────────────────────────────────────────────────────
 
 function TestSetup() {
-  const {
-    startTest,
-    closeTest,
-    midiEnabled,
-    midiProblem,
-    loopStart,
-    loopEnd,
-    tempoMultiplier,
-    settings,
-  } = useAppStore();
+  const { startTest, closeTest, midiEnabled, midiProblem, loopStart, loopEnd, tempoMultiplier } =
+    useAppStore();
   const [choice, setChoice] = useState<HandChoice>(lastChoice);
   const isLoop = loopStart !== null && loopEnd !== null && loopEnd > loopStart;
 
@@ -68,9 +60,7 @@ function TestSetup() {
 
       <ul style={{ margin: 0, paddingLeft: 18, fontSize: 12, color: "var(--color-text-muted)" }}>
         <li>Tempo: {Math.round(tempoMultiplier * 100)}%</li>
-        <li>
-          {Math.max(1, settings.countInBars)} bar{settings.countInBars > 1 ? "s" : ""} of count-in
-        </li>
+        <li>Countdown: 3, 2, 1, Go!</li>
         <li>Pausing, stopping or seeking cancels the test.</li>
       </ul>
 

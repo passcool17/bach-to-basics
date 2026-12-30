@@ -547,9 +547,55 @@ export interface FallingNotesOptions {
   darkMode?: boolean;
 }
 
+/** Large note areas are limited; phone-sized areas keep their native sharpness. */
+export function notesResolution(width: number, height: number, dpr: number, quality = 1): number {
+  const area = width * height;
+  if (area < 350_000) return dpr;
+  const base = Math.min(dpr, 2, Math.sqrt(1_500_000 / area));
+  return Math.max(Math.min(base, 0.75), base * quality);
+}
+
 export class FallingNotesRenderer {
   app: PIXI.Application;
   private _initialized = false;
+  private noteQuality = 1;
+  private frameLast = 0;
+  private frameElapsed = 0;
+  private frameCount = 0;
+
+  private adaptResolution() {
+    const now = performance.now();
+    const dt = this.frameLast ? now - this.frameLast : 0;
+    this.frameLast = now;
+    const { width, height } = this.opts;
+    if (
+      width * height < 350_000 ||
+      document.hidden ||
+      useAppStore.getState().status !== "playing" ||
+      dt <= 0 ||
+      dt > 2000
+    ) {
+      this.frameElapsed = 0;
+      this.frameCount = 0;
+      return;
+    }
+    this.frameElapsed += dt;
+    this.frameCount++;
+    if (this.frameElapsed < 2500) return;
+    const average = this.frameElapsed / this.frameCount;
+    this.frameElapsed = 0;
+    this.frameCount = 0;
+    if (average <= 50) return;
+    const dpr = window.devicePixelRatio || 1;
+    const current = notesResolution(width, height, dpr, this.noteQuality);
+    const nextQuality = this.noteQuality * 0.75;
+    const next = notesResolution(width, height, dpr, nextQuality);
+    if (next < current) {
+      this.noteQuality = nextQuality;
+      this.app.renderer.resize(width, height, next);
+      this.frameLast = 0;
+    }
+  }
   private opts: FallingNotesOptions;
   private pool: NoteBar[] = [];
   private active = new Map<string, NoteBar>();
@@ -620,7 +666,7 @@ export class FallingNotesRenderer {
       backgroundColor: 0x000000,
       backgroundAlpha: CLAVIER_LOOK && !liveSkyOn() ? 1 : 0,
       antialias: true,
-      resolution: window.devicePixelRatio || 1,
+      resolution: notesResolution(this.opts.width, this.opts.height, window.devicePixelRatio || 1),
       autoDensity: true,
       // Keep framebuffer alive for screenshot tools (Playwright) in dev mode
       ...(import.meta.env.DEV ? { preserveDrawingBuffer: true } : {}),
@@ -723,6 +769,7 @@ export class FallingNotesRenderer {
     this.onLiveSky();
     // Redraw only while something changes (see renderOnDemand)
     this.wake = renderOnDemand(this.app);
+    this.app.ticker.add(() => this.adaptResolution());
     this.wake();
   }
 
@@ -1533,7 +1580,11 @@ export class FallingNotesRenderer {
     if (!this._initialized) return;
     this.opts.width = width;
     this.opts.height = height;
-    this.app.renderer.resize(width, height);
+    this.app.renderer.resize(
+      width,
+      height,
+      notesResolution(width, height, window.devicePixelRatio || 1, this.noteQuality)
+    );
     this.computeLayout();
     this.reset();
     this.drawHitLine();

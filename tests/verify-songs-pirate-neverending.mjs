@@ -244,8 +244,87 @@ for (const vp of VIEWPORTS) {
           while (!document.querySelector('button[aria-label="Pause"]') && performance.now() - waitStart < 4000) {
             await new Promise((r) => setTimeout(r, 20));
           }
-          const t0 = performance.now();
-          let i = 0;
+          const countdownStart = performance.now();
+          while (
+            performance.now() - countdownStart < 12000 &&
+            (() => {
+              const cd = document.querySelector("[data-testid=song-countdown]");
+              return !cd || cd.getAttribute("data-phase") !== "go";
+            })()
+          ) {
+            await new Promise((r) => setTimeout(r, 10));
+          }
+
+          const tick = () => {
+            const el2 = (performance.now() - t0) / 1000;
+            while (i < notes.length && notes[i].t <= el2 + 0.01) {
+              const t = notes[i].t;
+              const group = [];
+              while (i < notes.length && Math.abs(notes[i].t - t) < 0.02) group.push(notes[i++].midi);
+              group.forEach((m, gi) => press(m, true, gi + 1));
+              window.__songTaps += group.length;
+              setTimeout(() => { group.forEach((m, gi) => press(m, false, gi + 1)); }, 40);
+            }
+            if (i < notes.length) setTimeout(tick, 4);
+          };
+          tick();
+        }, notes);
+        hits = notes.length;
+        let shotDone = false;
+        const t0 = Date.now();
+        while (Date.now() - t0 < 90000) {
+          if (await page.locator("[data-testid=hero-results]").count()) break;
+          if (shotsDir && !shotDone && vp[0] === 915 && Date.now() - t0 > 12000) {
+            shotDone = true;
+            await page.screenshot({ path: shotsDir + "/mid-song-" + s.id + "-" + tag + ".png" });
+          }
+          await page.waitForTimeout(200);
+        }
+        hits = await page.evaluate(() => window.__songTaps ?? 0);
+        if (shotsDir && !shotDone && vp[0] === 915) await page.screenshot({ path: shotsDir + "/mid-song-" + s.id + "-" + tag + ".png" });
+        await page.locator("[data-testid=hero-results]").waitFor({ timeout: 75000 }).catch(() => {});
+        await page.waitForTimeout(1800);
+      }
+      const tally = await page.evaluate(() => {
+        const q = (id) => document.querySelector("[data-testid=" + id + "]");
+        const sc = q("hero-results-score");
+        return {
+          open: !!q("hero-results"),
+          score: sc?.textContent ?? null,
+          target: sc?.getAttribute("data-target") ?? null,
+          accuracy: q("victory-accuracy")?.textContent ?? null,
+          text: q("hero-results")?.textContent?.replace(/\s+/g, " ").slice(0, 160) ?? null,
+        };
+      });
+      check(tag + ": " + s.id + " played to the end, end tally showing", tally.open, "taps " + hits + ", score " + tally.score + "/" + tally.target + ", " + (tally.accuracy ?? ""));
+      const acc = Number(String(tally.accuracy ?? "").replace(/[^0-9]/g, ""));
+      check(tag + ": " + s.id + " in-page timed notes are judged as hits (accuracy >= 80 %)", tally.open && acc >= 80, "accuracy " + (tally.accuracy ?? "none"));
+      if (shotsDir && vp[0] === 915) await page.screenshot({ path: shotsDir + "/end-" + s.id + "-" + tag + ".png" });
+
+      // Back to the song grid for the next song
+      await toGrid(page);
+    }
+    const stale = await page.evaluate(() => {
+      const read = (id) => document.querySelector('.builtin-songs > button[data-song-id="' + id + '"]')?.textContent?.replace(/\s+/g, " ").trim() ?? "";
+      return {
+        pirate: read("hes-a-pirate-v2"),
+        never: read("neverending-story-v2"),
+        oldPirate: !!document.querySelector('.builtin-songs > button[data-song-id="hes-a-pirate"]'),
+        oldNever: !!document.querySelector('.builtin-songs > button[data-song-id="neverending-story"]'),
+      };
+    });
+    check(tag + ": old song ids are gone from the list", !stale.oldPirate && !stale.oldNever, JSON.stringify(stale));
+    check(tag + ": replaced songs do not show the stale old best scores", !stale.pirate.includes("9999") && !stale.never.includes("8888"), stale.pirate + " | " + stale.never);
+    check(tag + ": 0 console/page errors", errors.length === 0, errors.join(" | "));
+    await ctx.close();
+  }
+}
+
+await browser.close();
+const failed = results.filter((r) => !r.ok);
+console.log("\n" + (results.length - failed.length) + "/" + results.length + " PASS");
+process.exit(failed.length ? 1 : 0);
+
           const tick = () => {
             const el2 = (performance.now() - t0) / 1000;
             while (i < notes.length && notes[i].t <= el2 + 0.01) {

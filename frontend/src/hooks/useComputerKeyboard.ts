@@ -26,8 +26,9 @@ export function isOverlayOpen(): boolean {
  */
 export function useComputerKeyboard() {
   useEffect(() => {
+    let keyTimeStamp: number | undefined;
     const held = new HeldComputerKeys({
-      press: (midi) => void syncEngine.playMidi(midi, 90),
+      press: (midi) => void syncEngine.playMidi(midi, 90, { timeStamp: keyTimeStamp }),
       release: (midi) => syncEngine.stopMidi(midi),
     });
 
@@ -62,7 +63,10 @@ export function useComputerKeyboard() {
         })
       )
         return;
-      if (held.down(e.code, shift) !== null) e.preventDefault();
+      keyTimeStamp = e.timeStamp;
+      const played = held.down(e.code, shift);
+      keyTimeStamp = undefined;
+      if (played !== null) e.preventDefault();
     };
 
     const onKeyUp = (e: KeyboardEvent) => {

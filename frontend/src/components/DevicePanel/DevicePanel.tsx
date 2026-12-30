@@ -161,7 +161,9 @@ export function DevicePanel() {
     // A device that comes back is often the same Input object, still holding
     // the listeners from before: clear them, or every note would arrive twice.
     input.removeListener();
-    input.addListener("noteon", (e) => syncEngine.onMidiInput(e.note.number, e.rawValue ?? 64));
+    input.addListener("noteon", (e) =>
+      syncEngine.onMidiInput(e.note.number, e.rawValue ?? 64, false, e.timestamp)
+    );
     input.addListener("noteoff", (e) => syncEngine.onMidiInputOff(e.note.number));
     // Pedals arrive as control changes. Listen to the generic event: WebMidi.js
     // only forwards a fixed list of channel events from an Input, and the

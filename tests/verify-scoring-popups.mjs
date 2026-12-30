@@ -3,6 +3,7 @@
 // Usage: node tests/verify-scoring-popups.mjs <url>
 import { chromium } from "/workspace/stage-live/node_modules/playwright-core/index.mjs";
 import { writeSync } from "node:fs";
+import { waitForCountdown } from "./countdown-sync.mjs";
 
 const url = process.argv[2] || "http://localhost:18863/bach-to-basics/";
 let pass = 0, fail = 0;
@@ -35,6 +36,7 @@ async function open(vp, lang, songIndex) {
 // Press keys inside the page, scheduled on the song clock (progress bar).
 async function pressOnClock(page, plan, duration) {
   await page.locator("button.t-btn.primary[aria-label=Lecture], button.t-btn.primary[aria-label=Play]").first().click();
+  await waitForCountdown(page);
   await page.evaluate(({ plan, duration }) => {
     const clock = () => {
       const s = document.querySelector('[role="slider"]');

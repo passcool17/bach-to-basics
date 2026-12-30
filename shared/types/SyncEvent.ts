@@ -35,6 +35,8 @@ export interface SyncEventMap {
    * Emitted when transport status changes (play/pause/stop/loop/waiting).
    */
   "transport:stateChange": { status: PlaybackStatus; seconds: number };
+  /** The song reached its natural end (emitted just before the transport stops). */
+  "transport:ended": { seconds: number };
 
   // ── User input events ────────────────────────────────────────────────────────
 
@@ -45,7 +47,13 @@ export interface SyncEventMap {
    */
   /** audition: a note played to hear it (e.g. clicked on the sheet), not the
    *  player playing along - scoring, tests and wait mode ignore it */
-  "input:note:on": { midi: number; velocity: number; audition?: boolean };
+  "input:note:on": {
+    midi: number;
+    velocity: number;
+    audition?: boolean;
+    /** Continuous song time at the moment of the input, while playing */
+    seconds?: number;
+  };
 
   /**
    * Emitted when the user releases a note.

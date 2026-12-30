@@ -270,6 +270,10 @@ export const FR: Record<string, string> = {
   "No MIDI devices found.": "Aucun appareil MIDI trouvé.",
   "In Brave, open brave://settings/content/midiDevices, allow MIDI for this site, then reload the page.":
     "Dans Brave, ouvre brave://settings/content/midiDevices, autorise le MIDI pour ce site, puis recharge la page.",
+  "Countdown click": "Clic du décompte",
+  "A soft click on each beat of the countdown before a song starts.":
+    "Un petit clic doux à chaque temps du décompte avant le début d'une chanson.",
+  "Countdown: 3, 2, 1, Go!": "Décompte : 3, 2, 1, Partez !",
   "No MIDI device": "Aucun appareil MIDI",
   "No MIDI in this browser": "Pas de MIDI dans ce navigateur",
   "This browser has no Web MIDI. Use Chrome, Edge, Brave or Arc to play along on a MIDI keyboard.":

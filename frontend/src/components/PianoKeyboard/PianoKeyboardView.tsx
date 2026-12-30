@@ -113,9 +113,9 @@ export function PianoKeyboardView() {
         ? computerKeyLabels(normalizeOctaveShift(settings.computerKeyboardOctave))
         : null,
       stickers: settings.keyStickers !== false,
-      onKeyPress: (midi) => {
+      onKeyPress: (midi, timeStamp) => {
         // playMidi loads audio if needed, plays sound, and emits input:note:on
-        syncEngine.playMidi(midi, 90);
+        syncEngine.playMidi(midi, 90, { timeStamp });
       },
       onKeyRelease: (midi) => {
         syncEngine.stopMidi(midi);

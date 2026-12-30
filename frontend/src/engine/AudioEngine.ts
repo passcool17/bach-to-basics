@@ -144,6 +144,20 @@ export async function createPlayer(
   }
 }
 
+// Countdown clicks only play after a real user gesture.
+let hasUserGesture = false;
+if (typeof window !== "undefined" && typeof window.addEventListener === "function") {
+  const mark = (e: Event) => {
+    if (!e.isTrusted) return;
+    hasUserGesture = true;
+  };
+  for (const type of ["pointerdown", "pointerup", "touchend", "keydown"])
+    window.addEventListener(type, mark, { capture: true, passive: true });
+}
+
+/** Peak amplitude of the countdown click, the soft cue before a song. */
+export const COUNTDOWN_CLICK_PEAK = 0.039;
+
 // ── AudioEngine ───────────────────────────────────────────────────────────────
 
 export class AudioEngine {
@@ -152,6 +166,7 @@ export class AudioEngine {
   /** Second piano, routed through a quieter gain, for the song's own playback */
   private songPlayer: Player | null = null;
   private songGain: GainNode | null = null;
+  private countdownOut: GainNode | null = null;
   /** Backing-track level chosen in Settings (0-1), kept across (re)loads */
   private songTrackGain = SONG_TRACK_GAIN;
   /** Set the backing-track level (0-1). Played notes keep their own piano at full level. */
@@ -264,6 +279,11 @@ export class AudioEngine {
 
   async wake() {
     if (!this.ctx) this.ctx = new AudioContext();
+    if (!this.countdownOut || this.countdownOut.context !== this.ctx) {
+      // Connect ahead of time so the first countdown click isn't lost
+      this.countdownOut = this.ctx.createGain();
+      this.countdownOut.connect(this.ctx.destination);
+    }
     if (this.ctx.state === "suspended") {
       try {
         await this.ctx.resume();
@@ -301,6 +321,35 @@ export class AudioEngine {
     // Resume in case the AudioContext was created before a user gesture.
     this.ctx?.resume();
     this.player.start({ note: midi, velocity, stopId: midi, detune: TUNING_CENTS_432 });
+  }
+
+  /** Soft countdown click, about 18 dB below a played piano note. */
+  playCountdownClick(go = false) {
+    const ctx = this.ctx;
+    const activated =
+      hasUserGesture ||
+      (typeof navigator !== "undefined" && !!navigator.userActivation?.hasBeenActive);
+    if (!activated || !ctx || ctx.state !== "running") return;
+    try {
+      const t = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(go ? 1174.66 : 880, t);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(COUNTDOWN_CLICK_PEAK, t + 0.005);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.09);
+      osc.connect(g);
+      if (!this.countdownOut || this.countdownOut.context !== ctx) {
+        this.countdownOut = ctx.createGain();
+        this.countdownOut.connect(ctx.destination);
+      }
+      g.connect(this.countdownOut);
+      osc.start(t);
+      osc.stop(t + 0.11);
+    } catch {
+      /* ignore */
+    }
   }
 
   /** Soft, dull low "miss" thud (Guitar Hero muted string), kept quiet. */
