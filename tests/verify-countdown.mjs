@@ -136,7 +136,7 @@ function install() {
   const setFreq = AudioParam.prototype.setValueAtTime;
   AudioParam.prototype.setValueAtTime = function (value, time) {
     for (const o of tracked) {
-      if (o.frequency === this && (value === 880 || value === 1174.66)) o.__cdClick = true;
+      if (o.frequency === this && (Math.abs(value - 864) < 0.01 || Math.abs(value - 1174.66 * 432 / 440) < 0.01)) o.__cdClick = true;
     }
     return setFreq.call(this, value, time);
   };
@@ -325,6 +325,8 @@ try {
     s = await state(page);
     const intervals = s.seq.slice(1).map((x, i) => Math.round(x.at - s.seq[i].at));
     check("timing follows 80 BPM (750 ms per beat)", intervals.length === 3 && intervals.every((v) => Math.abs(v - 750) < 180), intervals);
+    const frequencies = await page.evaluate(() => (window.__cd.osc || []).filter((o) => o.countdownClick && o.at >= window.__cd.startAt).map((o) => o.frequency));
+    check("countdown clicks are tuned to A=432", frequencies.length === 4 && frequencies.slice(0, 3).every((f) => Math.abs(f - 864) < 0.1) && Math.abs(frequencies[3] - 1153.3) < 0.1, frequencies.map((f) => Math.round(f * 10) / 10));
     const clickAudio = s.audio.filter((a) => a.phase && a.phase !== "go");
     const clickPeak = Math.max(0, ...clickAudio.map((a) => a.peak));
     const perBeat = ["3", "2", "1"].map((p) => Math.max(0, ...clickAudio.filter((a) => a.phase === p).map((a) => a.peak)));

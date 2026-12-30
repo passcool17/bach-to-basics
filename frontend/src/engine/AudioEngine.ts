@@ -335,7 +335,7 @@ export class AudioEngine {
       const osc = ctx.createOscillator();
       const g = ctx.createGain();
       osc.type = "sine";
-      osc.frequency.setValueAtTime(go ? 1174.66 : 880, t);
+      osc.frequency.setValueAtTime((go ? 1174.66 : 880) * 2 ** (TUNING_CENTS_432 / 1200), t);
       g.gain.setValueAtTime(0.0001, t);
       g.gain.exponentialRampToValueAtTime(COUNTDOWN_CLICK_PEAK, t + 0.005);
       g.gain.exponentialRampToValueAtTime(0.0001, t + 0.09);
