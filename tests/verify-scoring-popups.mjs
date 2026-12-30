@@ -44,8 +44,16 @@ async function pressOnClock(page, plan, duration) {
     const canvas = document.querySelector("[data-piano-keyboard] canvas");
     const ev = (type, x, y, b, id) => canvas.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, composed: true, clientX: x, clientY: y, pointerId: id, pointerType: "mouse", isPrimary: id === 1, button: 0, buttons: b }));
     const done = new Set();
+    // Right after the Play click the transport may not run yet (live, first
+    // load): a press before it starts is ignored. Wait until the song clock
+    // has moved, then press; notes at t = 0 are still inside the hit window.
+    let started = false;
     const frame = () => {
       const el = clock();
+      if (!started) {
+        if (el <= 0 && !document.querySelector('button[aria-label="Pause"]')) return requestAnimationFrame(frame);
+        started = true;
+      }
       plan.forEach((p, k) => {
         if (done.has(k) || p.t > el) return;
         done.add(k);
