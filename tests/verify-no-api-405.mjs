@@ -57,7 +57,13 @@ async function run(swMode) {
   };
   const importFromHome = async (f) => {
     await home();
-    await page.locator('input[type=file]').first().setInputFiles(f);
+    // Every launch opens the song picker; closing it shows the home import controls.
+    const close = page.locator('[data-testid="start-song-picker-close"]');
+    if (await close.count()) {
+      await close.evaluate((el) => el.click());
+      await close.waitFor({ state: "detached" });
+    }
+    await page.locator('input[type=file]:not([accept=".json,application/json"])').first().setInputFiles(f);
     await page.waitForTimeout(1500);
   };
   const step = async (name, fn) => {

@@ -153,6 +153,9 @@ export const FR: Record<string, string> = {
   "CP80 Electric Grand Piano - vintage Yamaha electric grand":
     "Piano à queue électrique CP80 : piano électrique Yamaha vintage",
   Cancel: "Annuler",
+  "Read selection": "Lire la sélection",
+  "Cropping…": "Recadrage…",
+  "Couldn't crop the image.": "Impossible de recadrer l'image.",
   "Choose the symbol to place": "Choisis le symbole à placer",
   "Choose the visual effect that plays when a note reaches the hit line":
     "Choisis l'effet visuel quand une note atteint la ligne",
