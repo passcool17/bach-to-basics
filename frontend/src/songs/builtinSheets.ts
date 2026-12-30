@@ -4,11 +4,14 @@
  */
 import { localizedSongTitle, registerLeveledTitle } from "./songTitles";
 
-for (const base of ["He's a Pirate", "The NeverEnding Story", "Carol of the Bells"]) {
+for (const base of ["He's a Pirate", "The NeverEnding Story", "Carol of the Bells", "The Lord of the Rings — The Shire"]) {
   for (const level of ["easy", "intermediate"] as const) registerLeveledTitle(base, level);
 }
 
 export const BUILTIN_SHEETS: [string, string][] = [
+  ["The Lord of the Rings — The Shire (Intermédiaire)", "songs/lotr-the-shire-intermediaire.musicxml"],
+  ["The Lord of the Rings — The Shire (Facile)", "songs/lotr-the-shire-facile.musicxml"],
+  ["The Lord of the Rings — The Shire", "songs/lotr-the-shire.musicxml"],
   ["Carol of the Bells (Intermédiaire)", "songs/carol-of-the-bells-intermediaire.musicxml"],
   ["Carol of the Bells (Facile)", "songs/carol-of-the-bells-facile.musicxml"],
   ["Carol of the Bells", "songs/carol-of-the-bells.musicxml"],

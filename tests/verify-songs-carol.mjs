@@ -97,7 +97,7 @@ try {
           text: b.textContent.replace(/\s+/g, " ").trim(),
         })),
       );
-      check(tag + ": home lists 46 built-in songs", cards.length === 46, cards.length + " cards");
+      check(tag + ": home lists 49 built-in songs", cards.length === 49, cards.length + " cards");
       check(tag + ": exactly three Carol of the Bells entries", cards.filter((c) => c.id?.startsWith("carol-of-the-bells")).length === 3);
 
       for (const s of SONGS) {

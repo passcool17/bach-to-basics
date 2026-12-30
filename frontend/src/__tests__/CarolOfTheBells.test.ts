@@ -9,8 +9,8 @@ const REFERENCE = "https://youtu.be/Z3bNAvaQihA (Rousseau, about 0:05-0:10)";
 const OPENING = [70, 69, 70, 67]; // Bb4 A4 Bb4 G4
 const ENTRIES = [
   { id: "carol-of-the-bells", difficulty: "very-easy", order: 16, after: "neverending-story-v2" },
-  { id: "carol-of-the-bells-facile", difficulty: "easy", order: 32, after: "fur-elise" },
-  { id: "carol-of-the-bells-intermediaire", difficulty: "intermediate", order: 46, after: "moonlight-sonata" },
+  { id: "carol-of-the-bells-facile", difficulty: "easy", order: 33, after: "fur-elise" },
+  { id: "carol-of-the-bells-intermediaire", difficulty: "intermediate", order: 48, after: "moonlight-sonata" },
 ] as const;
 
 async function read(file: string): Promise<Uint8Array & { toString(encoding: string): string }> {
@@ -62,7 +62,8 @@ describe("Carol of the Bells, three levels", () => {
       expect(song.difficulty).toBe(e.difficulty);
       expect(BUILTIN_SONGS[e.order - 2].id).toBe(e.after);
       const next = BUILTIN_SONGS[e.order];
-      expect(next?.difficulty).not.toBe(e.difficulty);
+      expect(next?.id.startsWith("lotr-the-shire")).toBe(true);
+      expect(BUILTIN_SONGS[e.order + 1]?.difficulty).not.toBe(e.difficulty);
       if (e.difficulty === "very-easy") {
         expect(song.title).toBe("Carol of the Bells");
         expect(song.titleLevel).toBeUndefined();

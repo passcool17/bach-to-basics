@@ -235,8 +235,21 @@ export const BUILTIN_SONGS: BuiltinSong[] = [
     rightHand: "#f2d21b",
   },
   {
-    id: "hes-a-pirate-facile",
+    id: "lotr-the-shire",
     order: 17,
+    difficulty: "very-easy",
+    title: "The Lord of the Rings — The Shire",
+    composer: "Howard Shore",
+    reference: "Reference: Patrik Pietschmann, https://youtu.be/yuboWIBPDvk",
+    subtitle: "Howard Shore \u00b7 very easy \u00b7 left hand blue, right hand yellow",
+    file: "songs/lotr-the-shire.mid",
+    sheet: "songs/lotr-the-shire.musicxml",
+    leftHand: "#4fc3dc",
+    rightHand: "#f2d21b",
+  },
+  {
+    id: "hes-a-pirate-facile",
+    order: 18,
     difficulty: "easy",
     title: "He's a Pirate",
     titleLevel: "easy",
@@ -249,7 +262,7 @@ export const BUILTIN_SONGS: BuiltinSong[] = [
   },
   {
     id: "neverending-story-facile",
-    order: 18,
+    order: 19,
     difficulty: "easy",
     title: "The NeverEnding Story",
     titleLevel: "easy",
@@ -262,7 +275,7 @@ export const BUILTIN_SONGS: BuiltinSong[] = [
   },
   {
     id: "jingle-bells",
-    order: 19,
+    order: 20,
     difficulty: "easy",
     title: "Jingle Bells",
     composer: "James Lord Pierpont",
@@ -274,7 +287,7 @@ export const BUILTIN_SONGS: BuiltinSong[] = [
   },
   {
     id: "brahms-lullaby",
-    order: 20,
+    order: 21,
     difficulty: "easy",
     title: "Brahms' Lullaby",
     composer: "Johannes Brahms",
@@ -286,7 +299,7 @@ export const BUILTIN_SONGS: BuiltinSong[] = [
   },
   {
     id: "silent-night",
-    order: 21,
+    order: 22,
     difficulty: "easy",
     title: "Silent Night",
     composer: "Franz Gruber",
@@ -298,7 +311,7 @@ export const BUILTIN_SONGS: BuiltinSong[] = [
   },
   {
     id: "we-wish-you-a-merry-christmas",
-    order: 22,
+    order: 23,
     difficulty: "easy",
     title: "We Wish You a Merry Christmas",
     composer: "Traditional",
@@ -310,7 +323,7 @@ export const BUILTIN_SONGS: BuiltinSong[] = [
   },
   {
     id: "o-come-all-ye-faithful",
-    order: 23,
+    order: 24,
     difficulty: "easy",
     title: "O Come, All Ye Faithful (Adeste Fideles)",
     composer: "J. F. Wade",
@@ -322,7 +335,7 @@ export const BUILTIN_SONGS: BuiltinSong[] = [
   },
   {
     id: "amazing-grace",
-    order: 24,
+    order: 25,
     difficulty: "easy",
     title: "Amazing Grace",
     composer: "Traditional",
@@ -334,7 +347,7 @@ export const BUILTIN_SONGS: BuiltinSong[] = [
   },
   {
     id: "new-world-largo",
-    order: 25,
+    order: 26,
     difficulty: "easy",
     title: "New World Symphony — Largo",
     composer: "Antonín Dvořák",
@@ -346,7 +359,7 @@ export const BUILTIN_SONGS: BuiltinSong[] = [
   },
   {
     id: "scarborough-fair",
-    order: 26,
+    order: 27,
     difficulty: "easy",
     title: "Scarborough Fair",
     composer: "Traditional",
@@ -358,7 +371,7 @@ export const BUILTIN_SONGS: BuiltinSong[] = [
   },
   {
     id: "greensleeves",
-    order: 27,
+    order: 28,
     difficulty: "easy",
     title: "Greensleeves",
     composer: "Traditional",
@@ -370,7 +383,7 @@ export const BUILTIN_SONGS: BuiltinSong[] = [
   },
   {
     id: "swan-lake-theme",
-    order: 28,
+    order: 29,
     difficulty: "easy",
     title: "Swan Lake — Theme",
     composer: "Tchaikovsky",
@@ -382,7 +395,7 @@ export const BUILTIN_SONGS: BuiltinSong[] = [
   },
   {
     id: "morning-mood",
-    order: 29,
+    order: 30,
     difficulty: "easy",
     title: "Morning Mood",
     composer: "Edvard Grieg",
@@ -394,7 +407,7 @@ export const BUILTIN_SONGS: BuiltinSong[] = [
   },
   {
     id: "gymnopedie-no-1",
-    order: 30,
+    order: 31,
     difficulty: "easy",
     title: "Gymnopédie No. 1",
     composer: "Erik Satie",
@@ -406,7 +419,7 @@ export const BUILTIN_SONGS: BuiltinSong[] = [
   },
   {
     id: "fur-elise",
-    order: 31,
+    order: 32,
     difficulty: "easy",
     title: "Für Elise",
     composer: "Ludwig van Beethoven",
@@ -418,7 +431,7 @@ export const BUILTIN_SONGS: BuiltinSong[] = [
   },
   {
     id: "carol-of-the-bells-facile",
-    order: 32,
+    order: 33,
     difficulty: "easy",
     title: "Carol of the Bells",
     titleLevel: "easy",
@@ -431,8 +444,22 @@ export const BUILTIN_SONGS: BuiltinSong[] = [
     rightHand: "#f2d21b",
   },
   {
+    id: "lotr-the-shire-facile",
+    order: 34,
+    difficulty: "easy",
+    title: "The Lord of the Rings — The Shire",
+    titleLevel: "easy",
+    composer: "Howard Shore",
+    reference: "Reference: Patrik Pietschmann, https://youtu.be/yuboWIBPDvk",
+    subtitle: "Howard Shore \u00b7 easy \u00b7 left hand blue, right hand yellow",
+    file: "songs/lotr-the-shire-facile.mid",
+    sheet: "songs/lotr-the-shire-facile.musicxml",
+    leftHand: "#4fc3dc",
+    rightHand: "#f2d21b",
+  },
+  {
     id: "hes-a-pirate-intermediaire",
-    order: 33,
+    order: 35,
     difficulty: "intermediate",
     title: "He's a Pirate",
     titleLevel: "intermediate",
@@ -445,7 +472,7 @@ export const BUILTIN_SONGS: BuiltinSong[] = [
   },
   {
     id: "neverending-story-intermediaire",
-    order: 34,
+    order: 36,
     difficulty: "intermediate",
     title: "The NeverEnding Story",
     titleLevel: "intermediate",
@@ -458,7 +485,7 @@ export const BUILTIN_SONGS: BuiltinSong[] = [
   },
   {
     id: "canon-in-d",
-    order: 35,
+    order: 37,
     difficulty: "intermediate",
     title: "Canon in D",
     composer: "Johann Pachelbel",
@@ -470,7 +497,7 @@ export const BUILTIN_SONGS: BuiltinSong[] = [
   },
   {
     id: "ave-maria",
-    order: 36,
+    order: 38,
     difficulty: "intermediate",
     title: "Ave Maria",
     composer: "Franz Schubert",
@@ -482,7 +509,7 @@ export const BUILTIN_SONGS: BuiltinSong[] = [
   },
   {
     id: "van-gogh",
-    order: 37,
+    order: 39,
     difficulty: "intermediate",
     title: "Van Gogh",
     composer: "Virginio Aiello",
@@ -494,7 +521,7 @@ export const BUILTIN_SONGS: BuiltinSong[] = [
   },
   {
     id: "minuet-in-g-major",
-    order: 38,
+    order: 40,
     difficulty: "intermediate",
     title: "Minuet in G Major",
     composer: "J. S. Bach",
@@ -506,7 +533,7 @@ export const BUILTIN_SONGS: BuiltinSong[] = [
   },
   {
     id: "air-on-the-g-string",
-    order: 39,
+    order: 41,
     difficulty: "intermediate",
     title: "Air on the G String",
     composer: "J. S. Bach",
@@ -518,7 +545,7 @@ export const BUILTIN_SONGS: BuiltinSong[] = [
   },
   {
     id: "gnossienne-no-1",
-    order: 40,
+    order: 42,
     difficulty: "intermediate",
     title: "Gnossienne No. 1",
     composer: "Erik Satie",
@@ -530,7 +557,7 @@ export const BUILTIN_SONGS: BuiltinSong[] = [
   },
   {
     id: "je-te-laisserai-des-mots",
-    order: 41,
+    order: 43,
     difficulty: "intermediate",
     title: "Je te laisserai des mots",
     composer: "Patrick Watson",
@@ -542,7 +569,7 @@ export const BUILTIN_SONGS: BuiltinSong[] = [
   },
   {
     id: "chopin-prelude-e-minor",
-    order: 42,
+    order: 44,
     difficulty: "intermediate",
     title: "Prelude in E Minor, Op. 28 No. 4",
     composer: "Frédéric Chopin",
@@ -554,7 +581,7 @@ export const BUILTIN_SONGS: BuiltinSong[] = [
   },
   {
     id: "spring-four-seasons",
-    order: 43,
+    order: 45,
     difficulty: "intermediate",
     title: "Spring — Four Seasons",
     composer: "Antonio Vivaldi",
@@ -566,7 +593,7 @@ export const BUILTIN_SONGS: BuiltinSong[] = [
   },
   {
     id: "clair-de-lune",
-    order: 44,
+    order: 46,
     difficulty: "intermediate",
     title: "Clair de Lune",
     composer: "Claude Debussy",
@@ -578,7 +605,7 @@ export const BUILTIN_SONGS: BuiltinSong[] = [
   },
   {
     id: "moonlight-sonata",
-    order: 45,
+    order: 47,
     difficulty: "intermediate",
     title: "Moonlight Sonata",
     composer: "Ludwig van Beethoven",
@@ -590,7 +617,7 @@ export const BUILTIN_SONGS: BuiltinSong[] = [
   },
   {
     id: "carol-of-the-bells-intermediaire",
-    order: 46,
+    order: 48,
     difficulty: "intermediate",
     title: "Carol of the Bells",
     titleLevel: "intermediate",
@@ -599,6 +626,20 @@ export const BUILTIN_SONGS: BuiltinSong[] = [
     subtitle: "Mykola Leontovych · intermediate · left hand blue, right hand yellow",
     file: "songs/carol-of-the-bells-intermediaire.mid",
     sheet: "songs/carol-of-the-bells-intermediaire.musicxml",
+    leftHand: "#4fc3dc",
+    rightHand: "#f2d21b",
+  },
+  {
+    id: "lotr-the-shire-intermediaire",
+    order: 49,
+    difficulty: "intermediate",
+    title: "The Lord of the Rings — The Shire",
+    titleLevel: "intermediate",
+    composer: "Howard Shore",
+    reference: "Reference: Patrik Pietschmann, https://youtu.be/yuboWIBPDvk",
+    subtitle: "Howard Shore \u00b7 intermediate \u00b7 left hand blue, right hand yellow",
+    file: "songs/lotr-the-shire-intermediaire.mid",
+    sheet: "songs/lotr-the-shire-intermediaire.musicxml",
     leftHand: "#4fc3dc",
     rightHand: "#f2d21b",
   },
@@ -758,6 +799,7 @@ const SHORT_COMPOSER: Record<string, string> = {
   "Klaus Badelt & Hans Zimmer": "Badelt & Zimmer",
   "Limahl & Giorgio Moroder": "Limahl & Moroder",
   "Mykola Leontovych": "Leontovych",
+  "Howard Shore": "Shore",
 };
 export function songCardCredit(song: { order: number; composer?: string }): string {
   const c = song.composer?.trim();

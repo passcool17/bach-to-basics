@@ -14,6 +14,9 @@ const IDS = [
   "carol-of-the-bells",
   "carol-of-the-bells-facile",
   "carol-of-the-bells-intermediaire",
+  "lotr-the-shire",
+  "lotr-the-shire-facile",
+  "lotr-the-shire-intermediaire",
 ];
 
 type Ev = { midi: number; start: number; end: number; hand: string };
