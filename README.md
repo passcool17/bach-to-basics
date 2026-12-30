@@ -223,7 +223,6 @@ Slow-frame fixes (Dec 30, 2026): the end tally and saved score are created when 
 
 P3 fixes (Dec 30, 2026): a key press is now credited to the oldest unplayed note of the same pitch still within ±320 ms, so late presses on fast repeated notes no longer take the next note (`frontend/src/__tests__/RepeatedNotes.test.ts`). Leveled song titles store a level key and show it in the current language: (Easy) / (Intermediate) in English, (Facile) / (Intermédiaire) in French; titles saved in the other language are still recognized. Long titles in the in-game song selector wrap onto two lines, and scrolling a song card into view keeps its composer line below the sticky filter bar. The French MIDI button and the MIDI-unsupported dialog are fully translated. Browser check: node tests/verify-p3-2026-12-30.mjs [url] [--shots DIR].
 
-
 ## Eternia (piano solo) (Dec 30, 2026)
 
 New song, separate from Eternia #1 (unchanged). Intermediate arrangement of Eternia from Masters of the Universe (2026), music by Daniel Pemberton, piano solo arrangement by rmxmusicprojects, for this personal game. The music is copyrighted.
@@ -277,3 +276,9 @@ Check: `node tests/verify-no-api-405.mjs <url>` (phone size, fresh profile, serv
 Every launch (first visit, reload, installed PWA) opens the **Songs** (**Chansons**) window. Choose a song to open it, or close the window to go to the normal play view. MIDI auto-select keeps running in the background.
 
 Check: `node tests/verify-start-song-picker.mjs <url> [--shots DIR]`
+
+## Static sky and French photo cropping (Dec 30, 2026)
+
+Turning off **Animated background** also stops the sky behind the notes and leaves it visible as a still image. The photo crop dialog is fully translated to French.
+
+Check: node tests/verify-static-sky-crop-fr.mjs <url> [--shots DIR] [--only sky|crop]
