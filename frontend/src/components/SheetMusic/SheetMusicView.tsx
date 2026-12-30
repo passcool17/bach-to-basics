@@ -1,5 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { localizedSheetXml } from "../../songs/songTitles";
+import {
+  applySheetCredits,
+  readSheetCredits,
+  SHEET_CREDIT_FONTS,
+  type SheetCredits,
+} from "../../utils/sheetCredits";
 import bus from "../../engine/EventBus";
 import { useAppStore } from "../../store/useAppStore";
 import { syncEngine } from "../../engine/SyncEngine";
@@ -114,8 +120,11 @@ function keepSheetTitleClear(host: HTMLElement | null, title: string | undefined
   }
 }
 
+const loadedCredits = new WeakMap<object, SheetCredits | null>();
+
 /** Load score data into alphaTab; report data it can't read instead of showing a blank sheet. */
 function loadScore(api: { load(data: Uint8Array): boolean }, data: Uint8Array) {
+  loadedCredits.set(api, readSheetCredits(data));
   if (!api.load(data)) {
     useAppStore.setState({
       loadError: "Couldn't display the sheet music: the file isn't a format alphaTab can read.",
@@ -208,6 +217,7 @@ export function SheetMusicView() {
           // edge on the last system without visibly compressing the spacing.
           stretchForce: 0.1,
           staveProfile: 0,
+          resources: { elementFonts: SHEET_CREDIT_FONTS },
         },
         player: {
           // A player is required for cursor/highlight rendering, but all audio
@@ -268,6 +278,7 @@ export function SheetMusicView() {
       try {
         api.scoreLoaded.on((score) => {
           scoreLoaded.current = true;
+          applySheetCredits(alphaTab, score, loadedCredits.get(api) ?? null);
           // Transposition and pitch colours go on the model before alphaTab draws it
           const st = useAppStore.getState().settings;
           try {

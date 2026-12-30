@@ -1,5 +1,5 @@
 // APD-24: no request to a server write endpoint (/api) on the static GitHub Pages build.
-// Goes through every import / export / fingering entry point at phone size 412x915,
+// Goes through every import / export / fingering entry point at 1340x800 and 1366x768.
 // fresh profile, service workers allowed and blocked.
 // Usage: node tests/verify-no-api-405.mjs <baseUrl> [--shots DIR]
 import { chromium } from "/workspace/stage-live/node_modules/playwright-core/index.mjs";
@@ -33,7 +33,8 @@ const files = {
 
 async function run(swMode) {
   const tag = "sw-" + swMode;
-  const ctx = await browser.newContext({ viewport: portrait ? { width: 412, height: 915 } : { width: 915, height: 412 }, deviceScaleFactor: 2.625, isMobile: true, hasTouch: true, serviceWorkers: swMode, acceptDownloads: true });
+  const viewport = portrait ? { width: 412, height: 915 } : swMode === "block" && !args.includes("--size=1340x800") ? { width: 1366, height: 768 } : { width: 1340, height: 800 };
+  const ctx = await browser.newContext({ viewport, deviceScaleFactor: portrait ? 2.625 : 1, isMobile: portrait, hasTouch: portrait || viewport.width === 1340, serviceWorkers: swMode, acceptDownloads: true });
   const page = await ctx.newPage();
   const origin = new URL(base).origin;
   const bad = [];
@@ -51,18 +52,21 @@ async function run(swMode) {
 
   const toast = async () => (await page.locator('[role=alert]').allTextContents()).join(" | ").replace(/\s+/g, " ").slice(0, 200);
   const dismiss = async () => { const b = page.locator('[aria-label="Dismiss error"]'); if (await b.count()) await b.first().click().catch(() => {}); };
+  // Every launch opens the song picker; close it to reach the normal play view.
+  const closeStartPicker = async () => {
+    const close = page.locator('[data-testid="start-song-picker-close"]');
+    await close.waitFor({ state: "attached", timeout: 20000 });
+    if (portrait) await close.evaluate((el) => el.click());
+    else await close.click({ timeout: 20000 });
+    await close.waitFor({ state: "detached", timeout: 20000 });
+  };
   const home = async () => {
     await page.goto(base + (base.includes("?") ? "&" : "?") + "lang=fr", { waitUntil: "load" });
-    await page.waitForTimeout(2500);
+    await closeStartPicker();
+    await page.waitForTimeout(1000);
   };
   const importFromHome = async (f) => {
     await home();
-    // Every launch opens the song picker; closing it shows the home import controls.
-    const close = page.locator('[data-testid="start-song-picker-close"]');
-    if (await close.count()) {
-      await close.evaluate((el) => el.click());
-      await close.waitFor({ state: "detached" });
-    }
     const input = page.locator('input[type=file]:not([accept=".json,application/json"])').first();
     // A reloaded page restores the previous song; importing another file then
     // requires Advanced controls.

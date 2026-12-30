@@ -282,3 +282,8 @@ Check: `node tests/verify-start-song-picker.mjs <url> [--shots DIR]`
 Turning off **Animated background** also stops the sky behind the notes and leaves it visible as a still image. The photo crop dialog is fully translated to French.
 
 Check: node tests/verify-static-sky-crop-fr.mjs <url> [--shots DIR] [--only sky|crop]
+
+## Sheet music credits
+
+The sheet shows the composer and, when the MusicXML names one, the arranger as "Arrangement : …" in French or "Arrangement: …" in English. Eternia (piano solo): Daniel Pemberton, arrangement by rmxmusicprojects.
+Check: node tests/verify-sheet-credits.mjs <url> [--shots DIR] (1340x800 French, 1366x768 English). The no-API test closes the launch song picker before importing files.
