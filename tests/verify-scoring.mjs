@@ -16,7 +16,7 @@
 //   - 0 console errors
 // Exit code 0 = all PASS, 1 = at least one FAIL.
 import { createRequire } from "node:module";
-import { existsSync, mkdirSync, readFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeSync } from "node:fs";
 
 const require = createRequire(import.meta.url);
 let chromium;
@@ -53,9 +53,36 @@ const url =
 if (shotsDir) mkdirSync(shotsDir, { recursive: true });
 
 const results = [];
+// Guard rails: one viewport/language run may take at most 90 s, the whole run 8 min.
+const VIEWPORT_TIMEOUT_MS = 90000;
+const GLOBAL_TIMEOUT_MS = 8 * 60000;
+const globalTimer = setTimeout(() => {
+  writeSync(1, "FAIL global timeout (8 min)\n");
+  process.exit(1);
+}, GLOBAL_TIMEOUT_MS);
+globalTimer.unref?.();
+let currentCtx = null;
+async function withTimeout(label, fn) {
+  let timer;
+  const timeout = new Promise((_, rej) => {
+    timer = setTimeout(() => rej(new Error("timeout " + VIEWPORT_TIMEOUT_MS / 1000 + " s")), VIEWPORT_TIMEOUT_MS);
+  });
+  try {
+    await Promise.race([fn(), timeout]);
+  } catch (e) {
+    check(label + ": run finished within " + VIEWPORT_TIMEOUT_MS / 1000 + " s", false, String(e && e.message ? e.message : e).slice(0, 160));
+    try {
+      await currentCtx?.close();
+    } catch {
+      /* ignore */
+    }
+  } finally {
+    clearTimeout(timer);
+  }
+}
 function check(name, ok, detail) {
   results.push({ name, ok, detail });
-  console.log((ok ? "PASS " : "FAIL ") + name + (detail ? " — " + detail : ""));
+  writeSync(1, (ok ? "PASS " : "FAIL ") + name + (detail ? " — " + detail : "") + "\n");
 }
 
 const midiPath = new URL("../frontend/public/songs/warmup-c-major-scale.mid", import.meta.url);
@@ -137,46 +164,108 @@ const hud = (page) =>
     };
   });
 
-async function tap(page, p) {
-  if (!p) return;
-  await page.mouse.move(p.x, p.y);
-  await page.mouse.down();
-  await page.waitForTimeout(35);
-  await page.mouse.up();
+
+// Song clock: the playback progress bar width is currentSeconds / totalDuration
+// (totalDuration = end of the last note, 33.7125 s for this warm-up). Reading it
+// times the presses on the game's own clock, so a slower start (live network,
+// busy machine) does not shift them.
+const SONG_DURATION = 33.7125;
+const songClock = (page) =>
+  page.evaluate(() => {
+    const s = document.querySelector('[role="slider"]');
+    const fill = s ? [...s.querySelectorAll("div")].find((d) => /%$/.test(d.style.width) && d.className.includes("absolute")) : null;
+    const pct = fill ? parseFloat(fill.style.width) : NaN;
+    return Number.isFinite(pct) ? pct / 100 : 0;
+  }).then((pct) => pct * SONG_DURATION);
+
+// In-page key presses. External CDP mouse input (page.mouse) lands late, both
+// locally and live (QA: median +111 ms local, +181 ms live), while events
+// dispatched inside the page are on time. So the presses are scheduled inside
+// the page, on animation frames, from the song clock (progress bar), and sent
+// as pointer events on the keyboard canvas at the key position.
+async function playInPage(page, pos, steps) {
+  const plan = steps.map((st) => {
+    const p = pos(st.midi);
+    return { ...st, x: p?.x ?? 0, y: p?.y ?? 0 };
+  });
+  return page.evaluate(
+    ({ plan, duration }) =>
+      new Promise((resolve) => {
+        const clock = () => {
+          const s = document.querySelector('[role="slider"]');
+          const fill = s ? [...s.querySelectorAll("div")].find((d) => /%$/.test(d.style.width) && d.className.includes("absolute")) : null;
+          const pct = fill ? parseFloat(fill.style.width) : NaN;
+          return (Number.isFinite(pct) ? pct / 100 : 0) * duration;
+        };
+        const canvas = document.querySelector("[data-piano-keyboard] canvas");
+        const ev = (type, x, y, buttons) =>
+          canvas.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, composed: true, clientX: x, clientY: y, pointerId: 1, pointerType: "mouse", isPrimary: true, button: 0, buttons }));
+        const num = (s) => Number(String(s ?? "").replace(/[^0-9]/g, ""));
+        const readHud = () => {
+          const score = document.querySelector("[data-testid=hero-score]");
+          const h = document.querySelector("[data-testid=hero-hud]");
+          const pips = document.querySelector("[data-testid=hero-pips]");
+          return {
+            shown: score ? num(score.textContent) : null,
+            real: score?.getAttribute("data-score") != null ? Number(score.getAttribute("data-score")) : score ? num(score.textContent) : null,
+            mult: Number(h?.getAttribute("data-mult") ?? 0),
+            pips: pips ? { visible: pips.getBoundingClientRect().width > 0, fill: pips.getAttribute("data-fill") } : null,
+            pops: [...document.querySelectorAll(".hero-pop.is-on")].map((e) => ({ text: e.textContent, color: (e.dataset.color || "").toLowerCase(), midi: Number(e.dataset.midi) })),
+            grade: document.querySelector("[data-testid=hero-feedback]")?.textContent ?? null,
+          };
+        };
+        const samples = [];
+        let i = 0;
+        let observeAt = -1;
+        const frame = () => {
+          const now = performance.now();
+          if (observeAt >= 0 && now >= observeAt) {
+            samples.push(readHud());
+            observeAt = -1;
+          }
+          if (i >= plan.length) {
+            if (observeAt < 0) return resolve(samples);
+            return requestAnimationFrame(frame);
+          }
+          const el = clock();
+          const st = plan[i];
+          if (st.t <= el) {
+            ev("pointerover", st.x, st.y, 0);
+            ev("pointerdown", st.x, st.y, 1);
+            const { x, y } = st;
+            setTimeout(() => ev("pointerup", x, y, 0), 40);
+            if (st.observe !== false) observeAt = now + 90;
+            i++;
+          }
+          requestAnimationFrame(frame);
+        };
+        requestAnimationFrame(frame);
+      }),
+    { plan, duration: SONG_DURATION },
+  );
 }
 
 async function shot(page, name) {
   if (shotsDir) await page.screenshot({ path: shotsDir + "/" + name });
 }
 
-/** Play notes[from..to) in time; returns observations. */
+/** Play notes[from..to) in time on the song clock; returns observations. */
 async function playRange(page, pos, from, to, obs, tag, shotAt) {
   await page.locator("button.t-btn.primary[aria-label=Lecture], button.t-btn.primary[aria-label=Play]").first().click();
-  const t0 = Date.now();
-  let i = from;
-  let shotDone = false;
-  while (i < to) {
-    const el = (Date.now() - t0) / 1000;
-    if (NOTES[i].t <= el + 0.015) {
-      await tap(page, pos(NOTES[i].midi));
-      await page.waitForTimeout(60);
-      const s = await hud(page);
-      for (const p of s.pops) obs.pops.push(p);
-      if (s.grade) obs.grades.add(s.grade);
-      obs.mults.add(s.mult);
-      if (s.pips?.visible) obs.meterVisible = true;
-      if (s.pips && Number(s.pips.fill) > 0) obs.meterFilled = true;
-      if (s.shown !== null && s.real !== null && s.shown < s.real) obs.rolling = true;
-      if (shotAt && !shotDone && s.mult >= shotAt && s.pops.length) {
-        shotDone = true;
-        await shot(page, "mid-song-" + tag + ".png");
-      }
-      i++;
-    } else {
-      await page.waitForTimeout(6);
-    }
+  const steps = [];
+  for (let i = from; i < to; i++) steps.push({ t: NOTES[i].t, midi: NOTES[i].midi });
+  const samples = await playInPage(page, pos, steps);
+  for (const s of samples) {
+    for (const p of s.pops) obs.pops.push(p);
+    if (s.grade) obs.grades.add(s.grade);
+    obs.mults.add(s.mult);
+    if (s.pips?.visible) obs.meterVisible = true;
+    if (s.pips && Number(s.pips.fill) > 0) obs.meterFilled = true;
+    if (s.shown !== null && s.real !== null && s.shown < s.real) obs.rolling = true;
   }
-  if (shotAt && !shotDone) await shot(page, "mid-song-" + tag + ".png");
+  // No screenshot here: a capture stalls the page, and the next note can be
+  // missed before the combo-break check. Mid-song shots are taken separately.
+  void shotAt;
 }
 
 const VIEWPORTS = [
@@ -188,7 +277,9 @@ const VIEWPORTS = [
 for (const vp of VIEWPORTS) {
   for (const lang of ["fr", "en"]) {
     const tag = vp.join("x") + "-" + lang;
+    await withTimeout(tag, async () => {
     const { ctx, page, errors, pos } = await openSong(lang, vp);
+    currentCtx = ctx;
     const obs = { pops: [], grades: new Set(), mults: new Set(), meterVisible: false, meterFilled: false, rolling: false };
 
     // Phase 1: hit the first 31 notes -> multiplier x2 (10), x3 (20), x4 (30)
@@ -209,7 +300,7 @@ for (const vp of VIEWPORTS) {
 
     // Phase 2: wrong key breaks the combo
     const wrong = NOTES[31] ? (NOTES[31].midi === 61 ? 63 : 61) : 61;
-    await tap(page, pos(wrong));
+    await playInPage(page, pos, [{ t: -1, midi: wrong, observe: false }]);
     await page.waitForTimeout(80);
     const brk = await hud(page);
     await shot(page, "combo-break-" + tag + ".png");
@@ -261,12 +352,15 @@ for (const vp of VIEWPORTS) {
     check(tag + ": new record flash " + rec, tally.record === rec, String(tally.record));
     check(tag + ": 0 console/page errors", errors.length === 0, errors.join(" | "));
     await ctx.close();
+    });
   }
 }
 
 // Reduced motion at 915x412: no +points popups
 {
+  await withTimeout("915x412 reduced motion", async () => {
   const { ctx, page, errors, pos } = await openSong("fr", [915, 412], true);
+  currentCtx = ctx;
   const obs = { pops: [], grades: new Set(), mults: new Set() };
   await playRange(page, pos, 0, 6, obs, "reduced", 0);
   const s = await hud(page);
@@ -275,6 +369,7 @@ for (const vp of VIEWPORTS) {
   check("915x412 reduced motion: displayed score equals real score (no roll-up)", s.shown === s.real, s.shown + " vs " + s.real);
   check("915x412 reduced motion: 0 console/page errors", errors.length === 0, errors.join(" | "));
   await ctx.close();
+  });
 }
 
 await browser.close();
