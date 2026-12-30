@@ -73,19 +73,19 @@ function wellFormed(xml: string): boolean {
 }
 
 describe("Piano Hero 37 built-in songs", () => {
-  it("has 39 songs, Eternia and Auld Lang Syne first, numbered in order", () => {
-    expect(BUILTIN_SONGS).toHaveLength(39);
+  it("has 41 songs, Eternia and Auld Lang Syne first, numbered in order", () => {
+    expect(BUILTIN_SONGS).toHaveLength(41);
     expect(BUILTIN_SONGS.slice(0, 2).map((s) => s.id)).toEqual(["eternia", "auld-lang-syne"]);
-    expect(BUILTIN_SONGS.map((s) => s.order)).toEqual(Array.from({ length: 39 }, (_, i) => i + 1));
-    expect(new Set(BUILTIN_SONGS.map((s) => s.title)).size).toBe(39);
-    expect(new Set(BUILTIN_SONGS.map((s) => s.id)).size).toBe(39);
+    expect(BUILTIN_SONGS.map((s) => s.order)).toEqual(Array.from({ length: 41 }, (_, i) => i + 1));
+    expect(new Set(BUILTIN_SONGS.map((s) => s.title)).size).toBe(41);
+    expect(new Set(BUILTIN_SONGS.map((s) => s.id)).size).toBe(41);
     for (const title of NEW_TITLES) expect(BUILTIN_SONGS.map((s) => s.title)).toContain(title);
   });
 
-  it("groups the songs by difficulty: very easy 1-15, easy 16-28, intermediate 29-39", () => {
+  it("groups the songs by difficulty: very easy 1-15, easy 16-30, intermediate 31-41", () => {
     expect(BUILTIN_SONGS.map((s) => s.difficulty)).toEqual([
       ...Array(15).fill("very-easy"),
-      ...Array(13).fill("easy"),
+      ...Array(15).fill("easy"),
       ...Array(11).fill("intermediate"),
     ]);
   });
@@ -185,7 +185,7 @@ describe("Piano Hero 37 built-in songs", () => {
         expect(bpm).toBeLessThanOrEqual(160);
       });
       it("ships a grand-staff sheet whose notes match the MIDI range", () => {
-        const sheet = BUILTIN_SHEETS.find(([t]) => song.title.includes(t) || t === song.title);
+        const sheet = BUILTIN_SHEETS.find(([t]) => t === song.title) ?? BUILTIN_SHEETS.find(([t]) => song.title.includes(t));
         expect(sheet, "sheet entry for " + song.title).toBeTruthy();
         const xmlPath = resolve("", sheet![1]);
         expect(existsSync(xmlPath)).toBe(true);

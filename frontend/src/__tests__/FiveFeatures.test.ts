@@ -174,8 +174,8 @@ describe("3. guided sections", () => {
 });
 
 describe("4. warm-ups", () => {
-  it("adds 4 warm-ups and keeps the 39 songs", () => {
-    expect(BUILTIN_SONGS).toHaveLength(39);
+  it("adds 4 warm-ups and keeps the 41 songs", () => {
+    expect(BUILTIN_SONGS).toHaveLength(41);
     expect(WARMUP_SONGS).toHaveLength(4);
     expect(WARMUP_SONGS.map((w) => w.title)).toEqual([
       "C Major Scale (1 octave)",
@@ -184,7 +184,7 @@ describe("4. warm-ups", () => {
       "Two-Hand Independence",
     ]);
     expect(builtinSongByTitle("5-Finger Warm-up")?.id).toBe("warmup-five-finger");
-    expect(new Set(ALL_BUILTIN.map((s) => s.title)).size).toBe(43);
+    expect(new Set(ALL_BUILTIN.map((s) => s.title)).size).toBe(45);
   });
   it("ships .mid and .musicxml within C2-C5, 30-60 s, with a sheet entry", () => {
     const step: Record<string, number> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };

@@ -54,8 +54,10 @@ function check(name, ok, detail) {
 }
 
 const SONGS = [
-  { id: "hes-a-pirate", title: "He's a Pirate" },
-  { id: "neverending-story", title: "The NeverEnding Story" },
+  { id: "hes-a-pirate-v2", title: "He's a Pirate" },
+  { id: "neverending-story-v2", title: "The NeverEnding Story" },
+  { id: "hes-a-pirate-facile", title: "He's a Pirate (Facile)" },
+  { id: "neverending-story-facile", title: "The NeverEnding Story (Facile)" },
 ];
 
 const browser = await chromium.launch({
@@ -83,6 +85,15 @@ async function toGrid(page) {
 
 async function openHome(lang, vp) {
   const ctx = await browser.newContext({ viewport: { width: vp[0], height: vp[1] }, hasTouch: true });
+  await ctx.addInitScript(() => {
+    try {
+      const key = "piano-hero-records";
+      const cur = JSON.parse(localStorage.getItem(key) || "{}");
+      cur["hes-a-pirate"] = { stars: 3, score: 9999 };
+      cur["neverending-story"] = { stars: 3, score: 8888 };
+      localStorage.setItem(key, JSON.stringify(cur));
+    } catch {}
+  });
   const page = await ctx.newPage();
   const errors = [];
   page.on("console", (m) => {
@@ -130,13 +141,16 @@ for (const vp of VIEWPORTS) {
         text: b.textContent.replace(/\s+/g, " ").trim(),
       }))
     );
-    check(tag + ": home lists the built-in songs", cards.length >= 37, cards.length + " cards");
+    check(tag + ": home lists the built-in songs", cards.length >= 41, cards.length + " cards");
+    const before = cards.filter((c) => ["hes-a-pirate-v2","neverending-story-v2","hes-a-pirate-facile","neverending-story-facile"].includes(c.id));
+    const oldIds = cards.some((c) => c.id === "hes-a-pirate" || c.id === "neverending-story");
+    check(tag + ": before playing, old ids absent and no stale best 9999/8888 on the four songs", !oldIds && before.length === 4 && before.every((c) => !c.text.includes("9999") && !c.text.includes("8888") && !/Record|Best/.test(c.text)), before.map((c) => c.text).join(" | "));
     for (const s of SONGS) {
       const card = cards.find((c) => c.id === s.id);
       check(tag + ": song list shows " + s.title, !!card && card.text.includes(s.title), card ? card.text : "missing");
     }
     if (shotsDir && vp[0] === 915) {
-      const first = page.locator('.builtin-songs > button[data-song-id="hes-a-pirate"]');
+      const first = page.locator('.builtin-songs > button[data-song-id="hes-a-pirate-v2"]');
       if (await first.count()) await first.scrollIntoViewIfNeeded().catch(() => {});
       await page.waitForTimeout(300);
       await page.screenshot({ path: shotsDir + "/song-list-" + tag + ".png" });
@@ -269,6 +283,17 @@ for (const vp of VIEWPORTS) {
       // Back to the song grid for the next song
       await toGrid(page);
     }
+    const stale = await page.evaluate(() => {
+      const read = (id) => document.querySelector('.builtin-songs > button[data-song-id="' + id + '"]')?.textContent?.replace(/\s+/g, " ").trim() ?? "";
+      return {
+        pirate: read("hes-a-pirate-v2"),
+        never: read("neverending-story-v2"),
+        oldPirate: !!document.querySelector('.builtin-songs > button[data-song-id="hes-a-pirate"]'),
+        oldNever: !!document.querySelector('.builtin-songs > button[data-song-id="neverending-story"]'),
+      };
+    });
+    check(tag + ": old song ids are gone from the list", !stale.oldPirate && !stale.oldNever, JSON.stringify(stale));
+    check(tag + ": replaced songs do not show the stale old best scores", !stale.pirate.includes("9999") && !stale.never.includes("8888"), stale.pirate + " | " + stale.never);
     check(tag + ": 0 console/page errors", errors.length === 0, errors.join(" | "));
     await ctx.close();
   }

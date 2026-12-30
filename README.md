@@ -199,3 +199,13 @@ Bug reports, ideas and pull requests are welcome: open an [issue](https://github
 ## License
 
 [MIT](LICENSE). Third-party components keep their own licenses; see [NOTICE](NOTICE). alphaTab is MPL-2.0 (fine as long as its own files aren't modified), and Audiveris is AGPL-3.0 and not bundled: you install it separately.
+
+Piano Hero 37 song levels (Dec 29, 2026): the two beginner songs are replaced in place, and each now has a second level. #14 "He's a Pirate" and #15 "The NeverEnding Story" are the Très facile versions (ids `hes-a-pirate-v2` and `neverending-story-v2`, so a best score saved under the old ids `hes-a-pirate` and `neverending-story` is not shown). The old files `hes-a-pirate.*` and `neverending-story.*` are removed. #16 "He's a Pirate (Facile)" and #17 "The NeverEnding Story (Facile)" are the next level, difficulty Facile, at the start of the easy group, so each pair stays close in "Toutes" while the list stays grouped by difficulty. The two levels of one song are not side by side, because #15 sits between #14 and #16. All four stay within C2-C5, right-hand melody and one left-hand bass note per bar, hand-written.
+
+References used for the openings (intervals only, no copied MIDI or sheet):
+- He's a Pirate, Très facile: PACIL, "Pirates of the Caribbean | EASY to EXPERT but...", https://youtu.be/Kym0uCaHTvU, Level 1 EASY 0:00-0:12. Opening A3 C4 D4 D4, D4 E4 F4 F4, F4 G4 E4 E4, D4 C4 D4.
+- He's a Pirate, Facile: same video, Level 2 AMATEUR 0:12-0:22. Same hook with eighth-note pickups, then the rising phrase toward Bb4. Hard and Expert ignored. Pietschmann https://youtu.be/2aBtDz87UK0 kept only as a melody check.
+- The NeverEnding Story, Très facile: Piano Tutorial Easy, "Never Ending Story - EASY Piano Tutorial - Stranger Things", https://youtu.be/-5fw0STTDKo, labeled falling notes from about 0:09 to 0:25, audio pitch as a check. Verse E4 G3 G3, C4 D4 E4 F4 G4, then the chorus G4 G4 G4 G4 Ab4.
+- The NeverEnding Story, Facile: RG PIANO, "Neverending Story Theme Song | Piano Cover", https://youtu.be/i5LUaWb58j0. Same verse and chorus, more eighth notes. That cover is a fuller arrangement, so the Facile version stays simplified.
+
+`frontend/src/__tests__/SongHooks.test.ts` stores those URLs and timestamps with the interval lists. The song list has 41 songs.
