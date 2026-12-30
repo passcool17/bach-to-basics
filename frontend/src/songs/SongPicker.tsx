@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useAppStore } from "../store/useAppStore";
 import {
   BUILTIN_SONGS,
@@ -69,7 +70,7 @@ function open(song: BuiltinSong, setBusy: (id: string | null) => void) {
 }
 
 /** The built-in songs on the empty practice screen: level filter and a scrollable grid. */
-export function BuiltinSongButtons() {
+export function BuiltinSongButtons({ onPicked }: { onPicked?: () => void } = {}) {
   const [busy, setBusy] = useState<string | null>(null);
   // More songs below: the home screen (the scroll container around this grid) shows a
   // soft fade and a small "More songs" hint until the player reaches the bottom.
@@ -138,7 +139,10 @@ export function BuiltinSongButtons() {
             key={song.id}
             data-song-id={song.id}
             disabled={busy !== null}
-            onClick={() => open(song, setBusy)}
+            onClick={() => {
+              onPicked?.();
+              open(song, setBusy);
+            }}
             style={{
               display: "flex",
               flexDirection: "column",
@@ -200,6 +204,103 @@ export function BuiltinSongButtons() {
         ))}
       </div>
     </>
+  );
+}
+
+/** Shown on every launch. Closing it leaves the current play view as it is. */
+export function StartSongPicker({ onClose }: { onClose: () => void }) {
+  const fr = currentLang() === "fr";
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.stopImmediatePropagation();
+        onClose();
+      }
+    };
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, [onClose]);
+  const title = fr ? "Chansons" : "Songs";
+  return createPortal(
+    <div
+      onMouseDown={(e) => e.target === e.currentTarget && onClose()}
+      style={{
+        position: "fixed",
+        inset: 0,
+        zIndex: 2500,
+        background: "rgba(0,0,0,0.65)",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        padding: 10,
+      }}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={title}
+        data-testid="start-song-picker"
+        style={{
+          width: "100%",
+          maxWidth: 1120,
+          maxHeight: "100%",
+          display: "flex",
+          flexDirection: "column",
+          background: "var(--color-bg, var(--color-surface))",
+          color: "var(--color-text)",
+          border: "1px solid var(--color-border)",
+          borderRadius: 14,
+          boxShadow: "0 16px 48px rgba(0,0,0,0.45)",
+          overflow: "hidden",
+        }}
+      >
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            padding: "4px 8px 4px 16px",
+            flexShrink: 0,
+          }}
+        >
+          <h2 style={{ margin: 0, fontSize: 18, fontWeight: 700 }}>Songs</h2>
+          <button
+            type="button"
+            data-testid="start-song-picker-close"
+            aria-label="Close"
+            title="Close"
+            onClick={onClose}
+            style={{
+              width: 44,
+              height: 44,
+              border: "none",
+              background: "transparent",
+              color: "var(--color-text)",
+              fontSize: 22,
+              cursor: "pointer",
+            }}
+          >
+            ×
+          </button>
+        </div>
+        <div
+          data-home-scroll=""
+          data-short-screen={window.innerHeight < 520 ? "1" : undefined}
+          style={{
+            overflowY: "auto",
+            overscrollBehavior: "contain",
+            padding: window.innerHeight < 520 ? "0 8px 8px" : "0 12px 12px",
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "center",
+            gap: 8,
+          }}
+        >
+          <BuiltinSongButtons onPicked={onClose} />
+        </div>
+      </div>
+    </div>,
+    document.body
   );
 }
 

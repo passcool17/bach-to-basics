@@ -21,6 +21,7 @@ import { transposeKeyName } from "../utils/sheetTranspose";
 import { keyboardHeightFor } from "../utils/keyboardSize";
 import { LibraryView } from "../components/Library/LibraryView";
 import { BuiltinSongButtons } from "../songs/SongPicker";
+import { StartSongPicker } from "../songs/SongPicker";
 import { SongSwitcher } from "../songs/SongPicker";
 import {
   HeroCombo,
@@ -78,6 +79,8 @@ const APP_MODES = [
 ] as const;
 
 export function PracticeView() {
+  const [startSongs, setStartSongs] = useState(true);
+  const closeStartSongs = useCallback(() => setStartSongs(false), []);
   useComputerKeyboard();
   const [settingsOpen, setSettingsOpen] = useState(false);
   usePracticeTracker();
@@ -608,7 +611,8 @@ export function PracticeView() {
         </div>
 
         {/* ── Empty state overlay (above the keyboard) ───────────────────── */}
-        {!doc && !isLoadingDocument && <EmptyState onImport={loadFile} />}
+        {!doc && !isLoadingDocument && !startSongs && <EmptyState onImport={loadFile} />}
+        {startSongs && <StartSongPicker onClose={closeStartSongs} />}
         <SongSwitcher />
         {doc && appMode === "practice" && <SongCountdown />}
         <HeroHud focus={focus} />
