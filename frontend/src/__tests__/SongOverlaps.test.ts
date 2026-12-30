@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { Midi } from "@tonejs/midi";
 import { BUILTIN_SONGS } from "../songs/builtinSongs";
 
-// The six He's a Pirate and The NeverEnding Story entries: one key cannot be
+// Carol of the Bells and the six He's a Pirate and The NeverEnding Story entries: one key cannot be
 // pressed twice, so the same pitch must not sound at overlapping times.
 const IDS = [
   "hes-a-pirate-v2",
@@ -11,6 +11,9 @@ const IDS = [
   "neverending-story-facile",
   "hes-a-pirate-intermediaire",
   "neverending-story-intermediaire",
+  "carol-of-the-bells",
+  "carol-of-the-bells-facile",
+  "carol-of-the-bells-intermediaire",
 ];
 
 type Ev = { midi: number; start: number; end: number; hand: string };

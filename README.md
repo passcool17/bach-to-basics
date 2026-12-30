@@ -216,3 +216,13 @@ Piano Hero 37 intermediate levels (Dec 29, 2026): follow-up adds #31 "He's a Pir
 Intermediate fixes (Dec 29, 2026): He's a Pirate (Intermédiaire) no longer has overlapping notes of the same pitch between the hands; conflicting upper left-hand octaves were removed. The NeverEnding Story (Intermédiaire) now has a fuller right-hand melody and a left-hand broken chord on each beat (root, fifth, octave or third, fifth), ending on a held root and fifth. The overlap check covers both MIDI and MusicXML in frontend/src/**tests**/SongOverlaps.test.ts.
 
 P3 fixes (Dec 30, 2026): a key press is now credited to the oldest unplayed note of the same pitch still within ±320 ms, so late presses on fast repeated notes no longer take the next note (`frontend/src/__tests__/RepeatedNotes.test.ts`). Leveled song titles store a level key and show it in the current language: (Easy) / (Intermediate) in English, (Facile) / (Intermédiaire) in French; titles saved in the other language are still recognized. Long titles in the in-game song selector wrap onto two lines, and scrolling a song card into view keeps its composer line below the sticky filter bar. The French MIDI button and the MIDI-unsupported dialog are fully translated. Browser check: node tests/verify-p3-2026-12-30.mjs [url] [--shots DIR].
+
+## Carol of the Bells (Dec 30, 2026)
+
+Three hand-written arrangements of Mykola Leontovych's « Shchedryk », in G minor (3/4), within C2–C5:
+
+- #16 `carol-of-the-bells`: Très facile / Very Easy — right-hand ostinato and melody, one left-hand bass note per bar.
+- #32 `carol-of-the-bells-facile`: Facile / Easy — quarter, two eighths, quarter ostinato, descending and rising counter-melodies.
+- #46 `carol-of-the-bells-intermediaire`: Intermédiaire / Intermediate — left-hand chord patterns and left-hand ostinato, at most four notes held together.
+
+Reference: Rousseau, https://youtu.be/Z3bNAvaQihA (opening ostinato from about 0:05). This video is a listening reference only; no MIDI or sheet music was copied. There are 46 built-in songs. Browser check: `node tests/verify-songs-carol.mjs [url] [--shots DIR] [--only 915x412-fr]`.
