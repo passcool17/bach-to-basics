@@ -104,13 +104,22 @@ export function BuiltinSongButtons({ onPicked }: { onPicked?: () => void } = {})
     };
     update();
     sc.addEventListener("scroll", update, { passive: true });
-    const ro = new ResizeObserver(update);
+    // Apply hint changes after the observer cycle: hiding it resizes the picker.
+    let frame = 0;
+    const ro = new ResizeObserver(() => {
+      if (frame) return;
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        update();
+      });
+    });
     ro.observe(sc);
     ro.observe(grid);
     window.addEventListener("resize", update);
     return () => {
       sc.removeEventListener("scroll", update);
       ro.disconnect();
+      cancelAnimationFrame(frame);
       window.removeEventListener("resize", update);
       hint = null;
     };

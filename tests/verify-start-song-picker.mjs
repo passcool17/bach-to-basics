@@ -107,6 +107,31 @@ async function run(width, height) {
   check(size + " 0 console errors", errors.length === 0, errors.join(" || "));
   await ctx.close();
 }
+async function filterCheck() {
+  // Filtering changes the picker height and must not trigger the fatal error screen.
+  const ctx = await browser.newContext({ viewport: { width: 1340, height: 800 }, hasTouch: true, serviceWorkers: "block" });
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.addInitScript(() => window.addEventListener("error", (e) => { (window.__filterErrors ||= []).push(e.message); }));
+  try {
+    await page.goto(url + (url.includes("?") ? "&" : "?") + "lang=en", { waitUntil: "load" });
+    const picker = page.locator('[data-testid="start-song-picker"]');
+    await picker.waitFor({ state: "visible", timeout: 15000 });
+    await page.waitForTimeout(2000);
+    for (const name of [/Échauffements|Warm-?ups?/, /^Toutes|^All/, /Intermédiaire|Intermediate/]) {
+      await picker.getByRole("button", { name }).first().evaluate((el) => el.click());
+      await page.waitForTimeout(700);
+    }
+    errors.push(...(await page.evaluate(() => window.__filterErrors || [])));
+    const overlay = await page.locator("#error-overlay").isVisible();
+    check("1340x800 filtering songs does not show the error screen", !overlay && errors.length === 0, errors.join(" | "));
+  } catch (e) {
+    check("1340x800 filtering songs", false, String(e).split("\n")[0]);
+  }
+  await ctx.close();
+}
+await filterCheck();
 await Promise.all([run(412, 915), run(915, 412)]);
 await browser.close();
 clearTimeout(guard);
