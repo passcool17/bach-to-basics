@@ -232,7 +232,7 @@ New song, separate from Eternia #1 (unchanged). Intermediate arrangement of Eter
 
 The sheet is marked quarter note = 130. This version plays at 104, with the same proportions between notes, to make the two-handed chords easier on a phone. The arrangement is transposed down a perfect fourth (A minor to E minor). Bars 17–21 are folded by an octave where notes would still fall outside C2–C5. The rest of the sheet (pages 2–4) is not included.
 
-Simplified bars: tied notes across bars 1–2, 3–4, 5–6, 7–8, 9–10, 11–12, 19–20 and 21 (continuing to page 2) are sustained or released without being written as ties. Bar 8 shortens the left-hand pickup to one eighth note. Bars 9–21 reduce repeated eighth and sixteenth notes, inner sustained voices and left-hand octaves, mostly to quarter notes, with at most four notes sounding together. Right-hand chords keep their three main notes where possible.
+Simplified bars: tied notes across bars 1–2, 3–4, 5–6, 7–8, 9–10, 11–12, 19–20 and 21 (continuing to page 2) are sustained or released without being written as ties. Bar 8 shortens the left-hand pickup to one eighth note. Bars 9–21 reduce repeated eighth and sixteenth notes, inner sustained voices and left-hand octaves, mostly to quarter notes, with at most four notes sounding together. The right hand plays a full chord at the start of each bar, then the melody with one chord tone.
 
 Only an Intermediate version was added; Easy and Very Easy versions would need a separate arrangement.
 
