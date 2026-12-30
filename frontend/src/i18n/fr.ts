@@ -268,6 +268,15 @@ export const FR: Record<string, string> = {
     "Nomme l'accord quand trois notes ou plus sont jouées ensemble. Affiché seulement si les notes correspondent exactement à un accord connu, et seulement quand l'accord change. Les fichiers qui ont leurs propres accords affichent ceux-là.",
   Natural: "Naturelles",
   "No MIDI devices found.": "Aucun appareil MIDI trouvé.",
+  "In Brave, open brave://settings/content/midiDevices, allow MIDI for this site, then reload the page.":
+    "Dans Brave, ouvre brave://settings/content/midiDevices, autorise le MIDI pour ce site, puis recharge la page.",
+  "No MIDI device": "Aucun appareil MIDI",
+  "No MIDI in this browser": "Pas de MIDI dans ce navigateur",
+  "This browser has no Web MIDI. Use Chrome, Edge, Brave or Arc to play along on a MIDI keyboard.":
+    "Ce navigateur ne prend pas en charge le MIDI. Utilise Chrome, Edge, Brave ou Arc pour jouer avec un clavier MIDI.",
+  "This browser has no Web MIDI. To play along on a MIDI keyboard, open the app in MIDIWeb Browser or Web MIDI Browser (App Store).":
+    "Ce navigateur ne prend pas en charge le MIDI. Pour jouer avec un clavier MIDI, ouvre l'appli dans MIDIWeb Browser ou Web MIDI Browser (App Store).",
+  "MIDI isn't available.": "Le MIDI n'est pas disponible.",
   "No count-in - start immediately": "Pas de décompte : commencer tout de suite",
   "No note name labels": "Aucun nom de note",
   "No songs yet": "Aucune chanson pour l'instant",

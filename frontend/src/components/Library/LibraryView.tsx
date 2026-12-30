@@ -7,6 +7,7 @@
  * full screen under the header; the practice views stay mounted underneath,
  * so going back to Practice is instant (Escape works too).
  */
+import { localizedSongTitle } from "../../songs/songTitles";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { keySignatureToLabel } from "@bach-to-basics/shared";
 import { useAppStore } from "../../store/useAppStore";
@@ -463,7 +464,7 @@ function SongCard({
               wordBreak: "break-word",
             }}
           >
-            {song.title}
+            {localizedSongTitle(song.title)}
           </button>
         )}
         <IconButton

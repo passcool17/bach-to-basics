@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { localizedSheetXml } from "../../songs/songTitles";
 import bus from "../../engine/EventBus";
 import { useAppStore } from "../../store/useAppStore";
 import { syncEngine } from "../../engine/SyncEngine";
@@ -61,7 +62,9 @@ function pageScale(s: { sheetNoteLabelMode: string }): number {
 }
 
 function sanitizeMusicXml(xml: string): string {
-  return xml.replace(/<script[\s\S]*?<\/script>/gi, "").replace(/\bon\w+\s*=/gi, "data-removed=");
+  return localizedSheetXml(
+    xml.replace(/<script[\s\S]*?<\/script>/gi, "").replace(/\bon\w+\s*=/gi, "data-removed=")
+  );
 }
 
 /** Load score data into alphaTab; report data it can't read instead of showing a blank sheet. */

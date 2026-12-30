@@ -263,8 +263,18 @@ export function SongSwitcher() {
           ...btn,
           outline: "2px solid " + cur.rightHand,
           maxWidth: 226,
-          overflow: "hidden",
-          textOverflow: "ellipsis",
+          ...((cur.order + ". " + cur.title).length > 24
+            ? {
+                // Long titles wrap onto two lines instead of being cut
+                whiteSpace: "normal" as const,
+                fontSize: 11,
+                lineHeight: 1.15,
+                padding: "3px 10px",
+                borderRadius: 14,
+                textAlign: "center" as const,
+                textWrap: "balance" as const,
+              }
+            : {}),
         }}
         title={cur.title}
       >

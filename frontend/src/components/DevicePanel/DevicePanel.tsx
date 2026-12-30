@@ -256,7 +256,9 @@ export function DevicePanel() {
                   overflowWrap: "anywhere",
                 }}
               >
-                {MIDI_BLOCKED_HELP}
+                {
+                  "In Brave, open brave://settings/content/midiDevices, allow MIDI for this site, then reload the page."
+                }
               </div>
             )}
             <div style={{ fontSize: 12, color: "var(--color-text-muted)", marginTop: 6 }}>

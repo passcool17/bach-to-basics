@@ -1501,3 +1501,15 @@ button[aria-label="Fermer les réglages"] {
     animation: none;
   }
 }
+
+/* Scrolling a song card into view keeps its composer line below the sticky filter bar */
+[data-home-scroll] .builtin-songs > button {
+  scroll-margin-top: 72px;
+  scroll-margin-bottom: 12px;
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  [data-home-scroll][data-short-screen] .builtin-songs > button {
+    scroll-margin-top: 60px;
+    scroll-margin-bottom: 6px;
+  }
+}

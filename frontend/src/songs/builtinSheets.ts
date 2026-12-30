@@ -2,6 +2,12 @@
  * Sheets (MusicXML) shipped with the built-in songs, for GitHub Pages (no backend).
  * Kept apart from builtinSongs.ts, which imports the store (no import cycle).
  */
+import { localizedSongTitle, registerLeveledTitle } from "./songTitles";
+
+for (const base of ["He's a Pirate", "The NeverEnding Story"]) {
+  for (const level of ["easy", "intermediate"] as const) registerLeveledTitle(base, level);
+}
+
 export const BUILTIN_SHEETS: [string, string][] = [
   ["Eternia", "songs/eternia.musicxml"],
   ["Auld Lang Syne", "songs/auld-lang-syne.musicxml"],
@@ -51,3 +57,6 @@ export const BUILTIN_SHEETS: [string, string][] = [
   ["Basic Chords (C-F-G-C)", "songs/warmup-basic-chords.musicxml"],
   ["Two-Hand Independence", "songs/warmup-two-hands.musicxml"],
 ];
+
+// Sheets are looked up by title: use the title of the current language.
+for (const entry of BUILTIN_SHEETS) entry[0] = localizedSongTitle(entry[0]);

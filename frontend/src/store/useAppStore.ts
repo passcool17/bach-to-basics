@@ -1,4 +1,5 @@
 import { BUILTIN_SHEETS } from "../songs/builtinSheets";
+import { localizedSongTitle } from "../songs/songTitles";
 import { TUNING_CENTS_432 } from "../engine/AudioEngine";
 import { create } from "zustand";
 import { syncEngine } from "../engine/SyncEngine";
@@ -1757,10 +1758,12 @@ async function fetchMusicXml(buffer: ArrayBuffer, doc: MusicDocument, _id: strin
 
   // GitHub Pages has no backend: the two built-in songs ship with a sheet
   // (MusicXML made ahead of time with the same music21 conversion).
-  const name = (doc.title ?? "") + " " + ((doc as { fileName?: string }).fileName ?? "");
+  const sheetTitle = localizedSongTitle(doc.title ?? "");
+  const name = sheetTitle + " " + ((doc as { fileName?: string }).fileName ?? "");
   // GitHub Pages has no backend: every built-in song ships with its own sheet.
   const builtin =
-    BUILTIN_SHEETS.find(([t]) => doc.title === t) ?? BUILTIN_SHEETS.find(([t]) => name.includes(t));
+    BUILTIN_SHEETS.find(([t]) => sheetTitle === t) ??
+    BUILTIN_SHEETS.find(([t]) => name.includes(t));
   if (builtin) {
     try {
       const local = await fetch((import.meta.env.BASE_URL || "/") + builtin[1]);

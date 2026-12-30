@@ -324,9 +324,13 @@ class HeroScore {
             best = t;
           }
         }
-      } else if (Math.abs(delta) <= OK_S && Math.abs(delta) < bestDelta) {
+      } else if (Math.abs(delta) <= OK_S) {
+        // Targets are sorted by start time: credit the oldest unplayed note still
+        // in the window. Otherwise a late press on fast repeats takes the next
+        // note and the following press counts as wrong.
         bestDelta = Math.abs(delta);
         best = t;
+        break;
       }
     }
 

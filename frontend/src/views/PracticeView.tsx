@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, useMemo } from "react";
+import { localizedSongTitle } from "../songs/songTitles";
 import { FallingNotesView } from "../components/FallingNotes/FallingNotesView";
 import { PianoKeyboardView } from "../components/PianoKeyboard/PianoKeyboardView";
 import { useComputerKeyboard } from "../hooks/useComputerKeyboard";
@@ -820,7 +821,9 @@ function EmptyState({ onImport }: { onImport: (file: File) => void }) {
                       fontFamily: "inherit",
                     }}
                   >
-                    <span style={recentLine(12, 600, "var(--color-text)")}>{song.title}</span>
+                    <span style={recentLine(12, 600, "var(--color-text)")}>
+                      {localizedSongTitle(song.title)}
+                    </span>
                     <span style={recentLine(11, 400, "var(--color-text-muted)")}>
                       {song.composer ??
                         (song.playedAt ? `Played ${relativeDay(song.playedAt)}` : "Not played yet")}
@@ -1106,7 +1109,7 @@ function StatusBar() {
             </span>
           )}
           <span className="truncate" style={{ minWidth: 0 }}>
-            {doc.title}
+            {localizedSongTitle(doc.title)}
           </span>
           {keySig && (
             <>

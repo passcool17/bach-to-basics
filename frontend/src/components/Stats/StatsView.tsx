@@ -6,6 +6,7 @@
  * A mode like Library: full screen under the header, Escape goes back to
  * Practice. What counts as practice is in store/practiceLog.ts.
  */
+import { localizedSongTitle } from "../../songs/songTitles";
 import { useEffect, useMemo } from "react";
 import { useAppStore } from "../../store/useAppStore";
 import {
@@ -138,7 +139,7 @@ export function StatsView() {
                             ? setAppMode("practice")
                             : void openSong(s.songId)
                         }
-                        title={`Open ${song.title}`}
+                        title={`Open ${localizedSongTitle(song.title)}`}
                         className="stats-song"
                         style={{
                           width: "100%",

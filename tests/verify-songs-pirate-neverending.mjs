@@ -136,6 +136,10 @@ const VIEWPORTS = [
 for (const vp of VIEWPORTS) {
   for (const lang of ["fr", "en"]) {
     const tag = vp.join("x") + "-" + lang;
+    const songs = SONGS.map((s) => ({
+      ...s,
+      title: lang === "en" ? s.title.replace("(Facile)", "(Easy)").replace("(Intermédiaire)", "(Intermediate)") : s.title,
+    }));
     const { ctx, page, errors } = await openHome(lang, vp);
     const cards = await page.evaluate(() =>
       [...document.querySelectorAll(".builtin-songs > button")].map((b) => ({
@@ -147,7 +151,7 @@ for (const vp of VIEWPORTS) {
     const before = cards.filter((c) => ["hes-a-pirate-v2","neverending-story-v2","hes-a-pirate-facile","neverending-story-facile"].includes(c.id));
     const oldIds = cards.some((c) => c.id === "hes-a-pirate" || c.id === "neverending-story");
     check(tag + ": before playing, old ids absent and no stale best 9999/8888 on the four songs", !oldIds && before.length === 4 && before.every((c) => !c.text.includes("9999") && !c.text.includes("8888") && !/Record|Best/.test(c.text)), before.map((c) => c.text).join(" | "));
-    for (const s of SONGS) {
+    for (const s of songs) {
       const card = cards.find((c) => c.id === s.id);
       check(tag + ": song list shows " + s.title, !!card && card.text.includes(s.title), card ? card.text : "missing");
     }
@@ -158,7 +162,7 @@ for (const vp of VIEWPORTS) {
       await page.screenshot({ path: shotsDir + "/song-list-" + tag + ".png" });
     }
 
-    for (const s of SONGS) {
+    for (const s of songs) {
       const base = url.endsWith("/") ? url : url + "/";
       let notes = [];
       let info = "";

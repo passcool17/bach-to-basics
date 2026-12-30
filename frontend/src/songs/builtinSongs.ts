@@ -8,6 +8,7 @@
  *    short beginner arrangements written by hand for the 37 keys (C2-C5).
  */
 import { useAppStore } from "../store/useAppStore";
+import { localizedSongTitle, registerLeveledTitle, titleWithLevel } from "./songTitles";
 
 export type Difficulty = "very-easy" | "easy" | "intermediate";
 
@@ -27,6 +28,8 @@ export interface BuiltinSong {
   rightHand: string;
   /** Beginner difficulty level, shown as a pill on the song card and in the song menu */
   difficulty: Difficulty;
+  /** Level shown after the title; the suffix is translated into the current language */
+  titleLevel?: Difficulty;
   /** Composer shown on the song card */
   composer?: string;
   sheet?: string;
@@ -220,7 +223,8 @@ export const BUILTIN_SONGS: BuiltinSong[] = [
     id: "hes-a-pirate-facile",
     order: 16,
     difficulty: "easy",
-    title: "He's a Pirate (Facile)",
+    title: "He's a Pirate",
+    titleLevel: "easy",
     composer: "Klaus Badelt & Hans Zimmer",
     subtitle: "Klaus Badelt & Hans Zimmer · easy · left hand blue, right hand yellow",
     file: "songs/hes-a-pirate-facile.mid",
@@ -232,7 +236,8 @@ export const BUILTIN_SONGS: BuiltinSong[] = [
     id: "neverending-story-facile",
     order: 17,
     difficulty: "easy",
-    title: "The NeverEnding Story (Facile)",
+    title: "The NeverEnding Story",
+    titleLevel: "easy",
     composer: "Limahl & Giorgio Moroder",
     subtitle: "Limahl & Giorgio Moroder · easy · left hand blue, right hand yellow",
     file: "songs/neverending-story-facile.mid",
@@ -400,7 +405,8 @@ export const BUILTIN_SONGS: BuiltinSong[] = [
     id: "hes-a-pirate-intermediaire",
     order: 31,
     difficulty: "intermediate",
-    title: "He's a Pirate (Intermédiaire)",
+    title: "He's a Pirate",
+    titleLevel: "intermediate",
     composer: "Klaus Badelt & Hans Zimmer",
     subtitle: "Klaus Badelt & Hans Zimmer · intermediate · left hand blue, right hand yellow",
     file: "songs/hes-a-pirate-intermediaire.mid",
@@ -412,7 +418,8 @@ export const BUILTIN_SONGS: BuiltinSong[] = [
     id: "neverending-story-intermediaire",
     order: 32,
     difficulty: "intermediate",
-    title: "The NeverEnding Story (Intermédiaire)",
+    title: "The NeverEnding Story",
+    titleLevel: "intermediate",
     composer: "Limahl & Giorgio Moroder",
     subtitle: "Limahl & Giorgio Moroder · intermediate · left hand blue, right hand yellow",
     file: "songs/neverending-story-intermediaire.mid",
@@ -609,6 +616,14 @@ export const WARMUP_SONGS: BuiltinSong[] = [
   },
 ];
 
+// Compose level suffixes in the language of this page (switching language reloads it)
+for (const song of BUILTIN_SONGS) {
+  if (song.titleLevel) {
+    registerLeveledTitle(song.title, song.titleLevel);
+    song.title = titleWithLevel(song.title, song.titleLevel);
+  }
+}
+
 /** The 37 songs followed by the 4 warm-ups */
 export const ALL_BUILTIN: BuiltinSong[] = [...BUILTIN_SONGS, ...WARMUP_SONGS];
 
@@ -684,7 +699,8 @@ export async function openBuiltinSong(song: BuiltinSong): Promise<void> {
 
 /** The built-in song an open document is, by its exact title (null for the player's own files) */
 export function builtinSongByTitle(title: string | undefined): BuiltinSong | null {
-  return ALL_BUILTIN.find((s) => s.title === title) ?? null;
+  const localized = title === undefined ? undefined : localizedSongTitle(title);
+  return ALL_BUILTIN.find((s) => s.title === localized) ?? null;
 }
 
 /**
