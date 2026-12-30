@@ -29,7 +29,17 @@ const REFERENCES = [
   },
   {
     id: "neverending-story-facile",
-    sources: ["https://youtu.be/i5LUaWb58j0", "RG PIANO Neverending Story Theme Song, right-hand melody"],
+    sources: ["https://youtu.be/i5LUaWb58j0", "RG PIANO Neverending Story Theme Song, right-hand melody, about 0:20-0:45 (verse about 0:20-0:35, chorus from about 0:36)"],
+    notes: ["E4", "G3", "G3", "E4", "C4", "D4", "E4", "F4", "G4"],
+  },
+  {
+    id: "hes-a-pirate-intermediaire",
+    sources: ["https://youtu.be/Kym0uCaHTvU", "PACIL Level 3 INTERMEDIATE 0:22-0:31, octaves in both hands; Pietschmann https://youtu.be/2aBtDz87UK0 as melody check"],
+    notes: ["A3", "C4", "D4", "D4", "D4", "D4", "E4", "F4", "F4", "F4", "F4", "G4", "E4", "E4", "E4", "D4", "C4", "D4"],
+  },
+  {
+    id: "neverending-story-intermediaire",
+    sources: ["https://youtu.be/i5LUaWb58j0", "RG PIANO Neverending Story Theme Song, fuller right-hand melody, about 0:20-0:45 (verse about 0:20-0:35, chorus from about 0:36)"],
     notes: ["E4", "G3", "G3", "E4", "C4", "D4", "E4", "F4", "G4"],
   },
 ];
@@ -52,7 +62,17 @@ async function melody(id: string): Promise<number[]> {
   const tracks = midi.tracks.filter((t) => t.notes.length);
   const avg = (t: (typeof tracks)[number]) => t.notes.reduce((s, n) => s + n.midi, 0) / t.notes.length;
   const rh = [...tracks].sort((a, b) => avg(b) - avg(a))[0];
-  return [...rh.notes].sort((a, b) => a.ticks - b.ticks).map((n) => n.midi);
+  const sorted = [...rh.notes].sort((a, b) => a.ticks - b.ticks || a.midi - b.midi);
+  const melody: number[] = [];
+  let lastTick = -1;
+  for (const n of sorted) {
+    if (n.ticks === lastTick) melody[melody.length - 1] = Math.max(melody[melody.length - 1], n.midi);
+    else {
+      melody.push(n.midi);
+      lastTick = n.ticks;
+    }
+  }
+  return melody;
 }
 
 describe("Pirate and NeverEnding Story, both levels, follow their reference openings", () => {

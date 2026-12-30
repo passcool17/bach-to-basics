@@ -58,6 +58,8 @@ const SONGS = [
   { id: "neverending-story-v2", title: "The NeverEnding Story" },
   { id: "hes-a-pirate-facile", title: "He's a Pirate (Facile)" },
   { id: "neverending-story-facile", title: "The NeverEnding Story (Facile)" },
+  { id: "hes-a-pirate-intermediaire", title: "He's a Pirate (Intermédiaire)" },
+  { id: "neverending-story-intermediaire", title: "The NeverEnding Story (Intermédiaire)" },
 ];
 
 const browser = await chromium.launch({
@@ -141,7 +143,7 @@ for (const vp of VIEWPORTS) {
         text: b.textContent.replace(/\s+/g, " ").trim(),
       }))
     );
-    check(tag + ": home lists the built-in songs", cards.length >= 41, cards.length + " cards");
+    check(tag + ": home lists the built-in songs", cards.length >= 43, cards.length + " cards");
     const before = cards.filter((c) => ["hes-a-pirate-v2","neverending-story-v2","hes-a-pirate-facile","neverending-story-facile"].includes(c.id));
     const oldIds = cards.some((c) => c.id === "hes-a-pirate" || c.id === "neverending-story");
     check(tag + ": before playing, old ids absent and no stale best 9999/8888 on the four songs", !oldIds && before.length === 4 && before.every((c) => !c.text.includes("9999") && !c.text.includes("8888") && !/Record|Best/.test(c.text)), before.map((c) => c.text).join(" | "));
@@ -211,19 +213,19 @@ for (const vp of VIEWPORTS) {
         // In-page timed events: the notes are pressed by PointerEvents dispatched inside the page,
         // scheduled on the page clock from the Play click, with notes starting together pressed together.
         // (Playwright mouse taps land late, see QA report 2026-12-29.)
-        await page.evaluate((notes) => {
+        await page.evaluate(async (notes) => {
           const el = document.querySelector("[data-piano-keyboard]");
           const kb = el.getBoundingClientRect();
           const st = JSON.parse(el.getAttribute("data-stickers") || "null");
           const canvas = el.querySelector("canvas");
-          const press = (midi, down) => {
+          const press = (midi, down, pid = 1) => {
             const k = st?.keys?.find((q) => q.midi === midi);
             if (!k) return;
             const black = k.label.includes("#");
             const x = kb.x + k.key.x + k.key.w / 2;
             const y = black ? kb.y + 8 : kb.y + kb.height - 6;
             const target = document.elementFromPoint(x, y) || canvas;
-            const opt = { bubbles: true, cancelable: true, composed: true, clientX: x, clientY: y, pointerId: 1, pointerType: "mouse", isPrimary: true };
+            const opt = { bubbles: true, cancelable: true, composed: true, clientX: x, clientY: y, pointerId: pid, pointerType: "mouse", isPrimary: pid === 1 };
             if (down) {
               target.dispatchEvent(new PointerEvent("pointermove", { ...opt, buttons: 0 }));
               target.dispatchEvent(new PointerEvent("pointerdown", { ...opt, buttons: 1, button: 0 }));
@@ -232,6 +234,12 @@ for (const vp of VIEWPORTS) {
           window.__songTaps = 0;
           const btn = [...document.querySelectorAll("button.t-btn.primary")].find((b) => /^(Lecture|Play)$/.test(b.getAttribute("aria-label") || ""));
           btn.click();
+          // Live first load can ignore presses until playback actually starts.
+          // Wait until the Pause button is shown, then start the note clock.
+          const waitStart = performance.now();
+          while (!document.querySelector('button[aria-label="Pause"]') && performance.now() - waitStart < 4000) {
+            await new Promise((r) => setTimeout(r, 20));
+          }
           const t0 = performance.now();
           let i = 0;
           const tick = () => {
@@ -240,9 +248,9 @@ for (const vp of VIEWPORTS) {
               const t = notes[i].t;
               const group = [];
               while (i < notes.length && Math.abs(notes[i].t - t) < 0.02) group.push(notes[i++].midi);
-              for (const m of group) press(m, true);
+              group.forEach((m, gi) => press(m, true, gi + 1));
               window.__songTaps += group.length;
-              setTimeout(() => { for (const m of group) press(m, false); }, 40);
+              setTimeout(() => { group.forEach((m, gi) => press(m, false, gi + 1)); }, 40);
             }
             if (i < notes.length) setTimeout(tick, 4);
           };

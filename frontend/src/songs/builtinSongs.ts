@@ -397,8 +397,32 @@ export const BUILTIN_SONGS: BuiltinSong[] = [
     rightHand: "#f2d21b",
   },
   {
-    id: "canon-in-d",
+    id: "hes-a-pirate-intermediaire",
     order: 31,
+    difficulty: "intermediate",
+    title: "He's a Pirate (Intermédiaire)",
+    composer: "Klaus Badelt & Hans Zimmer",
+    subtitle: "Klaus Badelt & Hans Zimmer · intermediate · left hand blue, right hand yellow",
+    file: "songs/hes-a-pirate-intermediaire.mid",
+    sheet: "songs/hes-a-pirate-intermediaire.musicxml",
+    leftHand: "#4fc3dc",
+    rightHand: "#f2d21b",
+  },
+  {
+    id: "neverending-story-intermediaire",
+    order: 32,
+    difficulty: "intermediate",
+    title: "The NeverEnding Story (Intermédiaire)",
+    composer: "Limahl & Giorgio Moroder",
+    subtitle: "Limahl & Giorgio Moroder · intermediate · left hand blue, right hand yellow",
+    file: "songs/neverending-story-intermediaire.mid",
+    sheet: "songs/neverending-story-intermediaire.musicxml",
+    leftHand: "#4fc3dc",
+    rightHand: "#f2d21b",
+  },
+  {
+    id: "canon-in-d",
+    order: 33,
     difficulty: "intermediate",
     title: "Canon in D",
     composer: "Johann Pachelbel",
@@ -410,7 +434,7 @@ export const BUILTIN_SONGS: BuiltinSong[] = [
   },
   {
     id: "ave-maria",
-    order: 32,
+    order: 34,
     difficulty: "intermediate",
     title: "Ave Maria",
     composer: "Franz Schubert",
@@ -422,7 +446,7 @@ export const BUILTIN_SONGS: BuiltinSong[] = [
   },
   {
     id: "van-gogh",
-    order: 33,
+    order: 35,
     difficulty: "intermediate",
     title: "Van Gogh",
     composer: "Virginio Aiello",
@@ -434,7 +458,7 @@ export const BUILTIN_SONGS: BuiltinSong[] = [
   },
   {
     id: "minuet-in-g-major",
-    order: 34,
+    order: 36,
     difficulty: "intermediate",
     title: "Minuet in G Major",
     composer: "J. S. Bach",
@@ -446,7 +470,7 @@ export const BUILTIN_SONGS: BuiltinSong[] = [
   },
   {
     id: "air-on-the-g-string",
-    order: 35,
+    order: 37,
     difficulty: "intermediate",
     title: "Air on the G String",
     composer: "J. S. Bach",
@@ -458,7 +482,7 @@ export const BUILTIN_SONGS: BuiltinSong[] = [
   },
   {
     id: "gnossienne-no-1",
-    order: 36,
+    order: 38,
     difficulty: "intermediate",
     title: "Gnossienne No. 1",
     composer: "Erik Satie",
@@ -470,7 +494,7 @@ export const BUILTIN_SONGS: BuiltinSong[] = [
   },
   {
     id: "je-te-laisserai-des-mots",
-    order: 37,
+    order: 39,
     difficulty: "intermediate",
     title: "Je te laisserai des mots",
     composer: "Patrick Watson",
@@ -482,7 +506,7 @@ export const BUILTIN_SONGS: BuiltinSong[] = [
   },
   {
     id: "chopin-prelude-e-minor",
-    order: 38,
+    order: 40,
     difficulty: "intermediate",
     title: "Prelude in E Minor, Op. 28 No. 4",
     composer: "Frédéric Chopin",
@@ -494,7 +518,7 @@ export const BUILTIN_SONGS: BuiltinSong[] = [
   },
   {
     id: "spring-four-seasons",
-    order: 39,
+    order: 41,
     difficulty: "intermediate",
     title: "Spring — Four Seasons",
     composer: "Antonio Vivaldi",
@@ -506,7 +530,7 @@ export const BUILTIN_SONGS: BuiltinSong[] = [
   },
   {
     id: "clair-de-lune",
-    order: 40,
+    order: 42,
     difficulty: "intermediate",
     title: "Clair de Lune",
     composer: "Claude Debussy",
@@ -518,7 +542,7 @@ export const BUILTIN_SONGS: BuiltinSong[] = [
   },
   {
     id: "moonlight-sonata",
-    order: 41,
+    order: 43,
     difficulty: "intermediate",
     title: "Moonlight Sonata",
     composer: "Ludwig van Beethoven",

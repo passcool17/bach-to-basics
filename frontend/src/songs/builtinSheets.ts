@@ -15,6 +15,8 @@ export const BUILTIN_SHEETS: [string, string][] = [
   ["Für Elise", "songs/fur-elise.musicxml"],
   ["Je te laisserai des mots", "songs/je-te-laisserai-des-mots.musicxml"],
   ["Van Gogh", "songs/van-gogh.musicxml"],
+  ["He's a Pirate (Intermédiaire)", "songs/hes-a-pirate-intermediaire.musicxml"],
+  ["The NeverEnding Story (Intermédiaire)", "songs/neverending-story-intermediaire.musicxml"],
   ["Canon in D", "songs/canon-in-d.musicxml"],
   ["Minuet in G Major", "songs/minuet-in-g-major.musicxml"],
   ["Clair de Lune", "songs/clair-de-lune.musicxml"],
