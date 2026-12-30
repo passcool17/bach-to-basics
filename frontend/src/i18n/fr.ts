@@ -4,6 +4,21 @@
  * Song titles (Eternia, Auld Lang Syne) and note names are deliberately absent.
  */
 export const FR: Record<string, string> = {
+  "Couldn't reach the server. Check your connection and try again.":
+    "Impossible de joindre le serveur. Vérifie ta connexion et réessaie.",
+  // Online version (GitHub Pages) has no server: features that need one say so
+  "Importing a PDF or photo of sheet music isn't available in the online version. The built-in songs and MIDI / MusicXML files work.":
+    "L'import de partition PDF ou photo n'est pas offert dans la version en ligne. Les chansons intégrées et les fichiers MIDI / MusicXML fonctionnent.",
+  "Turning a recording (MP3, WAV…) into notes isn't available in the online version. Open a MIDI or MusicXML file instead.":
+    "Transformer un enregistrement (MP3, WAV…) en notes n'est pas offert dans la version en ligne. Ouvre plutôt un fichier MIDI ou MusicXML.",
+  "ABC files aren't available in the online version. Open a MIDI or MusicXML file instead.":
+    "Les fichiers ABC ne sont pas offerts dans la version en ligne. Ouvre plutôt un fichier MIDI ou MusicXML.",
+  "PDF export isn't available in the online version. Use Export > Print to save the sheet music as a PDF.":
+    "L'export PDF n'est pas offert dans la version en ligne. Utilise Exporter > Imprimer pour enregistrer la partition en PDF.",
+  "MP3 export isn't available in the online version. Use Export > WAV audio instead.":
+    "L'export MP3 n'est pas offert dans la version en ligne. Utilise plutôt Exporter > Audio WAV.",
+  "Automatic finger numbers aren't available in the online version.":
+    "Les doigtés automatiques ne sont pas offerts dans la version en ligne.",
   "Player profile": "Profil du joueur",
   "Pascal: separate stars, records, streak and daily goal":
     "Pascal : étoiles, records, série et objectif du jour séparés",

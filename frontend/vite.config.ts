@@ -8,6 +8,10 @@ import { resolve } from "path";
 export default defineConfig({
   // GitHub Pages project site lives under /bach-to-basics/; build with PAGES_BASE=/bach-to-basics/
   base: process.env.PAGES_BASE || "/",
+  // GitHub Pages builds (PAGES_BASE set) have no backend: the app never calls /api there.
+  define: {
+    "import.meta.env.VITE_STATIC_HOSTING": JSON.stringify(process.env.PAGES_BASE ? "1" : "0"),
+  },
   plugins: [
     // Copies alphaTab's notation font (Bravura) into the build at /font/ and wires
     // its worker. Without it, production builds request a font that doesn't exist,

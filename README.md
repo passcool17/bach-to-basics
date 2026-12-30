@@ -244,3 +244,15 @@ Three hand-written arrangements of Mykola Leontovych's « Shchedryk », in G min
 Reference: Rousseau, https://youtu.be/Z3bNAvaQihA (opening ostinato from about 0:05). This video is a listening reference only; no MIDI or sheet music was copied. There are 46 built-in songs. Browser check: `node tests/verify-songs-carol.mjs [url] [--shots DIR] [--only 915x412-fr]`.
 
 Livelier play background (Dec 30, 2026): on the play screen, soft colour fields drift slowly behind the falling notes and a light pulse follows the song beat. A hit adds a small glow in that note's sticker colour (at most 18 particles). The effect grows gently with the combo multiplier (x2, x3, x4) and eases back after a miss. Every 8 hits in a streak that ends on a perfect adds a short stage-light sweep. A darker band keeps the centre lane low-contrast so the notes and letters stay readable. The layer uses CSS transforms and opacity only, and pauses when the tab is hidden. Reduced motion keeps it still. Settings → « Arrière-plan animé » / "Animated background" turns it off (on by default, saved). Browser check: `node tests/verify-background.mjs [url] [--shots DIR] [--prefix before|after] [--perf]`.
+
+## Online version (GitHub Pages) has no backend
+
+Builds made with `PAGES_BASE` set (the GitHub Pages builds) define `VITE_STATIC_HOSTING=1`. In that mode the app never calls `/api`, because static hosting answers those requests with HTTP 405.
+
+- MusicXML import: the notes and falling notes are made in the browser (alphaTab).
+- MIDI import: the sheet music is drawn in the browser from the MIDI notes (plain grand staff).
+- MusicXML export with Transpose on: the transposition is done in the browser.
+- PDF or photo of sheet music, audio recordings (MP3, WAV...), ABC files, PDF export, MP3 export and automatic finger numbers need the server. They show a short message instead, for example "Importing a PDF or photo of sheet music isn't available in the online version. The built-in songs and MIDI / MusicXML files work." Use Export > Print to save the sheet as PDF, and Export > WAV audio instead of MP3.
+- Error messages no longer start with "Error:".
+
+Check: `node tests/verify-no-api-405.mjs <url>` (phone size, fresh profile, service workers allowed and blocked, `--portrait` for the PDF/photo path at 412x915). It fails on any non-GET request to the site, any 4xx/5xx response, a raw "Error:"/405 toast, or a console error.
