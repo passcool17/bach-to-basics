@@ -63,7 +63,24 @@ async function run(swMode) {
       await close.evaluate((el) => el.click());
       await close.waitFor({ state: "detached" });
     }
-    await page.locator('input[type=file]:not([accept=".json,application/json"])').first().setInputFiles(f);
+    const input = page.locator('input[type=file]:not([accept=".json,application/json"])').first();
+    // A reloaded page restores the previous song; importing another file then
+    // requires Advanced controls.
+    if (!(await input.count())) {
+      const closePicker = page.locator('[data-testid="start-song-picker-close"]');
+      await page.locator('[data-testid=hero-hud], input[type=file]:not([accept=".json,application/json"])').first().waitFor({ state: "attached", timeout: 10000 }).catch(() => {});
+      if (await closePicker.count()) await closePicker.evaluate((el) => el.click());
+    }
+    if (!(await input.count())) {
+      await page.locator('[aria-label="Open settings"], [aria-label="Ouvrir les réglages"]').first().evaluate((el) => el.click());
+      const advanced = page.locator('button[aria-label="Advanced controls"], button[aria-label="Fonctions avancées"]').first();
+      await advanced.waitFor({ state: "attached", timeout: 10000 });
+      await advanced.evaluate((el) => el.click());
+      await page.waitForTimeout(300);
+      await page.locator('[aria-label="Close settings"], [aria-label="Fermer les réglages"]').first().evaluate((el) => el.click());
+      await input.waitFor({ state: "attached", timeout: 10000 });
+    }
+    await input.setInputFiles(f);
     await page.waitForTimeout(1500);
   };
   const step = async (name, fn) => {
@@ -84,7 +101,7 @@ async function run(swMode) {
 
   if (portrait) {
     await step("import PDF (sheet scan)", () => importFromHome(files.pdf));
-    await step("import PNG (photo of sheet)", async () => { await importFromHome(files.png); const b = page.getByRole("button", { name: /^(Read selection|Lire la sélection)$/ }); if (await b.count()) await b.first().evaluate((el) => el.click()); });
+    await step("import PNG (photo of sheet)", async () => { await importFromHome(files.png); const b = page.locator('[data-testid=scan-crop]').getByRole("button", { name: /^(Read selection|Lire la sélection)$/ }); await b.first().waitFor({ state: "attached", timeout: 10000 }); await b.first().evaluate((el) => el.click()); await page.locator('[data-testid=scan-crop]').waitFor({ state: "detached", timeout: 10000 }); });
     await step("import MusicXML", async () => { await importFromHome(files.xml); await page.waitForTimeout(3000); });
     check(tag + " 0 console errors", consoleErrors.length === 0, consoleErrors.slice(0, 6).join(" || "));
     await ctx.close();
@@ -95,7 +112,7 @@ async function run(swMode) {
   await step("import PNG (photo of sheet)", async () => {
     await importFromHome(files.png);
     // crop dialog: confirm with its main button if shown
-    const dlg = page.locator('[role=dialog]');
+    const dlg = page.locator('[data-testid=scan-crop]');
     if (await dlg.count()) {
       const btns = await dlg.locator("button").allTextContents();
       const ok = dlg.getByRole("button", { name: /Read|Lire|Use|Utiliser|OK|Continue|Continuer/ }).first();
