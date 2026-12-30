@@ -258,6 +258,9 @@ class ImpactFlash {
 }
 
 // ── NoteBar ───────────────────────────────────────────────────────────────────
+let labelResolution = 1;
+const labelWidthCache = new Map<string, number>();
+
 class NoteBar {
   container: PIXI.Container;
   private bg: PIXI.Graphics;
@@ -290,11 +293,12 @@ class NoteBar {
         fill: 0x0b0f14,
         fontFamily: "Space Grotesk, system-ui, sans-serif",
         fontWeight: "800",
-        stroke: { color: 0xffffff, width: 2.5, join: "round" },
-        dropShadow: { color: 0x000000, blur: 3, distance: 0, alpha: 0.6 },
+        // A thin, solid outline keeps contrast on dark notes without a blurred halo.
+        stroke: { color: 0xffffff, width: 1.5, join: "round" },
       },
     });
     this.label.anchor.set(0.5, 0.5);
+    this.label.roundPixels = true;
     this.container.addChild(this.glow, this.bg, this.flash, this.label);
     this.container.visible = false;
   }
@@ -398,11 +402,10 @@ class NoteBar {
     // Label - position updated each tick for tall notes via updateLabelY()
     // Scale font to fit the bar: tiny bars (≤ 8 px tall or black-key narrow)
     // use size 6-7 so the text doesn't dwarf the note; normal bars use 10.
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    (this.label.style as any).fontSize = barHeight <= 8 ? 7 : barWidth <= 11 ? 8 : 12;
-    this.label.text = labelText;
+    this.setLabel(labelText);
     this.label.x = barWidth / 2;
     this.label.y = barHeight / 2;
+    this.snapLabel();
     // Show labels whenever the bar is tall enough to hold the text (≥ 6 px)
     // and wide enough to be legible (≥ 7 px).  The 6 px threshold means even
     // the minimum-height (minNoteHeight=8) bars get a label; at tiny sizes the
@@ -413,9 +416,40 @@ class NoteBar {
 
   /** Update just the label text on an already-configured bar. Cheap: no re-rendering of bg. */
   relabel(labelText: string) {
-    this.label.text = labelText;
+    this.setLabel(labelText);
+    this.label.x = this.barWidth / 2;
+    this.label.y = this.barHeight / 2;
+    this.snapLabel();
     this.labelWanted = labelText.length > 0 && this.barHeight > 6 && this.barWidth > 7;
     this.label.visible = this.labelWanted;
+  }
+
+  private setLabel(labelText: string) {
+    const w = this.barWidth;
+    const h = this.barHeight;
+    let size = h <= 8 ? 7 : w <= 11 ? 8 : 12;
+    if (size === 12 && labelText) {
+      // Larger letters are easier to read on a phone; reduce only to fit the bar.
+      size = h >= 16 ? 16 : h >= 12 ? 15 : 13;
+      const key = labelText + "|" + size;
+      let width = labelWidthCache.get(key);
+      if (width === undefined) {
+        this.label.style.fontSize = size;
+        width = PIXI.CanvasTextMetrics.measureText(labelText, this.label.style).width;
+        if (labelWidthCache.size > 500) labelWidthCache.clear();
+        labelWidthCache.set(key, width);
+      }
+      const available = Math.max(1, w - 2);
+      if (width > available) size = Math.max(12, Math.floor((size * available) / width));
+    }
+    if (this.label.style.fontSize !== size) this.label.style.fontSize = size;
+    this.label.text = labelText;
+  }
+
+  private snapLabel() {
+    const r = labelResolution;
+    this.label.x = Math.round((this.container.x + this.label.x) * r) / r - this.container.x;
+    this.label.y = Math.round((this.container.y + this.label.y) * r) / r - this.container.y;
   }
 
   /** Keep label clamped within the visible portion of the bar (for very tall notes). */
@@ -435,7 +469,9 @@ class NoteBar {
     const midLocal = (localTop + localBottom) / 2;
     // Only reposition if the natural center is outside the visible slice
     const natural = barHeight / 2;
+    this.label.x = this.barWidth / 2;
     this.label.y = natural >= localTop && natural <= localBottom ? natural : midLocal;
+    this.snapLabel();
   }
 
   /** Leading-edge flash while the bar crosses the strike line (age in seconds). */
@@ -592,6 +628,7 @@ export class FallingNotesRenderer {
     const next = notesResolution(width, height, dpr, nextQuality);
     if (next < current) {
       this.noteQuality = nextQuality;
+      labelResolution = next;
       this.app.renderer.resize(width, height, next);
       this.frameLast = 0;
     }
@@ -766,6 +803,7 @@ export class FallingNotesRenderer {
       this.ghostBar
     );
     this._initialized = true;
+    labelResolution = this.app.renderer.resolution;
     this.onLiveSky();
     // Redraw only while something changes (see renderOnDemand)
     this.wake = renderOnDemand(this.app);
@@ -1580,11 +1618,13 @@ export class FallingNotesRenderer {
     if (!this._initialized) return;
     this.opts.width = width;
     this.opts.height = height;
-    this.app.renderer.resize(
+    labelResolution = notesResolution(
       width,
       height,
-      notesResolution(width, height, window.devicePixelRatio || 1, this.noteQuality)
+      window.devicePixelRatio || 1,
+      this.noteQuality
     );
+    this.app.renderer.resize(width, height, labelResolution);
     this.computeLayout();
     this.reset();
     this.drawHitLine();
