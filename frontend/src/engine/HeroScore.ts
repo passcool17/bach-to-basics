@@ -73,6 +73,12 @@ export interface HeroState {
   multBump: number;
   /** Hits per grade in the current run */
   grades: Record<Judgement, number>;
+  /**
+   * Recent judgements, oldest first (last 16). A chord judges several notes
+   * before React renders, so lastJudge alone would lose all but the last one;
+   * the +points popups read every entry newer than the last one they showed.
+   */
+  judges: NonNullable<HeroState["lastJudge"]>[];
   /** Increments on each miss that breaks a streak above 0 */
   breakId: number;
   result: HeroResult | null;
@@ -135,6 +141,7 @@ class HeroScore {
     played: 0,
     listen: readListen(),
     lastJudge: null,
+    judges: [],
     multBump: 0,
     grades: { perfect: 0, good: 0, ok: 0, miss: 0 },
     breakId: 0,
@@ -204,6 +211,7 @@ class HeroScore {
       lastJudge: null,
       result: null,
       grades: { perfect: 0, good: 0, ok: 0, miss: 0 },
+      judges: [],
     });
     for (const t of this.targets) {
       t.hit = false;
@@ -366,7 +374,7 @@ class HeroScore {
   ) {
     this.state.grades[kind]++;
     if (broke) this.state.breakId++;
-    this.state.lastJudge = {
+    const judge = {
       kind,
       at: performance.now(),
       id: ++this.judgeId,
@@ -375,6 +383,8 @@ class HeroScore {
       broke,
       levelUp,
     };
+    this.state.lastJudge = judge;
+    this.state.judges = [...this.state.judges.slice(-15), judge];
   }
 
   private finish() {

@@ -1396,15 +1396,17 @@ button[aria-label="Fermer les réglages"] {
 }
 .hero-pop {
   position: absolute;
-  transform: translate(-50%, 0);
+  /* anchored by its bottom edge, just above the keyboard top */
+  transform: translate(-50%, -100%);
+  transform-origin: 50% 100%;
   font-weight: 900;
   font-size: 15px;
   line-height: 1;
   opacity: 0;
   white-space: nowrap;
-  -webkit-text-stroke: 2.5px rgba(10, 10, 14, 0.85);
+  -webkit-text-stroke: 2.5px #0a0a0e;
   paint-order: stroke fill;
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
 }
 .hero-pop.is-on {
   animation: hero-pop-rise 0.8s ease-out both;
@@ -1412,15 +1414,15 @@ button[aria-label="Fermer les réglages"] {
 @keyframes hero-pop-rise {
   0% {
     opacity: 0;
-    transform: translate(-50%, 4px) scale(0.7);
+    transform: translate(-50%, -100%) scale(0.7);
   }
   18% {
     opacity: 1;
-    transform: translate(-50%, 0) scale(1.15);
+    transform: translate(-50%, calc(-100% - 3px)) scale(1.15);
   }
   100% {
     opacity: 0;
-    transform: translate(-50%, -12px) scale(1);
+    transform: translate(-50%, calc(-100% - 14px)) scale(1);
   }
 }
 .hero-score-pulse {

@@ -12,6 +12,7 @@ import { Crown } from "../Motivation/Motivation";
 import { motivationText } from "../Motivation/text";
 import { keySticker } from "../../utils/keyStickers";
 import { syncEngine } from "../../engine/SyncEngine";
+import { popOutline } from "../../utils/popContrast";
 
 function useHero(): HeroState {
   return useSyncExternalStore(
@@ -237,7 +238,53 @@ export function HeroHud({ focus }: { focus: boolean }) {
   );
 }
 
-const POP_POOL = 8;
+const POP_POOL = 12;
+
+function spawnPop(
+  layerEl: HTMLDivElement,
+  next: { current: number },
+  midi: number,
+  points: number
+) {
+  const kb = document.querySelector("[data-piano-keyboard]");
+  const host = layerEl.parentElement;
+  if (!kb || !host) return;
+  const kr = kb.getBoundingClientRect();
+  const hr = host.getBoundingClientRect();
+  let cx = kr.width / 2;
+  try {
+    const st = JSON.parse(kb.getAttribute("data-stickers") || "null");
+    const k = st?.keys?.find((q: { midi: number }) => q.midi === midi);
+    if (k) cx = k.key.x + k.key.w / 2;
+    else {
+      // stickers off: spread keys evenly (22 white keys C2-C5)
+      const whites = [0, 2, 4, 5, 7, 9, 11];
+      let wi = 0;
+      for (let m = 36; m < midi; m++) if (whites.includes(m % 12)) wi++;
+      const ww = kr.width / 22;
+      cx = whites.includes(midi % 12) ? (wi + 0.5) * ww : wi * ww;
+    }
+  } catch {
+    /* keep centre */
+  }
+  const el = layerEl.children[next.current % POP_POOL] as HTMLElement;
+  next.current++;
+  const sticker = keySticker(midi);
+  const color = sticker.white ? sticker.textColor : "#ffffff";
+  el.style.left = kr.left - hr.left + cx + "px";
+  // The popup is anchored by its bottom edge (translateY(-100%)), 2 px above
+  // the keyboard top, and rises from there: it never enters the keyboard.
+  el.style.top = kr.top - hr.top - 2 + "px";
+  el.style.color = color;
+  el.style.setProperty("-webkit-text-stroke-color", popOutline(color));
+  el.dataset.outline = popOutline(color);
+  el.dataset.color = color;
+  el.dataset.midi = String(midi);
+  el.textContent = "+" + points;
+  el.classList.remove("is-on");
+  void el.offsetWidth;
+  el.classList.add("is-on");
+}
 
 /**
  * Floating "+points" rising from the key that was hit, colour-matched to that
@@ -251,60 +298,31 @@ export function HeroPops() {
   const lastId = useRef(h.lastJudge?.id ?? 0);
   const lastBump = useRef(h.multBump);
   const lastBreak = useRef(h.breakId);
-  const j = h.lastJudge;
+  const judges = h.judges;
   useEffect(() => {
-    if (!j || j.id === lastId.current) return;
-    lastId.current = j.id;
+    // Every judgement newer than the last one shown: a chord lands several
+    // hits before React renders, and each hit gets its own popup.
+    const fresh = (judges ?? []).filter((q) => q.id > lastId.current);
+    if (!fresh.length) return;
+    lastId.current = fresh[fresh.length - 1].id;
     if (h.listen) return;
     const reduce =
       typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (j.levelUp && h.multBump !== lastBump.current) {
-      lastBump.current = h.multBump;
-      syncEngine.audio.playScoreSound("levelup");
-    } else if (j.broke && h.breakId !== lastBreak.current) {
-      lastBreak.current = h.breakId;
-      syncEngine.audio.playScoreSound("break");
-    } else if (j.kind !== "miss") {
-      syncEngine.audio.playScoreSound("sparkle");
-    }
-    if (j.broke) lastBreak.current = h.breakId;
-    if (reduce || j.kind === "miss" || j.midi === null || !layer.current) return;
-    const kb = document.querySelector("[data-piano-keyboard]");
-    const host = layer.current.parentElement;
-    if (!kb || !host) return;
-    const kr = kb.getBoundingClientRect();
-    const hr = host.getBoundingClientRect();
-    let cx = kr.width / 2;
-    try {
-      const st = JSON.parse(kb.getAttribute("data-stickers") || "null");
-      const k = st?.keys?.find((q: { midi: number }) => q.midi === j.midi);
-      if (k) cx = k.key.x + k.key.w / 2;
-      else {
-        // stickers off: spread keys evenly (22 white keys C2-C5)
-        const whites = [0, 2, 4, 5, 7, 9, 11];
-        let wi = 0;
-        for (let m = 36; m < j.midi; m++) if (whites.includes(m % 12)) wi++;
-        const ww = kr.width / 22;
-        cx = whites.includes(j.midi % 12) ? (wi + 0.5) * ww : wi * ww;
+    for (const j of fresh) {
+      if (j.levelUp && h.multBump !== lastBump.current) {
+        lastBump.current = h.multBump;
+        syncEngine.audio.playScoreSound("levelup");
+      } else if (j.broke && h.breakId !== lastBreak.current) {
+        lastBreak.current = h.breakId;
+        syncEngine.audio.playScoreSound("break");
+      } else if (j.kind !== "miss") {
+        syncEngine.audio.playScoreSound("sparkle");
       }
-    } catch {
-      /* keep centre */
+      if (j.broke) lastBreak.current = h.breakId;
+      if (reduce || j.kind === "miss" || j.midi === null || !layer.current) continue;
+      spawnPop(layer.current, next, j.midi, j.points);
     }
-    const el = layer.current.children[next.current % POP_POOL] as HTMLElement;
-    next.current++;
-    const sticker = keySticker(j.midi);
-    el.style.left = kr.left - hr.left + cx + "px";
-    // start in the upper part of the key, above the sticker, and rise a little
-    // inside the upper part of the key, above its sticker and below the hit line
-    el.style.top = kr.top - hr.top + Math.max(2, kr.height * 0.06) + "px";
-    el.style.color = sticker.white ? sticker.textColor : "#ffffff";
-    el.dataset.color = sticker.white ? sticker.textColor : "#ffffff";
-    el.dataset.midi = String(j.midi);
-    el.textContent = "+" + j.points;
-    el.classList.remove("is-on");
-    void el.offsetWidth;
-    el.classList.add("is-on");
-  }, [j, h.listen, h.multBump, h.breakId]);
+  }, [judges, h.listen, h.multBump, h.breakId]);
   return (
     <div ref={layer} className="hero-pops" data-testid="hero-pops" aria-hidden="true">
       {Array.from({ length: POP_POOL }, (_, i) => (
@@ -359,22 +377,23 @@ const COMBOS = [5, 10, 20, 30];
 /** A short burst at 5, 10, 20 and 30 notes in a row, above the falling notes. */
 export function HeroCombo() {
   const h = useHero();
-  const [burst, setBurst] = useState<{ n: number; id: number } | null>(null);
+  const [burst, setBurst] = useState<{ n: number; id: number; breakId: number } | null>(null);
   const last = useRef(h.streak);
   const id = useRef(0);
   useEffect(() => {
     const before = last.current;
     last.current = h.streak;
     if (h.streak > before && COMBOS.includes(h.streak)) {
-      setBurst({ n: h.streak, id: ++id.current });
+      setBurst({ n: h.streak, id: ++id.current, breakId: h.breakId });
     }
-  }, [h.streak]);
+  }, [h.streak, h.breakId]);
   useEffect(() => {
     if (!burst) return;
     const timer = window.setTimeout(() => setBurst(null), 1100);
     return () => window.clearTimeout(timer);
   }, [burst]);
-  if (!burst || h.listen) return null;
+  // Hidden as soon as the streak is reset (breakId changes on a wrong key or missed note)
+  if (!burst || h.listen || h.breakId !== burst.breakId) return null;
   return (
     <div key={burst.id} className="hero-combo" data-testid="hero-combo" data-combo={burst.n}>
       {txt().combo(burst.n)}
