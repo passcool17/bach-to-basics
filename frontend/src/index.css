@@ -1588,3 +1588,126 @@ button[aria-label="Fermer les réglages"] {
     transition: none !important;
   }
 }
+
+/* ── Livelier play background ─────────────────────────────────────────── */
+.stage-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  --stage-intensity: 0.3;
+  --stage-pulse: 0;
+}
+.stage-backdrop.is-off {
+  display: none;
+}
+.stage-bg-drift,
+.stage-bg-pulse,
+.stage-bg-sweep,
+.stage-bg-lane,
+.stage-bg-particle {
+  position: absolute;
+  pointer-events: none;
+}
+.stage-bg-drift {
+  inset: -18%;
+  opacity: calc(0.22 + var(--stage-intensity) * 0.28);
+  will-change: transform;
+}
+.stage-bg-drift-a {
+  background:
+    radial-gradient(ellipse 46% 38% at 18% 28%, rgba(255, 214, 140, 0.55), transparent 70%),
+    radial-gradient(ellipse 40% 36% at 82% 22%, rgba(120, 190, 255, 0.42), transparent 72%);
+  animation: stage-drift-a 28s ease-in-out infinite alternate;
+}
+.stage-bg-drift-b {
+  background:
+    radial-gradient(ellipse 42% 34% at 70% 78%, rgba(186, 140, 255, 0.32), transparent 70%),
+    radial-gradient(ellipse 36% 30% at 28% 82%, rgba(90, 220, 210, 0.28), transparent 72%);
+  animation: stage-drift-b 36s ease-in-out infinite alternate;
+}
+.stage-bg-pulse {
+  inset: 0;
+  background: radial-gradient(
+    ellipse 70% 55% at 50% 18%,
+    rgba(255, 255, 255, 0.55),
+    transparent 68%
+  );
+  opacity: calc(var(--stage-pulse) * (0.1 + var(--stage-intensity) * 0.16));
+}
+.stage-bg-sweep {
+  top: -10%;
+  bottom: -10%;
+  left: -30%;
+  width: 28%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.28), transparent);
+  transform: translate3d(0, 0, 0) skewX(-16deg);
+  opacity: 0;
+}
+.stage-backdrop.is-sweep .stage-bg-sweep {
+  animation: stage-sweep 0.7s ease-out 1;
+}
+.stage-bg-lane {
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(6, 12, 28, 0.1) 22%,
+    rgba(6, 12, 28, 0.22) 50%,
+    rgba(6, 12, 28, 0.1) 78%,
+    transparent 100%
+  );
+}
+.stage-bg-particle {
+  width: 18px;
+  height: 18px;
+  margin: -9px 0 0 -9px;
+  border-radius: 50%;
+  opacity: 0;
+  filter: none;
+  box-shadow: 0 0 10px 2px currentColor;
+}
+.stage-backdrop.is-static .stage-bg-drift,
+.stage-backdrop.is-static .stage-bg-sweep {
+  animation: none !important;
+}
+@keyframes stage-drift-a {
+  from {
+    transform: translate3d(-3%, -2%, 0) scale(1);
+  }
+  to {
+    transform: translate3d(4%, 3%, 0) scale(1.06);
+  }
+}
+@keyframes stage-drift-b {
+  from {
+    transform: translate3d(3%, 2%, 0) scale(1.04);
+  }
+  to {
+    transform: translate3d(-4%, -2%, 0) scale(1);
+  }
+}
+@keyframes stage-sweep {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0) skewX(-16deg);
+  }
+  18% {
+    opacity: 0.7;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(460%, 0, 0) skewX(-16deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .stage-bg-drift,
+  .stage-bg-sweep,
+  .stage-backdrop.is-sweep .stage-bg-sweep {
+    animation: none !important;
+  }
+  .stage-bg-particle {
+    display: none;
+  }
+}

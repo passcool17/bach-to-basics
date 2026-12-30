@@ -271,6 +271,9 @@ export const FR: Record<string, string> = {
   "In Brave, open brave://settings/content/midiDevices, allow MIDI for this site, then reload the page.":
     "Dans Brave, ouvre brave://settings/content/midiDevices, autorise le MIDI pour ce site, puis recharge la page.",
   "Countdown click": "Clic du décompte",
+  "Animated background": "Arrière-plan animé",
+  "Slow moving light and small glows behind the falling notes.":
+    "Lumière lente et petites lueurs derrière les notes qui descendent.",
   "A soft click on each beat of the countdown before a song starts.":
     "Un petit clic doux à chaque temps du décompte avant le début d'une chanson.",
   "Countdown: 3, 2, 1, Go!": "Décompte : 3, 2, 1, Partez !",

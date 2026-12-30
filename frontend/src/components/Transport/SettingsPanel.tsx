@@ -984,6 +984,18 @@ export function SettingsPanel({ open, onClose }: { open: boolean; onClose: () =>
               />
             </Row>
             <Row
+              label="Animated background"
+              sublabel="Slow moving light and small glows behind the falling notes."
+            >
+              <Toggle
+                active={settings.animatedBackground !== false}
+                aria-label="Animated background"
+                onClick={() =>
+                  updateSettings({ animatedBackground: settings.animatedBackground === false })
+                }
+              />
+            </Row>
+            <Row
               label="Countdown click"
               sublabel="A soft click on each beat of the countdown before a song starts."
             >

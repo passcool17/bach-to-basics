@@ -7,6 +7,7 @@ import { computeMeasureSeconds, computeBeatSeconds } from "@bach-to-basics/share
 import type { NoteEvent } from "@bach-to-basics/shared";
 import { pitchPaletteFor } from "../../utils/pitchColors";
 import { SkyBackdrop } from "./SkyBackdrop";
+import { StageBackdrop } from "./StageBackdrop";
 import { applyLiveSkyToDocument } from "../../hooks/useSkyWeather";
 
 // Set before the Pixi renderer initializes, so it starts transparent.
@@ -261,6 +262,7 @@ export function FallingNotesView() {
       }}
     >
       <SkyBackdrop />
+      <StageBackdrop />
       <canvas
         ref={canvasRef}
         style={{ display: "block", width: "100%", height: "100%", position: "relative", zIndex: 1 }}

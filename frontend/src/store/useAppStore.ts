@@ -163,6 +163,8 @@ export interface AppSettings {
   countInBars: 0 | 1 | 2;
   /** Soft click on each beat of the countdown before a song */
   countdownClick: boolean;
+  /** Animated play-screen background (on by default) */
+  animatedBackground: boolean;
   /** Which visual effect plays when a note reaches the hit line */
   impactStyle: ImpactStyle;
   sheetMusicWhiteBackground: boolean;
@@ -410,6 +412,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   speedTrainer: { enabled: false, startPct: 60, endPct: 100, stepPct: 5, currentPct: 60 },
   countInBars: 0,
   countdownClick: true,
+  animatedBackground: true,
   impactStyle: "bloom" as ImpactStyle,
   sheetMusicWhiteBackground: false,
   // ── MIDIano-inspired additions ────────────────────────────────────────────
