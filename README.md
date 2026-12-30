@@ -188,6 +188,8 @@ Piano Hero 37 key stickers, second QA pass (2026-12-29): the keyboard height is 
 
 Piano Hero 37 livelier score (Dec 29, 2026): "+points" popups rise from the hit key in that key's sticker colour (pooled elements), grade words Parfait ! / Super ! / Bien / Raté (Perfect! / Great! / Good / Miss) under the score HUD, score roll-up, gentle combo-break feedback, quiet score sounds, and an end tally that counts up and lists hits per grade. `tests/verify-scoring.mjs` checks it.
 
+Piano Hero 37 two new songs (Dec 29, 2026): "He's a Pirate" (Pirates of the Caribbean theme, Klaus Badelt & Hans Zimmer), #14, D minor, 108 BPM, 51 s, and "The NeverEnding Story" (Limahl & Giorgio Moroder), #15, A minor, 84 BPM, 46 s. Both are short beginner (very easy) arrangements written by hand for the 37 keys, melody in the right hand and one bass note per bar in the left, every note within C2-C5. They sit at the end of the very easy group, so songs 14-37 are now numbered 16-39 (39 songs). `tests/verify-songs-pirate-neverending.mjs` checks them.
+
 ## Contributing
 
 Bug reports, ideas and pull requests are welcome: open an [issue](https://github.com/gigliof/bach-to-basics/issues), and see [CONTRIBUTING.md](CONTRIBUTING.md).

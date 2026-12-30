@@ -21,6 +21,8 @@ export const BUILTIN_SHEETS: [string, string][] = [
   ["Moonlight Sonata", "songs/moonlight-sonata.musicxml"],
   ["Amazing Grace", "songs/amazing-grace.musicxml"],
   ["Happy Birthday", "songs/happy-birthday.musicxml"],
+  ["He's a Pirate", "songs/hes-a-pirate.musicxml"],
+  ["The NeverEnding Story", "songs/neverending-story.musicxml"],
   ["Jingle Bells", "songs/jingle-bells.musicxml"],
   ["Brahms' Lullaby", "songs/brahms-lullaby.musicxml"],
   ["Mary Had a Little Lamb", "songs/mary-had-a-little-lamb.musicxml"],
