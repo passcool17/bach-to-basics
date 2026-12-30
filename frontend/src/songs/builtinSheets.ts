@@ -15,6 +15,7 @@ export const BUILTIN_SHEETS: [string, string][] = [
   ["Carol of the Bells (Intermédiaire)", "songs/carol-of-the-bells-intermediaire.musicxml"],
   ["Carol of the Bells (Facile)", "songs/carol-of-the-bells-facile.musicxml"],
   ["Carol of the Bells", "songs/carol-of-the-bells.musicxml"],
+  ["Eternia (piano solo)", "songs/eternia-piano-solo.musicxml"],
   ["Eternia", "songs/eternia.musicxml"],
   ["Auld Lang Syne", "songs/auld-lang-syne.musicxml"],
   ["Au clair de la lune", "songs/au-clair-de-la-lune.musicxml"],

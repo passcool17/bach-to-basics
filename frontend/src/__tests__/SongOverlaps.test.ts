@@ -17,6 +17,7 @@ const IDS = [
   "lotr-the-shire",
   "lotr-the-shire-facile",
   "lotr-the-shire-intermediaire",
+  "eternia-piano-solo",
 ];
 
 type Ev = { midi: number; start: number; end: number; hand: string };

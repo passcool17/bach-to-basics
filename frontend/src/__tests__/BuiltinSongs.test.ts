@@ -73,20 +73,20 @@ function wellFormed(xml: string): boolean {
 }
 
 describe("Piano Hero 37 built-in songs", () => {
-  it("has 49 songs, Eternia and Auld Lang Syne first, numbered in order", () => {
-    expect(BUILTIN_SONGS).toHaveLength(49);
+  it("has 50 songs, Eternia and Auld Lang Syne first, numbered in order", () => {
+    expect(BUILTIN_SONGS).toHaveLength(50);
     expect(BUILTIN_SONGS.slice(0, 2).map((s) => s.id)).toEqual(["eternia", "auld-lang-syne"]);
-    expect(BUILTIN_SONGS.map((s) => s.order)).toEqual(Array.from({ length: 49 }, (_, i) => i + 1));
-    expect(new Set(BUILTIN_SONGS.map((s) => s.title)).size).toBe(49);
-    expect(new Set(BUILTIN_SONGS.map((s) => s.id)).size).toBe(49);
+    expect(BUILTIN_SONGS.map((s) => s.order)).toEqual(Array.from({ length: 50 }, (_, i) => i + 1));
+    expect(new Set(BUILTIN_SONGS.map((s) => s.title)).size).toBe(50);
+    expect(new Set(BUILTIN_SONGS.map((s) => s.id)).size).toBe(50);
     for (const title of NEW_TITLES) expect(BUILTIN_SONGS.map((s) => s.title)).toContain(title);
   });
 
-  it("groups the songs by difficulty: very easy 1-17, easy 18-34, intermediate 35-49", () => {
+  it("groups the songs by difficulty: very easy 1-17, easy 18-34, intermediate 35-50", () => {
     expect(BUILTIN_SONGS.map((s) => s.difficulty)).toEqual([
       ...Array(17).fill("very-easy"),
       ...Array(17).fill("easy"),
-      ...Array(15).fill("intermediate"),
+      ...Array(16).fill("intermediate"),
     ]);
   });
 

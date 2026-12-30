@@ -110,7 +110,7 @@ try {
           text: b.textContent.replace(/\s+/g, " ").trim(),
         })),
       );
-      check(tag + ": home lists 49 built-in songs", cards.length === 49, cards.length + " cards");
+      check(tag + ": home lists 50 built-in songs", cards.length === 50, cards.length + " cards");
       check(tag + ": exactly three The Lord of the Rings — The Shire entries", cards.filter((c) => c.id?.startsWith("lotr-the-shire")).length === 3);
 
       for (const s of SONGS) {

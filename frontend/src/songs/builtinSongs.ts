@@ -33,6 +33,8 @@ export interface BuiltinSong {
   /** Composer shown on the song card */
   composer?: string;
   sheet?: string;
+  /** Arranger of the piano sheet this game version is based on */
+  arranger?: string;
   /** Listening reference only; the arrangement is hand-written */
   reference?: string;
 }
@@ -643,6 +645,19 @@ export const BUILTIN_SONGS: BuiltinSong[] = [
     leftHand: "#4fc3dc",
     rightHand: "#f2d21b",
   },
+  {
+    id: "eternia-piano-solo",
+    order: 50,
+    difficulty: "intermediate",
+    title: "Eternia (piano solo)",
+    composer: "Daniel Pemberton",
+    arranger: "rmxmusicprojects",
+    subtitle: "Daniel Pemberton · arr. rmxmusicprojects · intermediate · left hand blue, right hand yellow",
+    file: "songs/eternia-piano-solo.mid",
+    sheet: "songs/eternia-piano-solo.musicxml",
+    leftHand: "#4fc3dc",
+    rightHand: "#f2d21b",
+  },
 ];
 
 /**
@@ -800,6 +815,7 @@ const SHORT_COMPOSER: Record<string, string> = {
   "Limahl & Giorgio Moroder": "Limahl & Moroder",
   "Mykola Leontovych": "Leontovych",
   "Howard Shore": "Shore",
+  "Daniel Pemberton": "Pemberton",
 };
 export function songCardCredit(song: { order: number; composer?: string }): string {
   const c = song.composer?.trim();

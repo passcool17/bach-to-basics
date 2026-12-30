@@ -223,6 +223,21 @@ Slow-frame fixes (Dec 30, 2026): the end tally and saved score are created when 
 
 P3 fixes (Dec 30, 2026): a key press is now credited to the oldest unplayed note of the same pitch still within ±320 ms, so late presses on fast repeated notes no longer take the next note (`frontend/src/__tests__/RepeatedNotes.test.ts`). Leveled song titles store a level key and show it in the current language: (Easy) / (Intermediate) in English, (Facile) / (Intermédiaire) in French; titles saved in the other language are still recognized. Long titles in the in-game song selector wrap onto two lines, and scrolling a song card into view keeps its composer line below the sticky filter bar. The French MIDI button and the MIDI-unsupported dialog are fully translated. Browser check: node tests/verify-p3-2026-12-30.mjs [url] [--shots DIR].
 
+
+## Eternia (piano solo) (Dec 30, 2026)
+
+New song, separate from Eternia #1 (unchanged). Intermediate arrangement of Eternia from Masters of the Universe (2026), music by Daniel Pemberton, piano solo arrangement by rmxmusicprojects, for this personal game. The music is copyrighted.
+
+- #50 `eternia-piano-solo`: Intermédiaire / Intermediate — page 1 of the sheet (21 bars, 4/4), both hands, about 48 s.
+
+The sheet is marked quarter note = 130. This version plays at 104, with the same proportions between notes, to make the two-handed chords easier on a phone. The arrangement is transposed down a perfect fourth (A minor to E minor). Bars 17–21 are folded by an octave where notes would still fall outside C2–C5. The rest of the sheet (pages 2–4) is not included.
+
+Simplified bars: tied notes across bars 1–2, 3–4, 5–6, 7–8, 9–10, 11–12, 19–20 and 21 (continuing to page 2) are sustained or released without being written as ties. Bar 8 shortens the left-hand pickup to one eighth note. Bars 9–21 reduce repeated eighth and sixteenth notes, inner sustained voices and left-hand octaves, mostly to quarter notes, with at most four notes sounding together. Right-hand chords keep their three main notes where possible.
+
+Only an Intermediate version was added; Easy and Very Easy versions would need a separate arrangement.
+
+There are 50 built-in songs. Browser check: `node tests/verify-songs-eternia-solo.mjs [url] [--shots DIR] [--only 915x412-fr]`.
+
 ## The Lord of the Rings — The Shire (Dec 30, 2026)
 
 Three short, simplified, hand-written arrangements of Howard Shore's Shire theme for this personal game, in C major (4/4), within C2–C5. The music is copyrighted.

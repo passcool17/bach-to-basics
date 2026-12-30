@@ -62,7 +62,8 @@ describe("The Lord of the Rings — The Shire, three levels", () => {
       expect(song.difficulty).toBe(e.difficulty);
       expect(BUILTIN_SONGS[e.order - 2].id).toBe(e.after);
       const next = BUILTIN_SONGS[e.order];
-      expect(next?.difficulty).not.toBe(e.difficulty);
+      if (e.id !== "lotr-the-shire-intermediaire") expect(next?.difficulty).not.toBe(e.difficulty);
+      else expect(next?.id).toBe("eternia-piano-solo");
       if (e.difficulty === "very-easy") {
         expect(song.title).toBe("The Lord of the Rings — The Shire");
         expect(song.titleLevel).toBeUndefined();

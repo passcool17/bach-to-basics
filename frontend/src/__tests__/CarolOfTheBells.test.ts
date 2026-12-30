@@ -63,7 +63,8 @@ describe("Carol of the Bells, three levels", () => {
       expect(BUILTIN_SONGS[e.order - 2].id).toBe(e.after);
       const next = BUILTIN_SONGS[e.order];
       expect(next?.id.startsWith("lotr-the-shire")).toBe(true);
-      expect(BUILTIN_SONGS[e.order + 1]?.difficulty).not.toBe(e.difficulty);
+      if (e.difficulty !== "intermediate") expect(BUILTIN_SONGS[e.order + 1]?.difficulty).not.toBe(e.difficulty);
+      else expect(BUILTIN_SONGS[e.order + 1]?.id).toBe("eternia-piano-solo");
       if (e.difficulty === "very-easy") {
         expect(song.title).toBe("Carol of the Bells");
         expect(song.titleLevel).toBeUndefined();
