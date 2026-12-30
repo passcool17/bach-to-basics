@@ -232,10 +232,14 @@ async function load(page, lang) {
   await page.waitForTimeout(1000);
   // A reload may restore the previous song after the keyboard appears.
   await page.locator("[data-testid=hero-hud]").waitFor({ timeout: 3000 }).catch(() => {});
-  if (!(await page.locator("[data-testid=hero-hud]").count())) {
-    await page.getByRole("button", { name: /Échauffements|Warm-?ups?/ }).first().click();
+  const picker = page.locator('[data-testid="start-song-picker"]');
+  await picker.waitFor({ state: "attached", timeout: 20000 });
+  if (await page.locator("[data-testid=hero-hud]").count()) {
+    await picker.locator('[data-testid="start-song-picker-close"]').evaluate((el) => el.click());
+  } else {
+    await picker.getByRole("button", { name: /Échauffements|Warm-?ups?/ }).first().click();
     await page.waitForTimeout(300);
-    await page.locator(".builtin-songs > button").first().click();
+    await picker.locator(".builtin-songs > button").first().click();
   }
   await page.locator("[data-testid=hero-hud]").waitFor({ timeout: 15000 });
   await page.waitForTimeout(700);

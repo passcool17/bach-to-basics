@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { useAppStore } from "../../store/useAppStore";
 import { useSkyWeather, applyLiveSkyToDocument } from "../../hooks/useSkyWeather";
 import type { SkyLook } from "../../utils/skyWeather";
 import { heroScore } from "../../engine/HeroScore";
@@ -27,6 +28,7 @@ interface Drop {
  */
 export function SkyBackdrop() {
   const { enabled, look } = useSkyWeather();
+  const animated = useAppStore((s) => s.settings.animatedBackground !== false);
   const ref = useRef<HTMLCanvasElement>(null);
   const lookRef = useRef<SkyLook>(look);
   useEffect(() => {
@@ -52,7 +54,7 @@ export function SkyBackdrop() {
     if (!canvas || !enabled) return;
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
-    const reduce = !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    const reduce = !animated || !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
     let w = 0;
     let h = 0;
     let drops: Drop[] = [];
@@ -486,7 +488,7 @@ export function SkyBackdrop() {
       if (poll) window.clearInterval(poll);
       ro.disconnect();
     };
-  }, [enabled]);
+  }, [enabled, animated]);
 
   if (!enabled) return null;
   return (

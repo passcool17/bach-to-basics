@@ -42,8 +42,9 @@ async function open(width, height, { reducedMotion = "no-preference", lang = "fr
   page.on("console", (m) => { if (m.type() === "error") page.errors.push(m.text()); });
   await page.goto(url + (url.includes("?") ? "&" : "?") + "lang=" + lang);
   await page.locator("[data-piano-keyboard] canvas").waitFor({ state: "attached", timeout: 30000 });
-  const card = page.locator('.builtin-songs > button[data-song-id="carol-of-the-bells"]');
-  if (await card.count()) await card.click({ timeout: 20000 });
+  await page.locator('[data-testid="start-song-picker"]').waitFor({ state: "attached", timeout: 20000 });
+  const card = page.locator('[data-testid="start-song-picker"] .builtin-songs > button[data-song-id="carol-of-the-bells"]');
+  await card.click({ timeout: 20000 });
   await page.locator("[data-testid=hero-hud]").waitFor({ timeout: 20000 });
   await page.setViewportSize({ width, height });
   await page.addStyleTag({ content: '[data-testid="portrait-guard"]{display:none!important}' });
@@ -220,6 +221,13 @@ try {
     const offDiff = await frameDiff(page);
     check("toggle off: background is static", !!off && off.animated === "false" && off.running === 0 && offDiff < 1.2, { off, offDiff });
     await page.reload({ waitUntil: "load" });
+    const close = page.locator('[data-testid="start-song-picker-close"]');
+    await close.waitFor({ state: "attached", timeout: 20000 });
+    await close.evaluate((el) => el.click());
+    if (!(await page.locator("[data-testid=hero-hud]").count())) {
+      const again = page.locator('.builtin-songs > button[data-song-id="carol-of-the-bells"]');
+      if (await again.count()) await again.click({ timeout: 20000 });
+    }
     await page.locator("[data-testid=hero-hud]").waitFor({ timeout: 20000 });
     await page.waitForTimeout(700);
     await page.getByRole("button", { name: /Ouvrir les réglages|Open settings/ }).first().click();
