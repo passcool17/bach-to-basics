@@ -648,6 +648,8 @@ export function builtinSongByTitle(title: string | undefined): BuiltinSong | nul
 const SHORT_COMPOSER: Record<string, string> = {
   "Ludwig van Beethoven": "Beethoven",
   "James Lord Pierpont": "J. L. Pierpont",
+  "Klaus Badelt & Hans Zimmer": "Badelt & Zimmer",
+  "Limahl & Giorgio Moroder": "Limahl & Moroder",
 };
 export function songCardCredit(song: { order: number; composer?: string }): string {
   const c = song.composer?.trim();

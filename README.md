@@ -190,6 +190,8 @@ Piano Hero 37 livelier score (Dec 29, 2026): "+points" popups rise from the hit 
 
 Piano Hero 37 two new songs (Dec 29, 2026): "He's a Pirate" (Pirates of the Caribbean theme, Klaus Badelt & Hans Zimmer), #14, D minor, 108 BPM, 51 s, and "The NeverEnding Story" (Limahl & Giorgio Moroder), #15, A minor, 84 BPM, 46 s. Both are short beginner (very easy) arrangements written by hand for the 37 keys, melody in the right hand and one bass note per bar in the left, every note within C2-C5. They sit at the end of the very easy group, so songs 14-37 are now numbered 16-39 (39 songs). `tests/verify-songs-pirate-neverending.mjs` checks them.
 
+Piano Hero 37 song fixes after QA (Dec 29, 2026): "He's a Pirate" now opens with the main theme hook (A3 C4 D4 D4, D4 E4 F4 F4, F4 G4 E4 E4, D4 C4 D4), 108 BPM, 53 s; "The NeverEnding Story" now opens with the verse "Turn around, look at what you see" (E4 G3 G3, C4 D4 E4 F4 G4 ...) and then the chorus "never ending story, ah-ah-ah", 96 BPM, 40 s. Both stay hand-written, beginner-easy, within C2-C5. `frontend/src/__tests__/SongHooks.test.ts` compares the first melody intervals with reference interval lists stored with their source URLs. On the song cards the two composer names are shortened to "Badelt & Zimmer" and "Limahl & Moroder" (full credit kept in the song data and the sheet). The song selector button is wider (max 190 -> 226 px) so "15. The NeverEnding Story" is no longer cut.
+
 ## Contributing
 
 Bug reports, ideas and pull requests are welcome: open an [issue](https://github.com/gigliof/bach-to-basics/issues), and see [CONTRIBUTING.md](CONTRIBUTING.md).

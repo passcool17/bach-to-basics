@@ -194,27 +194,58 @@ for (const vp of VIEWPORTS) {
 
       let hits = 0;
       if (opened && notes.length) {
-        const pos = await keyPos(page);
-        await page.locator("button.t-btn.primary[aria-label=Lecture], button.t-btn.primary[aria-label=Play]").first().click();
-        const t0 = Date.now();
-        let i = 0;
-        let shotDone = false;
-        const limit = Date.now() + 90000;
-        while (i < notes.length && Date.now() < limit) {
-          if (await page.locator("[data-testid=hero-results]").count()) break;
-          const el = (Date.now() - t0) / 1000;
-          if (notes[i].t <= el + 0.015) {
-            await tap(page, pos(notes[i].midi));
-            hits++;
-            i++;
-            if (shotsDir && !shotDone && vp[0] === 915 && el > 12) {
-              shotDone = true;
-              await page.screenshot({ path: shotsDir + "/mid-song-" + s.id + "-" + tag + ".png" });
+        // In-page timed events: the notes are pressed by PointerEvents dispatched inside the page,
+        // scheduled on the page clock from the Play click, with notes starting together pressed together.
+        // (Playwright mouse taps land late, see QA report 2026-12-29.)
+        await page.evaluate((notes) => {
+          const el = document.querySelector("[data-piano-keyboard]");
+          const kb = el.getBoundingClientRect();
+          const st = JSON.parse(el.getAttribute("data-stickers") || "null");
+          const canvas = el.querySelector("canvas");
+          const press = (midi, down) => {
+            const k = st?.keys?.find((q) => q.midi === midi);
+            if (!k) return;
+            const black = k.label.includes("#");
+            const x = kb.x + k.key.x + k.key.w / 2;
+            const y = black ? kb.y + 8 : kb.y + kb.height - 6;
+            const target = document.elementFromPoint(x, y) || canvas;
+            const opt = { bubbles: true, cancelable: true, composed: true, clientX: x, clientY: y, pointerId: 1, pointerType: "mouse", isPrimary: true };
+            if (down) {
+              target.dispatchEvent(new PointerEvent("pointermove", { ...opt, buttons: 0 }));
+              target.dispatchEvent(new PointerEvent("pointerdown", { ...opt, buttons: 1, button: 0 }));
+            } else target.dispatchEvent(new PointerEvent("pointerup", { ...opt, buttons: 0, button: 0 }));
+          };
+          window.__songTaps = 0;
+          const btn = [...document.querySelectorAll("button.t-btn.primary")].find((b) => /^(Lecture|Play)$/.test(b.getAttribute("aria-label") || ""));
+          btn.click();
+          const t0 = performance.now();
+          let i = 0;
+          const tick = () => {
+            const el2 = (performance.now() - t0) / 1000;
+            while (i < notes.length && notes[i].t <= el2 + 0.01) {
+              const t = notes[i].t;
+              const group = [];
+              while (i < notes.length && Math.abs(notes[i].t - t) < 0.02) group.push(notes[i++].midi);
+              for (const m of group) press(m, true);
+              window.__songTaps += group.length;
+              setTimeout(() => { for (const m of group) press(m, false); }, 40);
             }
-          } else {
-            await page.waitForTimeout(6);
+            if (i < notes.length) setTimeout(tick, 4);
+          };
+          tick();
+        }, notes);
+        hits = notes.length;
+        let shotDone = false;
+        const t0 = Date.now();
+        while (Date.now() - t0 < 90000) {
+          if (await page.locator("[data-testid=hero-results]").count()) break;
+          if (shotsDir && !shotDone && vp[0] === 915 && Date.now() - t0 > 12000) {
+            shotDone = true;
+            await page.screenshot({ path: shotsDir + "/mid-song-" + s.id + "-" + tag + ".png" });
           }
+          await page.waitForTimeout(200);
         }
+        hits = await page.evaluate(() => window.__songTaps ?? 0);
         if (shotsDir && !shotDone && vp[0] === 915) await page.screenshot({ path: shotsDir + "/mid-song-" + s.id + "-" + tag + ".png" });
         await page.locator("[data-testid=hero-results]").waitFor({ timeout: 75000 }).catch(() => {});
         await page.waitForTimeout(1800);
@@ -231,6 +262,8 @@ for (const vp of VIEWPORTS) {
         };
       });
       check(tag + ": " + s.id + " played to the end, end tally showing", tally.open, "taps " + hits + ", score " + tally.score + "/" + tally.target + ", " + (tally.accuracy ?? ""));
+      const acc = Number(String(tally.accuracy ?? "").replace(/[^0-9]/g, ""));
+      check(tag + ": " + s.id + " in-page timed notes are judged as hits (accuracy >= 80 %)", tally.open && acc >= 80, "accuracy " + (tally.accuracy ?? "none"));
       if (shotsDir && vp[0] === 915) await page.screenshot({ path: shotsDir + "/end-" + s.id + "-" + tag + ".png" });
 
       // Back to the song grid for the next song

@@ -262,7 +262,7 @@ export function SongSwitcher() {
         style={{
           ...btn,
           outline: "2px solid " + cur.rightHand,
-          maxWidth: 190,
+          maxWidth: 226,
           overflow: "hidden",
           textOverflow: "ellipsis",
         }}
