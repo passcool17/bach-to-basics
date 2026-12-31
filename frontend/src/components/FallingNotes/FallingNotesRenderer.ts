@@ -1245,6 +1245,14 @@ export class FallingNotesRenderer {
     }
   }
 
+  get highwayHeight(): number {
+    return this.opts.height;
+  }
+
+  hasNote(id: string): boolean {
+    return this.active.has(id);
+  }
+
   /** How many notes are on the stage. */
   get noteCount() {
     return this.active.size;

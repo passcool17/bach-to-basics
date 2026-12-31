@@ -7,10 +7,13 @@ export interface CountdownState {
   id: number;
 }
 
+/** 3, 2 and 1 each last 2 s, whatever the song tempo or playback speed. */
+export const COUNTDOWN_BEAT_MS = 2000;
+
 export const MIN_COUNTDOWN_BEAT_MS = 400;
 export const MAX_COUNTDOWN_BEAT_MS = 1000;
 
-/** One beat at the song's tempo and playback speed, kept between 400 and 1000 ms. */
+/** Duration of the "Go!" overlay while the song is playing: one beat, kept between 400 and 1000 ms. */
 export function countdownBeatMs(bpm: number, speed: number): number {
   const tempo = Number.isFinite(bpm) && bpm > 0 ? bpm : 120;
   const rate = Number.isFinite(speed) && speed > 0 ? speed : 1;

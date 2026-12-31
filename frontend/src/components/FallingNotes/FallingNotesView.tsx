@@ -75,12 +75,76 @@ export function FallingNotesView() {
     rendererRef.current = renderer;
     let alive = true;
     void renderer.init(canvasRef.current).then(() => {
-      if (alive && !running(useAppStore.getState().status)) showStill(lastSecondsRef.current);
+      if (!alive) return;
+      if (syncEngine.leadInSeconds !== null) drawLead();
+      else if (!running(useAppStore.getState().status)) showStill(lastSecondsRef.current);
+    });
+
+    // The countdown is also the lead-in: a visual clock runs before the start
+    // position, so every note enters from the top of the highway.
+    let leadFrom: number | null = null;
+    let leadFrame: number | null = null;
+    let leadId = -1;
+    let leadIndex = 0;
+
+    const drawLeadNotes = (seconds: number) => {
+      const { document: d, settings: st } = useAppStore.getState();
+      if (!d || leadFrom === null) return;
+      const shift = st.transposeSemitones;
+      const until = seconds + st.viewportSeconds;
+      while (
+        leadIndex < d.notes.length &&
+        (d.notes[leadIndex].startSeconds < leadFrom || d.notes[leadIndex].startSeconds < seconds - 1)
+      ) {
+        // Keep long notes that are still sounding (or about to be redrawn after a resize)
+        const old = d.notes[leadIndex];
+        if (old.startSeconds >= leadFrom && old.endSeconds >= seconds - 1) break;
+        leadIndex++;
+      }
+      for (let i = leadIndex; i < d.notes.length; i++) {
+        const n = d.notes[i];
+        if (n.startSeconds > until) break;
+        if (n.startSeconds < leadFrom) continue;
+        if (renderer.hasNote(n.id)) continue;
+        if (n.startSeconds < seconds - 1) continue;
+        renderer.addNote(
+          shift ? { ...n, midi: Math.max(21, Math.min(108, n.midi + shift)) } : n,
+          seconds
+        );
+      }
+    };
+    const stopLeadFrame = () => {
+      if (leadFrame !== null) cancelAnimationFrame(leadFrame);
+      leadFrame = null;
+    };
+    const drawLead = () => {
+      const seconds = syncEngine.leadInSeconds;
+      if (seconds === null) return;
+      lastSecondsRef.current = seconds;
+      drawLeadNotes(seconds);
+      renderer.tick(seconds);
+      container.dataset.leadIn = "countdown";
+    };
+    const animateLead = () => {
+      leadFrame = null;
+      if (syncEngine.leadInSeconds === null) return;
+      drawLead();
+      leadFrame = requestAnimationFrame(animateLead);
+    };
+    syncEngine.setFallWindow(() => {
+      const h = renderer.highwayHeight;
+      const v = useAppStore.getState().settings.viewportSeconds;
+      return h > 4 ? (v * (h - 4)) / h + 0.05 : v;
     });
 
     const onUpcoming = (note: NoteEvent) => renderer.addNote(note, lastSecondsRef.current);
     const onTick = ({ seconds }: { seconds: number; tick: number }) => {
+      if (syncEngine.leadInSeconds !== null) {
+        drawLead();
+        return;
+      }
       lastSecondsRef.current = seconds;
+      if (leadFrom !== null && useAppStore.getState().status === "playing") drawLeadNotes(seconds);
       renderer.tick(seconds);
     };
     // Not playing (stopped, paused, after a seek): a still frame of the notes
@@ -88,6 +152,10 @@ export function FallingNotesView() {
     // notes as they get near, and adds no copy of one already on the stage.
     // `status`: the one just announced, when the store may not have it yet
     const showStill = (seconds: number, status = useAppStore.getState().status) => {
+      if (syncEngine.leadInSeconds !== null) {
+        drawLead();
+        return;
+      }
       const { document: d, settings: s } = useAppStore.getState();
       renderer.reset();
       lastSecondsRef.current = seconds;
@@ -104,7 +172,18 @@ export function FallingNotesView() {
     let prevStatus = "stopped";
     const onStateChange = ({ status, seconds }: { status: string; seconds: number }) => {
       // Paused too: the same frame, without effects frozen mid-way
-      if (status === "stopped" || status === "paused") showStill(seconds, status);
+      if (status === "paused") delete container.dataset.leadIn;
+      if (status === "paused" && leadFrom !== null && lastSecondsRef.current < leadFrom) {
+        stopLeadFrame();
+        renderer.tick(lastSecondsRef.current);
+      } else if (status === "stopped" || status === "paused") {
+        stopLeadFrame();
+        if (status === "stopped") {
+          leadFrom = null;
+          delete container.dataset.leadIn;
+        }
+        showStill(seconds, status);
+      }
       if (status === "playing" && (prevStatus === "stopped" || prevStatus === "paused")) {
         // Fade in from an empty stage only: over a still frame it would blink
         if (prevStatus === "stopped" && renderer.noteCount === 0) renderer.fadeIn();
@@ -117,25 +196,43 @@ export function FallingNotesView() {
       else showStill(seconds);
     };
 
-    // During the countdown, keep a still view of the notes that are about to fall
-    let shownCountdown = -1;
+    // Start each countdown on an empty highway, then let the notes fall from the top
     const onCountdown = () => {
-      const c = syncEngine.countdown;
-      if (!c) return;
-      if (c.phase === "go") return;
-      if (shownCountdown !== c.id) {
-        shownCountdown = c.id;
-        showStill(syncEngine.state.currentSeconds, "paused");
+      if (syncEngine.leadInSeconds === null) {
+        stopLeadFrame();
+        if (leadFrom !== null && syncEngine.countdown?.phase === "go") {
+          container.dataset.leadIn = "playing";
+        }
+        return;
+      }
+      if (leadId !== syncEngine.leadInId) {
+        leadId = syncEngine.leadInId;
+        leadFrom = syncEngine.leadInStart;
+        const notes = useAppStore.getState().document?.notes ?? [];
+        const i = notes.findIndex((n) => n.startSeconds >= syncEngine.leadInStart);
+        leadIndex = i < 0 ? notes.length : i;
+        renderer.reset();
+        stopLeadFrame();
+        drawLead();
+        leadFrame = requestAnimationFrame(animateLead);
       }
     };
     const offCountdown = syncEngine.subscribeCountdown(onCountdown);
+    onCountdown();
 
     bus.on("note:upcoming", onUpcoming as never);
     bus.on("transport:tick", onTick as never);
     bus.on("transport:stateChange", onStateChange as never);
     const onSeekOrCountdown = (e: { seconds: number }) => {
-      if (syncEngine.countingDown) showStill(e.seconds, "paused");
-      else onSeek(e);
+      if (syncEngine.countingDown) {
+        // The restarted lead-in resets the renderer itself.
+        renderer.reset();
+      } else {
+        leadFrom = null;
+        stopLeadFrame();
+        delete container.dataset.leadIn;
+        onSeek(e);
+      }
     };
     bus.on("transport:seek", onSeekOrCountdown as never);
 
@@ -151,6 +248,8 @@ export function FallingNotesView() {
 
     return () => {
       alive = false;
+      stopLeadFrame();
+      syncEngine.setFallWindow(null);
       offCountdown();
       showStillRef.current = null;
       bus.off("note:upcoming", onUpcoming as never);

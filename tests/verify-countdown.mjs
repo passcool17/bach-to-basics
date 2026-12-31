@@ -332,7 +332,7 @@ try {
     await waitSeq(page);
     s = await state(page);
     const intervals = s.seq.slice(1).map((x, i) => Math.round(x.at - s.seq[i].at));
-    check("timing follows 80 BPM (750 ms per beat)", intervals.length === 3 && intervals.every((v) => Math.abs(v - 750) < 180), intervals);
+    check("fixed timing (2000 ms per number)", intervals.length === 3 && intervals.every((v) => Math.abs(v - 2000) <= 100), intervals);
     const frequencies = await page.evaluate(() => (window.__cd.osc || []).filter((o) => o.countdownClick && o.at >= window.__cd.startAt).map((o) => o.scheduledFrequency));
     check("countdown clicks are tuned to A=432", frequencies.length === 4 && frequencies.slice(0, 3).every((f) => Math.abs(f - 864) < 0.1) && Math.abs(frequencies[3] - 1153.3) < 0.1, frequencies.map((f) => Math.round(f * 10) / 10));
     const clickAudio = s.audio.filter((a) => a.phase && a.phase !== "go");
@@ -393,23 +393,23 @@ try {
     for (const hand of ["right", "left"]) {
       await page.locator("[data-testid=practice-hands-" + hand + "]").click();
       await start(page);
-      await page.waitForFunction(() => window.__cd.seq.length >= 2, null, { timeout: 2500 }).catch(() => {});
+      await page.waitForFunction(() => window.__cd.seq.length >= 2, null, { timeout: 4000 }).catch(() => {});
       s = await state(page);
       check("one hand (" + hand + "): countdown holds the clock", s.seq.length >= 2 && s.seq[0].text === "3" && s.frames.length > 0 && s.frames.every((f) => f.clock === 0), texts(s));
       await stop(page);
     }
     await page.locator("[data-testid=practice-hands-both]").click();
 
-    // Speed 100 -> 75 -> 50. 80 BPM at 50% = 1500 ms, capped at 1000 ms.
+    // Speed 100 -> 75 -> 50. The countdown stays at 2000 ms per number.
     await page.locator("[data-testid=practice-speed]").click();
     await page.locator("[data-testid=practice-speed]").click();
     await start(page);
-    await page.waitForFunction(() => window.__cd.seq.length >= 2, null, { timeout: 3000 }).catch(() => {});
+    await page.waitForFunction(() => window.__cd.seq.length >= 2, null, { timeout: 4000 }).catch(() => {});
     s = await state(page);
-    check("slow playback caps each beat at 1000 ms", s.seq.length >= 2 && s.seq[0].beatMs === 1000 && Math.abs(s.seq[1].at - s.seq[0].at - 1000) < 200, { beats: s.seq.map((x) => x.beatMs), gap: s.seq[1] ? Math.round(s.seq[1].at - s.seq[0].at) : null });
+    check("slow playback keeps each number at 2000 ms", s.seq.length >= 2 && s.seq[0].beatMs === 2000 && Math.abs(s.seq[1].at - s.seq[0].at - 2000) <= 100, { beats: s.seq.map((x) => x.beatMs), gap: s.seq[1] ? Math.round(s.seq[1].at - s.seq[0].at) : null });
     // Pause cancels the countdown; resuming counts down again
     await page.locator('button.t-btn.primary[aria-label="Pause"]').first().click();
-    await page.waitForTimeout(1200);
+    await page.waitForTimeout(2500);
     s = await state(page);
     const visible = await page.locator("[data-testid=song-countdown]").count();
     check("pausing during the countdown cancels it", s.seq.length >= 1 && visible === 0 && s.clock === 0, { visible, clock: s.clock, seq: texts(s) });
