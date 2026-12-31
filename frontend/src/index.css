@@ -941,31 +941,6 @@ html[data-live-sky="1"][data-sky-band]
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
 }
 
-/* Home: "More songs" hint, docked in the home bar between the level filter and the
-   stats (never over a song card), hidden once the bottom is reached */
-.home-more-fade {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex: 1 1 auto;
-  min-width: 0;
-  pointer-events: none;
-}
-.home-more-pill {
-  display: inline-flex;
-  max-width: 100%;
-  white-space: nowrap;
-  align-items: center;
-  gap: 4px;
-  padding: 2px 9px;
-  border-radius: 999px;
-  background: rgba(6, 10, 20, 0.82);
-  border: 1px solid rgba(255, 255, 255, 0.25);
-  color: #f1f5f9;
-  font-size: 11px;
-  font-weight: 700;
-  line-height: 1.4;
-}
 
 /* Beginner practice shortcuts: compact on phone landscape */
 @media (max-height: 500px) and (orientation: landscape) {
@@ -1348,8 +1323,7 @@ button[aria-label="Fermer les réglages"] {
 }
 
 /* P2: phone landscape home bar on one row (filters, profiles, stats), so the first
-   row of song cards is fully visible above the keyboard. The "More songs" hint is
-   hidden there because it does not fit on that single row. */
+   row of song cards is fully visible above the keyboard. */
 @media (max-height: 500px) and (orientation: landscape) {
   [data-short-screen] .home-bar {
     flex-wrap: nowrap;
@@ -1374,9 +1348,6 @@ button[aria-label="Fermer les réglages"] {
   [data-short-screen] .home-stats > span {
     font-size: 11px;
     padding: 3px 6px;
-  }
-  [data-short-screen] .home-more-fade {
-    display: none !important;
   }
   [data-short-screen] .profile-switch button {
     padding: 0 10px;
@@ -1709,5 +1680,118 @@ button[aria-label="Fermer les réglages"] {
   }
   .stage-bg-particle {
     display: none;
+  }
+}
+
+/* Big hand choice: song list, before starting and while paused */
+.hand-toggle {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  width: 510px;
+  max-width: 100%;
+  padding: 4px;
+  box-sizing: border-box;
+  border-radius: 14px;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface-2);
+  pointer-events: auto;
+}
+.hand-toggle button {
+  min-width: 44px;
+  min-height: 48px;
+  padding: 4px 10px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--color-text);
+  font-family: inherit;
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.15;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.hand-toggle button:hover {
+  border-color: var(--color-border);
+}
+.hand-toggle button[aria-pressed="true"] {
+  background: #facc15;
+  border-color: #facc15;
+  color: #111827;
+}
+.hand-toggle button:focus-visible {
+  outline: 3px solid #60a5fa;
+  outline-offset: 1px;
+}
+.hand-toggle-recommend {
+  width: 100%;
+  margin: 0 0 10px;
+  background: #141414;
+  border-color: #3f3f46;
+}
+.hand-toggle-recommend button {
+  color: #f4f4f5;
+  font-size: 16px;
+  padding: 4px 6px;
+}
+.hand-toggle-recommend button[aria-pressed="true"] {
+  color: #111827;
+}
+.hand-panel {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: max-content;
+  max-width: calc(100vw - 16px);
+  padding: 8px 8px 8px 16px;
+  box-sizing: border-box;
+  border-radius: 18px;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.4);
+  pointer-events: auto;
+}
+.hand-panel-label {
+  font-size: 16px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.hand-panel .hand-toggle {
+  flex: 0 1 510px;
+  min-width: 0;
+}
+@media (max-width: 700px) {
+  .start-song-header {
+    flex-wrap: wrap;
+    gap: 4px 8px;
+  }
+  .start-song-header .hand-toggle {
+    order: 3;
+    width: 100%;
+  }
+  .hand-panel {
+    padding: 6px;
+    gap: 6px;
+  }
+  .hand-panel-label {
+    display: none;
+  }
+  .hand-toggle button {
+    font-size: 14px;
+    padding: 4px 3px;
+  }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  .hand-panel {
+    padding: 3px 3px 3px 10px;
+  }
+  .hand-toggle button {
+    min-height: 44px;
   }
 }

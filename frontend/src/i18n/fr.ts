@@ -61,7 +61,6 @@ export const FR: Record<string, string> = {
   Tchaikovsky: "Tchaïkovski",
   Easy: "Facile",
   Intermediate: "Intermédiaire",
-  "More songs": "Plus de chansons",
   // Header and views
   Practice: "Pratique",
   Library: "Bibliothèque",

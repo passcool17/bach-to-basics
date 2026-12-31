@@ -31,3 +31,9 @@ Check: `node tests/verify-fixed-countdown.mjs <url> [--shots DIR] [--prefix NAME
 During the countdown, the notes already fall on a visual clock that runs before the start of the song, so the first notes enter from the very top of the highway and the first note lands on its beat. This applies to Play, Demo, Replay, sections and loops. If the fall takes longer than the countdown (slow playback speeds or a long view window), the notes start falling before "3"; the countdown itself stays at 2 seconds per number.
 
 Check: `node tests/verify-notes-from-top.mjs <url> [--shots DIR] [--prefix NAME] [--quick]`
+
+## Song list and hand choice (2026-12-31)
+The « Plus de chansons » / "More songs" hint was removed from the song list.
+A large three-way choice « Main gauche / Deux mains / Main droite » (Left hand / Both hands / Right hand) is shown in the header of the song list, on the home screen, and in a panel above the keyboard before a song starts and while it is paused. It disappears during playback and the countdown. The choice is saved separately for Pascal and Camille (b2b-hands, b2b-hands:camille) and stays in sync with the existing hand controls and the saved setting.
+
+Check: node tests/verify-hands-hint.mjs <url> [--shots DIR] [--prefix NAME]

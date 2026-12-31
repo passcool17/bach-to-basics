@@ -1,3 +1,5 @@
+import { PROFILE_EVENT, activeProfile, type ProfileId } from "../utils/profiles";
+import { isDataCleared } from "./persistence";
 import { BUILTIN_SHEETS } from "../songs/builtinSheets";
 import {
   friendlyError,
@@ -1341,6 +1343,74 @@ let docSaveTimer: ReturnType<typeof setTimeout> | undefined;
 let practiceSaveTimer: ReturnType<typeof setTimeout> | undefined;
 /** The song whose practice settings are in effect (applied when it loaded) */
 let practiceSongId: string | null = null;
+
+// Hands are remembered separately for Pascal and Camille.
+const HANDS_KEY = "b2b-hands";
+let handsProfile: ProfileId = activeProfile();
+let switchingHandsProfile = false;
+
+function handsKey(p: ProfileId): string {
+  return p === "camille" ? HANDS_KEY + ":camille" : HANDS_KEY;
+}
+
+function saveProfileHands(p: ProfileId, hands: ReadonlySet<"left" | "right">): void {
+  if (isDataCleared()) return;
+  try {
+    window.localStorage.setItem(handsKey(p), JSON.stringify([...hands]));
+  } catch {
+    /* storage unavailable */
+  }
+}
+
+function loadProfileHands(p: ProfileId): Set<"left" | "right"> | null {
+  try {
+    const value: unknown = JSON.parse(window.localStorage.getItem(handsKey(p)) ?? "null");
+    if (Array.isArray(value) && value.every((h) => h === "left" || h === "right"))
+      return new Set<"left" | "right">(value);
+  } catch {
+    /* ignore unreadable data */
+  }
+  return null;
+}
+
+function applyProfileHands(hands: Set<"left" | "right">): void {
+  switchingHandsProfile = true;
+  try {
+    useAppStore.getState().setActiveHands(hands);
+  } finally {
+    switchingHandsProfile = false;
+  }
+}
+
+// First launch with profiles: the current player keeps the hands chosen before.
+{
+  const saved = loadProfileHands(handsProfile);
+  const current = useAppStore.getState().settings.activeHands;
+  if (saved) applyProfileHands(saved);
+  else if (current && !(current.size === 2 && current.has("left") && current.has("right")))
+    saveProfileHands(handsProfile, current);
+}
+
+useAppStore.subscribe((state, prev) => {
+  if (switchingHandsProfile) return;
+  const a = state.settings.activeHands;
+  const b = prev.settings.activeHands;
+  if (a && (!b || a.size !== b.size || [...a].some((h) => !b.has(h))))
+    saveProfileHands(handsProfile, a);
+});
+
+if (typeof window !== "undefined" && typeof window.addEventListener === "function") {
+  const onProfile = () => {
+    const next = activeProfile();
+    if (next === handsProfile) return;
+    const current = useAppStore.getState().settings.activeHands;
+    if (current) saveProfileHands(handsProfile, current);
+    handsProfile = next;
+    applyProfileHands(loadProfileHands(next) ?? new Set<"left" | "right">(["left", "right"]));
+  };
+  window.addEventListener(PROFILE_EVENT, onProfile);
+  window.addEventListener("storage", onProfile);
+}
 
 useAppStore.subscribe((state, prev) => {
   if (state.settings !== prev.settings) {

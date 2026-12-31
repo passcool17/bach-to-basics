@@ -13,6 +13,7 @@ import {
   type Difficulty,
 } from "./builtinSongs";
 import { Crown, HomeBar, Stars, type LevelFilter } from "../components/Motivation/Motivation";
+import { HandToggle } from "../components/Transport/HandToggle";
 import { readRecords } from "../utils/motivation";
 import { currentLang } from "../i18n";
 import { PROFILE_EVENT } from "../utils/profiles";
@@ -72,8 +73,6 @@ function open(song: BuiltinSong, setBusy: (id: string | null) => void) {
 /** The built-in songs on the empty practice screen: level filter and a scrollable grid. */
 export function BuiltinSongButtons({ onPicked }: { onPicked?: () => void } = {}) {
   const [busy, setBusy] = useState<string | null>(null);
-  // More songs below: the home screen (the scroll container around this grid) shows a
-  // soft fade and a small "More songs" hint until the player reaches the bottom.
   const gridRef = useRef<HTMLDivElement>(null);
   const [filter, setFilter] = useState<LevelFilter>(readFilter);
   const [, setProfileTick] = useState(0);
@@ -93,37 +92,6 @@ export function BuiltinSongButtons({ onPicked }: { onPicked?: () => void } = {})
     const sc = gridRef.current?.closest<HTMLElement>("[data-home-scroll]");
     if (sc) sc.scrollTop = 0;
   };
-  useEffect(() => {
-    const grid = gridRef.current;
-    const sc = grid?.closest<HTMLElement>("[data-home-scroll]");
-    if (!grid || !sc) return;
-    let hint = sc.parentElement?.querySelector<HTMLElement>("[data-testid='home-more']") ?? null;
-    const update = () => {
-      const m = sc.scrollTop + sc.clientHeight < sc.scrollHeight - 8;
-      if (hint) hint.style.display = m ? "flex" : "none";
-    };
-    update();
-    sc.addEventListener("scroll", update, { passive: true });
-    // Apply hint changes after the observer cycle: hiding it resizes the picker.
-    let frame = 0;
-    const ro = new ResizeObserver(() => {
-      if (frame) return;
-      frame = requestAnimationFrame(() => {
-        frame = 0;
-        update();
-      });
-    });
-    ro.observe(sc);
-    ro.observe(grid);
-    window.addEventListener("resize", update);
-    return () => {
-      sc.removeEventListener("scroll", update);
-      ro.disconnect();
-      cancelAnimationFrame(frame);
-      window.removeEventListener("resize", update);
-      hint = null;
-    };
-  }, []);
   return (
     <>
       <HomeBar filter={filter} onFilter={pickFilter} />
@@ -263,7 +231,7 @@ export function StartSongPicker({ onClose }: { onClose: () => void }) {
           overflow: "hidden",
         }}
       >
-        <div
+        <div className="start-song-header"
           style={{
             display: "flex",
             alignItems: "center",
@@ -273,6 +241,7 @@ export function StartSongPicker({ onClose }: { onClose: () => void }) {
           }}
         >
           <h2 style={{ margin: 0, fontSize: 18, fontWeight: 700 }}>Songs</h2>
+          <HandToggle place="start" />
           <button
             type="button"
             data-testid="start-song-picker-close"
