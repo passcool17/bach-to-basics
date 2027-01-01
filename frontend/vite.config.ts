@@ -20,9 +20,12 @@ export default defineConfig({
     react(),
     tailwindcss(),
     VitePWA({
-      // Silently install updates - new SW takes over on next page open (no popup, no reload prompt).
-      // Matches the consumer-app pattern (Gmail, Spotify Web, etc.).
+      // New SW takes over right away (skipWaiting + clientsClaim in src/sw.ts);
+      // src/pwa/updateReload.ts reloads the page once, unless a song is playing.
       registerType: "autoUpdate",
+      strategies: "injectManifest",
+      srcDir: "src",
+      filename: "sw.ts",
 
       // Off in dev so HMR isn't interfered with by cached responses.
       devOptions: { enabled: false },
@@ -67,34 +70,12 @@ export default defineConfig({
         ],
       },
 
-      workbox: {
+      injectManifest: {
         // Precache built static assets so the shell loads instantly + works offline.
         globPatterns: ["**/*.{js,css,html,ico,png,svg,woff2,musicxml,mid}"],
-
         // Don't try to precache the soundfont folder (large; fetched lazily by AlphaTab).
-        // Bravura.svg is a legacy font format browsers never load (they use .woff2);
-        // matching the "svg" glob above would add 1.8 MB to the offline cache.
+        // Bravura.svg is a legacy font format browsers never load (they use .woff2).
         globIgnores: ["**/soundfont/**", "**/font/Bravura.svg"],
-
-        // Critical: NEVER cache backend API calls - we want fresh data, not a stale
-        // cached response (e.g. old fingerings, old transcription results).
-        navigateFallbackDenylist: [/^\/api/],
-
-        // Runtime caching for cross-origin sample CDNs (smplr): serve fresh when online,
-        // fall back to cache when offline so the on-screen piano still works.
-        // Hosts: gleitz (Soundfont), smpldsnds (SplendidGrandPiano + ElectricPiano in 0.20+),
-        // danigb (legacy, kept for older smplr versions).
-        runtimeCaching: [
-          {
-            urlPattern: /^https:\/\/(smpldsnds|gleitz|danigb)\.github\.io\//,
-            handler: "StaleWhileRevalidate",
-            options: {
-              cacheName: "smplr-samples",
-              expiration: { maxEntries: 500, maxAgeSeconds: 60 * 60 * 24 * 30 },
-            },
-          },
-        ],
-
         // Bigger than the default 2 MiB so AlphaTab's bundle isn't rejected from precache.
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
       },

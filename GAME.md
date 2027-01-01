@@ -37,3 +37,22 @@ The « Plus de chansons » / "More songs" hint was removed from the song list.
 A large three-way choice « Main gauche / Deux mains / Main droite » (Left hand / Both hands / Right hand) is shown in the header of the song list, on the home screen, and in a panel above the keyboard before a song starts and while it is paused. It disappears during playback and the countdown. The choice is saved separately for Pascal and Camille (b2b-hands, b2b-hands:camille) and stays in sync with the existing hand controls and the saved setting.
 
 Check: node tests/verify-hands-hint.mjs <url> [--shots DIR] [--prefix NAME]
+
+## Compact hand choice in the bottom bar (2026-12-31)
+
+Before playing and while paused, the hand choice is a compact pill in the middle of the bottom control bar, to the left of Play/Demo. Each of the three labeled buttons is at least 44 px tall and changes the hands in one tap. In full-screen mode it appears below the keyboard. The larger choices in the song list and on the home screen are unchanged.
+
+Check: node tests/verify-hands-panel.mjs <url> [--shots DIR] [--prefix NAME]
+
+## Service worker updates (2026-12-31)
+
+The service worker is now frontend/src/sw.ts (vite-plugin-pwa injectManifest). It keeps the Workbox precache format.
+
+- Navigations are network-first (HTTP cache bypassed). A cached index.html is only used if the bundles it references belong to the current build.
+- If a new service worker would precache an index.html from another build (stale CDN copy), it tries a cache-busted fetch. If that is still stale, the install fails and the previous consistent service worker stays in control, so the page is never blank.
+- The page checks for updates on load and when it becomes visible again.
+- When a new service worker takes over, the page reloads once automatically. If a song is playing or counting down, it waits until the song stops or pauses, and shows a small toast « Nouvelle version — Recharger » / "New version — Reload".
+- Pages still on the previous service worker are reloaded once by the new service worker when it activates.
+- Piano samples are kept in a runtime cache (piano-samples) for offline play. Songs stay precached.
+
+Check: node tests/verify-sw-update.mjs <fromDir> <toDir> [--saved] [--library] [--stale-index] [--shots DIR] [--label NAME]

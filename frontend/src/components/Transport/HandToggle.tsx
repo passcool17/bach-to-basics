@@ -1,7 +1,8 @@
-import { useLayoutEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { useAppStore } from "../../store/useAppStore";
 import { currentLang } from "../../i18n";
+import { getDock, subscribeDock } from "./handDock";
 
 type Hands = "left" | "both" | "right";
 
@@ -47,43 +48,22 @@ export function HandToggle({
   );
 }
 
-/** Before starting and while paused: above the keyboard, never during playback. */
+/** Compact pill in the bottom control bar, before starting and while paused. */
 export function PracticeHandPanel() {
   const status = useAppStore((s) => s.status);
   const test = useAppStore((s) => s.testState);
   const visible = (status === "paused" || status === "stopped") && test?.phase !== "running";
-  const [bottom, setBottom] = useState(80);
+  const dock = useSyncExternalStore(subscribeDock, getDock, getDock);
 
-  useLayoutEffect(() => {
-    if (!visible) return;
-    const kb = document.querySelector("[data-piano-keyboard]");
-    const update = () => {
-      const r = kb?.getBoundingClientRect();
-      const b = r && r.height > 0 ? window.innerHeight - r.top + 10 : 80;
-      setBottom((old) => (old === b ? old : b));
-    };
-    update();
-    const ro = new ResizeObserver(update);
-    if (kb) ro.observe(kb);
-    ro.observe(document.body);
-    window.addEventListener("resize", update);
-    window.addEventListener("orientationchange", update);
-    return () => {
-      ro.disconnect();
-      window.removeEventListener("resize", update);
-      window.removeEventListener("orientationchange", update);
-    };
-  }, [visible]);
-
-  if (!visible) return null;
+  if (!visible || !dock) return null;
   const fr = currentLang() === "fr";
   return createPortal(
-    <div className="hand-panel" style={{ bottom }} data-testid="hand-panel">
+    <div className="hand-panel" data-testid="hand-panel">
       <span className="hand-panel-label">
         {status === "paused" ? "Pause" : fr ? "Mains" : "Hands"}
       </span>
       <HandToggle place={status === "paused" ? "pause" : "ready"} />
     </div>,
-    document.body
+    dock
   );
 }

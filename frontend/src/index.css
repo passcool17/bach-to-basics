@@ -1739,32 +1739,55 @@ button[aria-label="Fermer les réglages"] {
   color: #111827;
 }
 .hand-panel {
-  position: fixed;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 40;
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 8px;
   width: max-content;
-  max-width: calc(100vw - 16px);
-  padding: 8px 8px 8px 16px;
+  max-width: 100%;
+  padding: 1px 1px 1px 10px;
   box-sizing: border-box;
-  border-radius: 18px;
+  border-radius: 999px;
   border: 1px solid var(--color-border);
-  background: var(--color-surface);
-  color: var(--color-text);
-  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.4);
+  background: var(--color-surface-2);
+  color: var(--color-text-muted);
   pointer-events: auto;
 }
 .hand-panel-label {
-  font-size: 16px;
-  font-weight: 800;
+  font-size: 12px;
+  font-weight: 700;
   white-space: nowrap;
 }
 .hand-panel .hand-toggle {
-  flex: 0 1 510px;
+  display: flex;
+  flex: 0 1 auto;
+  width: auto;
   min-width: 0;
+  gap: 1px;
+  padding: 0;
+  border: none;
+  background: transparent;
+}
+.hand-panel .hand-toggle button {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 2px 12px;
+  border-radius: 999px;
+  color: var(--color-text-muted);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.hand-panel .hand-toggle button[aria-pressed="true"] {
+  background: color-mix(in srgb, #facc15 22%, var(--color-surface-2));
+  border-color: color-mix(in srgb, #facc15 75%, transparent);
+  color: var(--color-text);
+  font-weight: 700;
+}
+.hand-dock {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding-right: 8px;
 }
 @media (max-width: 700px) {
   .start-song-header {
@@ -1776,8 +1799,8 @@ button[aria-label="Fermer les réglages"] {
     width: 100%;
   }
   .hand-panel {
-    padding: 6px;
-    gap: 6px;
+    padding: 1px;
+    gap: 4px;
   }
   .hand-panel-label {
     display: none;
@@ -1788,10 +1811,24 @@ button[aria-label="Fermer les réglages"] {
   }
 }
 @media (max-height: 500px) and (orientation: landscape) {
-  .hand-panel {
-    padding: 3px 3px 3px 10px;
-  }
   .hand-toggle button {
     min-height: 44px;
+  }
+}
+
+.hand-dock-focus {
+  flex-shrink: 0;
+  justify-content: center;
+  padding: 4px 8px;
+  background: var(--color-surface);
+  border-top: 1px solid var(--color-border);
+}
+.hand-dock-focus:empty {
+  display: none;
+}
+@media (max-width: 1099px) {
+  .hand-panel .hand-toggle button {
+    padding-left: 6px;
+    padding-right: 6px;
   }
 }

@@ -4,6 +4,7 @@ import App from "./App";
 import { startFrenchUI } from "./i18n";
 import { restoreLastDocument } from "./store/useAppStore";
 import { setupScreenWakeLock } from "./utils/screenWakeLock";
+import { setupUpdateReload } from "./pwa/updateReload";
 
 // StrictMode deliberately double-mounts in dev, which conflicts with Pixi.js's
 // async init - Application.destroy() fires before init() resolves.
@@ -17,3 +18,6 @@ startFrenchUI();
 
 // Keep the screen on while the game page is visible
 setupScreenWakeLock();
+
+// Reload once when a new version's service worker takes over (not while a song plays)
+setupUpdateReload();

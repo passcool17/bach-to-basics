@@ -1,3 +1,4 @@
+import { setTransportHandDock } from "./handDock";
 import { useEffect, useRef, useState } from "react";
 import { HeroModeToggle } from "../Hero/HeroScore";
 import { PracticeControls } from "./PracticeControls";
@@ -620,8 +621,8 @@ export function TransportControls() {
           </>
         )}
 
-        {/* Spacer */}
-        <div className="flex-1 min-w-0" />
+        {/* Spacer, also the dock for the ready/pause hand choice */}
+        <div className="hand-dock flex-1 min-w-0" ref={setTransportHandDock} data-hand-dock="transport" />
 
         {/* ── Zone 5: Practice tools ──────────────────────────── */}
         <div className="flex items-center shrink-0" style={{ gap: 4 }}>
